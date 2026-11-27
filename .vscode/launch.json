@@ -6,24 +6,33 @@
   "configurations": [
     {
       "name": "Windows player",
-      "type": "node-terminal",
+      "type": "node",
       "request": "launch",
+      "program": "${workspaceFolder}/tools/run.mjs",
+      "args": ["windows"],
       "cwd": "${workspaceFolder}",
-      "command": "bash tools/run.sh windows"
+      "console": "integratedTerminal",
+      "skipFiles": ["<node_internals>/**"]
     },
     {
       "name": "Android: physical device (USB)",
-      "type": "node-terminal",
+      "type": "node",
       "request": "launch",
+      "program": "${workspaceFolder}/tools/run.mjs",
+      "args": ["android-device"],
       "cwd": "${workspaceFolder}",
-      "command": "bash tools/run.sh android-device"
+      "console": "integratedTerminal",
+      "skipFiles": ["<node_internals>/**"]
     },
     {
       "name": "Android: emulator",
-      "type": "node-terminal",
+      "type": "node",
       "request": "launch",
+      "program": "${workspaceFolder}/tools/run.mjs",
+      "args": ["android-emulator"],
       "cwd": "${workspaceFolder}",
-      "command": "bash tools/run.sh android-emulator"
+      "console": "integratedTerminal",
+      "skipFiles": ["<node_internals>/**"]
     }
   ]
 }
