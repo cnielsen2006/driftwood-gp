@@ -1,0 +1,159 @@
+{
+  // Driftwood GP launch options. Pick one from the Run and Debug dropdown (Ctrl+Shift+D) and press F5.
+  // The "Play" entries start the dev server and open the game in a debuggable browser together.
+  "version": "0.2.0",
+  "inputs": [
+    {
+      "id": "track",
+      "type": "pickString",
+      "description": "Track",
+      "options": ["coconut_cove", "mossy_ruins", "lantern_pier", "cinder_peak", "glacier_bay", "wreckers_reef"],
+      "default": "coconut_cove"
+    },
+    {
+      "id": "difficulty",
+      "type": "pickString",
+      "description": "Difficulty",
+      "options": ["easy", "normal", "hard"],
+      "default": "normal"
+    },
+    {
+      "id": "laps",
+      "type": "pickString",
+      "description": "Laps",
+      "options": ["1", "2", "3", "5"],
+      "default": "3"
+    }
+  ],
+  "configurations": [
+    {
+      "name": "Server (http://localhost:5173)",
+      "type": "node",
+      "request": "launch",
+      "program": "${workspaceFolder}/tools/serve.js",
+      "cwd": "${workspaceFolder}",
+      "console": "integratedTerminal",
+      "skipFiles": ["<node_internals>/**"]
+    },
+    {
+      "name": "Chrome: Game (menus)",
+      "type": "chrome",
+      "request": "launch",
+      "url": "http://localhost:5173/",
+      "webRoot": "${workspaceFolder}"
+    },
+    {
+      "name": "Edge: Game (menus)",
+      "type": "msedge",
+      "request": "launch",
+      "url": "http://localhost:5173/",
+      "webRoot": "${workspaceFolder}"
+    },
+    {
+      "name": "Chrome: Quick race (pick track)",
+      "type": "chrome",
+      "request": "launch",
+      "url": "http://localhost:5173/?autostart=1&nocredit=1&track=${input:track}&difficulty=${input:difficulty}&laps=${input:laps}",
+      "webRoot": "${workspaceFolder}"
+    },
+    {
+      "name": "Chrome: Watch AI race (autopilot, muted)",
+      "type": "chrome",
+      "request": "launch",
+      "url": "http://localhost:5173/?autostart=1&autopilot=1&mute=1&nocredit=1&track=${input:track}&difficulty=${input:difficulty}&laps=${input:laps}",
+      "webRoot": "${workspaceFolder}"
+    },
+    {
+      "name": "Chrome: Low quality, no shadows",
+      "type": "chrome",
+      "request": "launch",
+      "url": "http://localhost:5173/?quality=low&shadows=0",
+      "webRoot": "${workspaceFolder}"
+    },
+    {
+      "name": "Chrome: Touch controls",
+      "type": "chrome",
+      "request": "launch",
+      "url": "http://localhost:5173/?touch=1",
+      "webRoot": "${workspaceFolder}"
+    },
+    {
+      "name": "Chrome: Kart model viewer",
+      "type": "chrome",
+      "request": "launch",
+      "url": "http://localhost:5173/tools/modelviewer.html?view=quarter",
+      "webRoot": "${workspaceFolder}"
+    },
+    {
+      "name": "Chrome: Audio test page",
+      "type": "chrome",
+      "request": "launch",
+      "url": "http://localhost:5173/tools/audiotest.html",
+      "webRoot": "${workspaceFolder}"
+    },
+    {
+      "name": "Tests: all (npm test)",
+      "type": "node",
+      "request": "launch",
+      "program": "${workspaceFolder}/tools/test.mjs",
+      "cwd": "${workspaceFolder}",
+      "console": "integratedTerminal",
+      "skipFiles": ["<node_internals>/**"]
+    },
+    {
+      "name": "Tests: fast",
+      "type": "node",
+      "request": "launch",
+      "program": "${workspaceFolder}/tools/test.mjs",
+      "args": ["--fast"],
+      "cwd": "${workspaceFolder}",
+      "console": "integratedTerminal",
+      "skipFiles": ["<node_internals>/**"]
+    },
+    {
+      "name": "Smoke: headless race + screenshot",
+      "type": "node",
+      "request": "launch",
+      "program": "${workspaceFolder}/tools/smoke.mjs",
+      "args": ["--query", "autostart=1&autopilot=1&mute=1&nocredit=1&track=${input:track}", "--seconds", "20", "--out", "tools/out/smoke.png"],
+      "cwd": "${workspaceFolder}",
+      "console": "integratedTerminal",
+      "skipFiles": ["<node_internals>/**"]
+    },
+    {
+      "name": "Balance report",
+      "type": "node",
+      "request": "launch",
+      "program": "${workspaceFolder}/tools/balance.mjs",
+      "cwd": "${workspaceFolder}",
+      "console": "integratedTerminal",
+      "skipFiles": ["<node_internals>/**"]
+    }
+  ],
+  "compounds": [
+    {
+      "name": "Play (server + Chrome)",
+      "configurations": ["Server (http://localhost:5173)", "Chrome: Game (menus)"],
+      "stopAll": true,
+      "presentation": { "group": "0-play", "order": 1 }
+    },
+    {
+      "name": "Play (server + Edge)",
+      "configurations": ["Server (http://localhost:5173)", "Edge: Game (menus)"],
+      "stopAll": true,
+      "presentation": { "group": "0-play", "order": 2 }
+    },
+    {
+      "name": "Quick race (server + Chrome, pick track)",
+      "configurations": ["Server (http://localhost:5173)", "Chrome: Quick race (pick track)"],
+      "stopAll": true,
+      "presentation": { "group": "0-play", "order": 3 }
+    },
+    {
+      "name": "Watch AI race (server + Chrome)",
+      "configurations": ["Server (http://localhost:5173)", "Chrome: Watch AI race (autopilot, muted)"],
+      "stopAll": true,
+      "presentation": { "group": "0-play", "order": 4 }
+    }
+  ]
+}

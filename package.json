@@ -1,0 +1,19 @@
+{
+  "name": "driftwood-gp",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Driftwood GP - an original beach kart racer (Three.js, no build step)",
+  "scripts": {
+    "start": "node tools/serve.js",
+    "test": "node tools/test.mjs",
+    "test:fast": "node tools/test.mjs --fast",
+    "smoke": "node tools/smoke.mjs",
+    "balance": "node tools/balance.mjs",
+    "perf": "node tools/perf.mjs --menu"
+  },
+  "dependencies": {
+    "playwright-core": "^1.65.1",
+    "three": "^0.187.0"
+  }
+}

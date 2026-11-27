@@ -1,0 +1,382 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<title>Driftwood GP - audio test bench</title>
+<style>
+  :root { --bg: #0e3b4a; --card: #14526a; --ink: #fff7e0; --accent: #ffb703; --accent2: #ff6b6b; --mint: #5eead4; }
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 16px; font: 15px/1.4 "Baloo 2", "Fredoka", "Trebuchet MS", system-ui, sans-serif; color: var(--ink);
+         background: linear-gradient(160deg, #0b2f3b 0%, #146c7d 60%, #1fa5a0 100%); min-height: 100vh; }
+  h1 { margin: 0 0 4px; font-size: 26px; letter-spacing: .5px; }
+  h2 { margin: 0 0 8px; font-size: 16px; color: var(--accent); text-transform: uppercase; letter-spacing: 1px; }
+  .hint { opacity: .8; margin-bottom: 12px; }
+  .grid { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
+  section { background: rgba(8, 40, 52, .72); border: 2px solid rgba(255, 255, 255, .12); border-radius: 14px; padding: 12px 14px; }
+  .btns { display: flex; flex-wrap: wrap; gap: 6px; }
+  button { font: inherit; font-weight: 700; color: #20150a; background: var(--accent); border: 0; border-radius: 10px; padding: 5px 11px;
+           cursor: pointer; box-shadow: 0 3px 0 #b97a00; }
+  button:active { transform: translateY(2px); box-shadow: 0 1px 0 #b97a00; }
+  button.alt { background: var(--mint); box-shadow: 0 3px 0 #1f9c8e; }
+  button.warn { background: var(--accent2); box-shadow: 0 3px 0 #b03a3a; color: #fff; }
+  button.on { outline: 3px solid #fff; }
+  label { display: grid; grid-template-columns: 90px 1fr 46px; align-items: center; gap: 8px; margin: 3px 0; }
+  input[type=range] { width: 100%; accent-color: var(--accent); }
+  output { font-variant-numeric: tabular-nums; opacity: .85; text-align: right; }
+  pre { margin: 0; white-space: pre-wrap; font: 12px/1.35 ui-monospace, Consolas, monospace; max-height: 340px; overflow: auto; }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 6px; }
+  #status { font-weight: 700; }
+</style>
+</head>
+<body>
+<h1>Driftwood GP audio bench</h1>
+<div class="hint">Click anywhere once to start the audio engine. <span id="status">engine: not started</span></div>
+
+<div class="grid">
+  <section>
+    <h2>Volumes</h2>
+    <label>master <input id="v-master" type="range" min="0" max="1" step="0.01" value="0.8"><output></output></label>
+    <label>music <input id="v-music" type="range" min="0" max="1" step="0.01" value="0.6"><output></output></label>
+    <label>sfx <input id="v-sfx" type="range" min="0" max="1" step="0.01" value="0.9"><output></output></label>
+    <div class="row">
+      <button id="b-pause" class="alt">Pause</button>
+      <button id="b-stopall" class="warn">stopAll()</button>
+    </div>
+  </section>
+
+  <section>
+    <h2>Music</h2>
+    <div class="btns" id="music"></div>
+    <div class="row"><button id="b-stopmusic" class="warn">stopMusic()</button></div>
+    <label>tempo x <input id="v-tempo" type="range" min="0.8" max="1.4" step="0.01" value="1"><output></output></label>
+  </section>
+
+  <section>
+    <h2>Engine</h2>
+    <div class="row"><button id="b-eng" class="alt">Start engine</button><button id="b-eng-auto">Auto rev: off</button></div>
+    <label>rpm <input id="e-rpm" type="range" min="0" max="1" step="0.005" value="0.2"><output></output></label>
+    <label>load <input id="e-load" type="range" min="0" max="1" step="0.005" value="0.3"><output></output></label>
+    <label>volume <input id="e-vol" type="range" min="0" max="1.5" step="0.01" value="1"><output></output></label>
+    <label>pan <input id="e-pan" type="range" min="-1" max="1" step="0.01" value="0"><output></output></label>
+    <div class="row"><button id="b-eng8">+7 more engines</button><span id="eng8">0 extra</span></div>
+  </section>
+
+  <section>
+    <h2>Loops</h2>
+    <div id="loops"></div>
+  </section>
+</div>
+
+<section style="margin-top:12px">
+  <h2>SFX</h2>
+  <div class="btns" id="sfx"></div>
+  <div class="row">
+    <label style="grid-template-columns:50px 160px 40px">rate <input id="s-rate" type="range" min="0.5" max="2" step="0.01" value="1"><output></output></label>
+    <label style="grid-template-columns:40px 160px 40px">pan <input id="s-pan" type="range" min="-1" max="1" step="0.01" value="0"><output></output></label>
+    <button id="b-spam" class="warn">Spam 60 sfx (polyphony test)</button>
+  </div>
+</section>
+
+<section style="margin-top:12px">
+  <h2>Self-test / levels (<code>?selftest=1</code>, <code>?levels=1</code>)</h2>
+  <pre id="log">not run</pre>
+</section>
+
+<script type="module">
+import { audio, MUSIC_IDS, SFX_NAMES, LOOP_NAMES } from '../src/core/audio.js';
+import { buildMixer, playSfxVoice, buildEngine, buildLoop, SFX } from '../src/core/audio/synth.js';
+import { TUNES } from '../src/core/audio/tunes.js';
+import { renderTune, validateTunes, createSequencer } from '../src/core/audio/music.js';
+
+const $ = id => document.getElementById(id);
+const qs = new URLSearchParams(location.search);
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const logEl = $('log');
+const logLines = [];
+const log = s => { logLines.push(s); logEl.textContent = logLines.join('\n'); };
+
+const T_START = performance.now();
+const result = { elapsedMs: 0, livePeak: null, selftest: qs.get('selftest') ? 'running' : 'not run', levels: null, levelsSummary: null, tuneErrors: [] };
+window.__game = {
+  ready: true,
+  audio,
+  debug: {
+    state: () => {
+      const d = audio.debugState();
+      return { selftest: result.selftest, contextState: d.contextState, activeVoices: d.activeVoices, music: d.music, engines: d.engines, loops: d.loops,
+               tuneErrors: result.tuneErrors, levelsSummary: result.levelsSummary, livePeak: result.livePeak, elapsedMs: result.elapsedMs };
+    },
+    levels: () => result.levels,
+  },
+};
+
+// ------------------------------------------------------------------ UI
+let started = false;
+function ensureInit() {
+  audio.init();
+  if (!started) { started = true; }
+  const d = audio.debugState();
+  $('status').textContent = 'engine: ' + d.contextState;
+}
+document.addEventListener('pointerdown', ensureInit, { capture: true });
+document.addEventListener('keydown', ensureInit, { capture: true });
+
+function bindSlider(id, fn) {
+  const el = $(id), out = el.parentElement.querySelector('output');
+  const upd = () => { out.textContent = Number(el.value).toFixed(2); if (fn) fn(Number(el.value)); };
+  el.addEventListener('input', upd); upd();
+  return el;
+}
+const vols = () => ({ master: +$('v-master').value, music: +$('v-music').value, sfx: +$('v-sfx').value });
+['v-master', 'v-music', 'v-sfx'].forEach(id => bindSlider(id, () => { ensureInit(); audio.setVolumes(vols()); }));
+bindSlider('v-tempo', v => audio.setMusicTempoScale(v));
+bindSlider('s-rate'); bindSlider('s-pan');
+
+const musicBox = $('music');
+MUSIC_IDS.forEach(id => {
+  const b = document.createElement('button'); b.textContent = id;
+  b.onclick = () => { ensureInit(); audio.playMusic(id); musicBox.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); };
+  musicBox.appendChild(b);
+});
+$('b-stopmusic').onclick = () => { audio.stopMusic(); musicBox.querySelectorAll('button').forEach(x => x.classList.remove('on')); };
+
+const sfxOpts = () => ({ rate: +$('s-rate').value, pan: +$('s-pan').value });
+SFX_NAMES.forEach(n => {
+  const b = document.createElement('button'); b.className = 'alt'; b.textContent = n;
+  b.onclick = () => { ensureInit(); audio.sfx(n, sfxOpts()); };
+  $('sfx').appendChild(b);
+});
+$('b-spam').onclick = () => { ensureInit(); for (let i = 0; i < 60; i++) audio.sfx(SFX_NAMES[i % SFX_NAMES.length], { volume: 0.8 }); };
+
+let eng = null, auto = false, extra = [];
+const engParams = () => ({ rpm: +$('e-rpm').value, load: +$('e-load').value, volume: +$('e-vol').value, pan: +$('e-pan').value });
+['e-rpm', 'e-load', 'e-vol', 'e-pan'].forEach(id => bindSlider(id));
+$('b-eng').onclick = () => {
+  ensureInit();
+  if (eng) { eng.stop(); eng = null; $('b-eng').textContent = 'Start engine'; }
+  else { eng = audio.createEngine(); $('b-eng').textContent = 'Stop engine'; }
+};
+$('b-eng-auto').onclick = () => { auto = !auto; $('b-eng-auto').textContent = 'Auto rev: ' + (auto ? 'on' : 'off'); };
+$('b-eng8').onclick = () => {
+  ensureInit();
+  if (extra.length) { extra.forEach(e => e.stop()); extra = []; }
+  else for (let i = 0; i < 7; i++) extra.push(audio.createEngine());
+  $('eng8').textContent = extra.length + ' extra';
+};
+let t0 = performance.now();
+setInterval(() => {
+  const t = (performance.now() - t0) / 1000;
+  if (auto) { $('e-rpm').value = 0.5 + 0.5 * Math.sin(t * 1.3); $('e-load').value = 0.5 + 0.5 * Math.sin(t * 0.7 + 1); }
+  const p = engParams();
+  if (eng) eng.update(p);
+  extra.forEach((e, i) => e.update({ rpm: (p.rpm + 0.1 * i) % 1, load: p.load, volume: 0.5, pan: (i - 3) / 3 }));
+}, 1000 / 60);
+
+const loopState = {};
+LOOP_NAMES.forEach(n => {
+  const wrap = document.createElement('div');
+  wrap.innerHTML = `<div class="row"><button class="alt">${n}: off</button></div>
+    <label>volume <input type="range" min="0" max="1.5" step="0.01" value="1"><output></output></label>
+    <label>rate <input type="range" min="0.5" max="2" step="0.01" value="1"><output></output></label>`;
+  $('loops').appendChild(wrap);
+  const [vol, rate] = wrap.querySelectorAll('input[type=range]');
+  const outs = wrap.querySelectorAll('output');
+  const show = () => { outs[0].textContent = (+vol.value).toFixed(2); outs[1].textContent = (+rate.value).toFixed(2); };
+  vol.oninput = rate.oninput = show; show();
+  const btn = wrap.querySelector('button');
+  btn.onclick = () => {
+    ensureInit();
+    if (loopState[n]) { loopState[n].h.stop(); loopState[n] = null; btn.textContent = n + ': off'; btn.classList.remove('on'); }
+    else { loopState[n] = { h: audio.createLoop(n), vol, rate }; btn.textContent = n + ': on'; btn.classList.add('on'); }
+  };
+});
+setInterval(() => { for (const n in loopState) { const s = loopState[n]; if (s) s.h.update({ volume: +s.vol.value, rate: +s.rate.value }); } }, 1000 / 30);
+
+$('b-pause').onclick = () => { const p = $('b-pause').textContent === 'Pause'; audio.setPaused(p); $('b-pause').textContent = p ? 'Resume' : 'Pause'; };
+$('b-stopall').onclick = () => {
+  audio.stopAll(); eng = null; extra = []; $('eng8').textContent = '0 extra'; $('b-eng').textContent = 'Start engine';
+  for (const n in loopState) loopState[n] = null;
+  document.querySelectorAll('#loops button').forEach((b, i) => { b.textContent = LOOP_NAMES[i] + ': off'; b.classList.remove('on'); });
+};
+
+// ------------------------------------------------------------------ offline level analysis (same synth code, OfflineAudioContext)
+const DEFAULT_VOLS = { master: 0.8, music: 0.6, sfx: 0.9 };
+const db = x => (x > 0 ? 20 * Math.log10(x) : -Infinity);
+function measure(buf) {
+  let peak = 0, sum = 0, n = 0, nonSilent = 0;
+  for (let ch = 0; ch < buf.numberOfChannels; ch++) {
+    const d = buf.getChannelData(ch);
+    for (let i = 0; i < d.length; i++) { const a = Math.abs(d[i]); if (a > peak) peak = a; sum += d[i] * d[i]; if (a > 1e-4) nonSilent++; }
+    n += d.length;
+  }
+  const rms = Math.sqrt(sum / n);
+  return { peak: +peak.toFixed(3), rms: +rms.toFixed(4), peakDb: +db(peak).toFixed(1), rmsDb: +db(rms).toFixed(1), active: +(nonSilent / n).toFixed(2) };
+}
+async function offline(seconds, setup, sr = 22050) {
+  const oc = new OfflineAudioContext(2, Math.ceil(seconds * sr), sr);
+  const m = buildMixer(oc, DEFAULT_VOLS);
+  setup(oc, m);
+  return measure(await oc.startRendering());
+}
+const levelTune = (id, bars) => {
+  const tune = TUNES[id];
+  const secs = bars * tune.spb * 60 / (tune.bpm * 4) + 1.5;
+  return offline(secs, (oc, m) => { const g = oc.createGain(); g.gain.value = tune.vol ?? 1; g.connect(m.music); renderTune(oc, g, tune, bars); });
+};
+const levelSfx = (name, opts = {}) => offline(3, (oc, m) => { playSfxVoice(oc, m.sfx, name, opts, 0.01); });
+const levelEngine = () => offline(2.6, (oc, m) => {
+  const e = buildEngine(oc, m.sfx);
+  for (let i = 0; i <= 120; i++) { const t = 0.01 + i / 60; const ph = i / 120; e.update({ rpm: Math.min(1, ph * 1.4), load: ph > 0.5 ? 1 : 0.2, volume: 1 }, t); }
+  e.stop(2.1);
+});
+const levelLoop = name => offline(1.8, (oc, m) => {
+  const l = buildLoop(oc, m.sfx, name);
+  for (let i = 0; i <= 60; i++) l.update({ volume: 1, rate: 1 + i / 120 }, 0.01 + i / 60);
+  l.stop(1.5);
+});
+
+async function runLevels(full) {
+  const out = { music: {}, sfx: {}, engine: null, loops: {} };
+  const tuneIds = full ? MUSIC_IDS : ['menu', 'race_volcano'];
+  const bars = full ? 16 : 4;
+  for (const id of tuneIds) { out.music[id] = await levelTune(id, bars); log(`music ${id}: ${JSON.stringify(out.music[id])}`); }
+  const sfxNames = full ? SFX_NAMES : ['coin', 'explosion', 'boost', 'ui_select', 'horn', 'wave'];
+  for (const n of sfxNames) { out.sfx[n] = await levelSfx(n); if (full) log(`sfx ${n}: ${JSON.stringify(out.sfx[n])}`); }
+  out.engine = await levelEngine(); log(`engine: ${JSON.stringify(out.engine)}`);
+  for (const n of LOOP_NAMES) { out.loops[n] = await levelLoop(n); log(`loop ${n}: ${JSON.stringify(out.loops[n])}`); }
+  return out;
+}
+function checkLevels(out) {
+  const probs = [];
+  const chk = (label, r, minRms) => {
+    if (!(r.peak < 1.0)) probs.push(`${label} clips (peak ${r.peak})`);
+    if (!(r.peak > 0.01)) probs.push(`${label} too quiet (peak ${r.peak})`);
+    if (!(r.rms > minRms)) probs.push(`${label} rms too low (${r.rms})`);
+  };
+  for (const k in out.music) chk('music ' + k, out.music[k], 0.01);
+  for (const k in out.sfx) chk('sfx ' + k, out.sfx[k], 0.001);
+  chk('engine', out.engine, 0.005);
+  for (const k in out.loops) chk('loop ' + k, out.loops[k], 0.003);
+  return probs;
+}
+function summarize(out) {
+  const peaks = [], rmss = [];
+  const add = o => { peaks.push(o.peak); rmss.push(o.rms); };
+  Object.values(out.music).forEach(add); Object.values(out.sfx).forEach(add); add(out.engine); Object.values(out.loops).forEach(add);
+  const musicPk = Object.values(out.music).map(o => o.peak), musicRms = Object.values(out.music).map(o => o.rmsDb);
+  return { maxPeak: Math.max(...peaks), musicPeakRange: [Math.min(...musicPk), Math.max(...musicPk)], musicRmsDbRange: [Math.min(...musicRms), Math.max(...musicRms)],
+           count: peaks.length };
+}
+
+// ------------------------------------------------------------------ realtime self-test
+async function selftest() {
+  const errs = [];
+  const step = async (label, fn) => { try { await fn(); } catch (e) { errs.push(label + ': ' + (e && e.message || e)); } };
+
+  await step('tunes', () => { result.tuneErrors = validateTunes(); if (result.tuneErrors.length) throw new Error(result.tuneErrors.slice(0, 3).join('; ')); });
+  await step('recipes', () => { const miss = SFX_NAMES.filter(n => !SFX[n]); if (miss.length) throw new Error('missing sfx recipes ' + miss); });
+
+  // contract checks before init are no-ops
+  await step('pre-init', () => {
+    audio.sfx('coin'); audio.playMusic('menu'); audio.setPaused(false); audio.stopAll();
+    const e = audio.createEngine(); e.update({ rpm: 0.5, load: 0.5 }); e.stop();
+  });
+
+  // offline level analysis (runs while we also do realtime work)
+  const levelsP = runLevels(false).catch(e => { errs.push('levels: ' + e.message); return null; });
+
+  audio.init(); audio.init();
+  await sleep(120);
+  const st0 = audio.debugState();
+  if (st0.contextState === 'none') errs.push('init: no AudioContext');
+  audio.setVolumes({ master: 0.8, music: 0.6, sfx: 0.9 });
+
+  for (const id of MUSIC_IDS) {
+    await step('music ' + id, async () => {
+      audio.playMusic(id); audio.playMusic(id);
+      await sleep(300);
+      if (audio.debugState().music !== id) throw new Error('not current');
+    });
+  }
+  audio.setMusicTempoScale(1.12);
+  await step('unknown', () => { audio.playMusic('nope'); audio.sfx('nope'); audio.createLoop('nope').update({}); });
+  await step('sfx', async () => {
+    for (const n of SFX_NAMES) audio.sfx(n, { volume: 0.7, pan: Math.sin(n.length), rate: 1 });
+    for (let i = 0; i < 80; i++) audio.sfx(SFX_NAMES[i % SFX_NAMES.length]);   // chaos: polyphony limit
+    const v = audio.debugState().activeVoices;
+    if (v > 24) throw new Error('activeVoices ' + v + ' > 24');
+  });
+  await step('engines', async () => {
+    const es = []; for (let i = 0; i < 8; i++) es.push(audio.createEngine());
+    for (let f = 0; f < 15; f++) { es.forEach((e, i) => e.update({ rpm: f / 15, load: i / 8, volume: 1, pan: (i - 4) / 4 })); await sleep(16); }
+    es.forEach(e => e.stop());
+    es[0].update({ rpm: 1 }); es[0].stop();
+  });
+  await step('loops', async () => {
+    const ls = LOOP_NAMES.map(n => audio.createLoop(n));
+    for (let f = 0; f < 10; f++) { ls.forEach(l => l.update({ volume: 0.8, pan: 0.3, rate: 1 + f / 20 })); await sleep(16); }
+    ls.forEach(l => l.stop());
+  });
+  await step('volumes/pause', async () => {
+    audio.setVolumes({ master: 0.5, music: 0.5, sfx: 0.5 }); audio.setVolumes({ master: 2, music: -1, sfx: NaN }); audio.setVolumes();
+    audio.setPaused(true); await sleep(60); audio.sfx('coin');
+    const paused = audio.debugState().contextState;
+    audio.setPaused(false); await sleep(120);
+    const running = audio.debugState().contextState;
+    if (paused !== 'suspended') throw new Error('pause did not suspend (' + paused + ')');
+    if (running !== 'running') throw new Error('resume failed (' + running + ')');
+    audio.setVolumes({ master: 0.8, music: 0.6, sfx: 0.9 });
+  });
+  await step('stopAll', async () => {
+    audio.sfx('explosion'); const e = audio.createEngine(); e.update({ rpm: 0.5, load: 1 }); audio.createLoop('wind').update({ volume: 1 });
+    audio.stopAll();
+    const d = audio.debugState();
+    if (d.activeVoices !== 0 || d.engines !== 0 || d.loops !== 0) throw new Error('stopAll left ' + JSON.stringify(d));
+    if (!d.music) throw new Error('stopAll stopped the music');
+  });
+  await step('stopMusic', () => { audio.stopMusic(0.1); if (audio.debugState().music !== null) throw new Error('music still current'); });
+
+  // the live, timer-driven sequencer path (setInterval-style ticking, lookahead on the audio clock) must produce sound too
+  await step('live sequencer', async () => {
+    const c = new (window.AudioContext || window.webkitAudioContext)();
+    try {
+      await c.resume();
+      const m = buildMixer(c, DEFAULT_VOLS), an = c.createAnalyser();
+      an.fftSize = 2048; m.master.connect(an);
+      const seq = createSequencer(c, m.music, TUNES.race_beach, c.currentTime + 0.05);
+      const buf = new Float32Array(2048); let peak = 0; const t0 = performance.now();
+      while (performance.now() - t0 < 700) {
+        seq.tick(); an.getFloatTimeDomainData(buf);
+        for (let i = 0; i < buf.length; i++) peak = Math.max(peak, Math.abs(buf[i]));
+        await sleep(25);
+      }
+      seq.active = false; result.livePeak = +peak.toFixed(3);
+      if (!(peak > 0.01 && peak < 1)) throw new Error('live peak ' + peak);
+    } finally { c.close().catch(() => {}); }
+  });
+
+  const lv = await levelsP;
+  if (lv) {
+    result.levels = lv; result.levelsSummary = summarize(lv);
+    const probs = checkLevels(lv);
+    if (probs.length) errs.push('levels: ' + probs.join('; '));
+  }
+  result.elapsedMs = Math.round(performance.now() - T_START);
+  result.selftest = errs.length ? 'error: ' + errs.join(' | ') : 'ok';
+  log('selftest: ' + result.selftest);
+}
+
+if (qs.get('selftest')) selftest().catch(e => { result.selftest = 'error: ' + (e && e.message || e); });
+if (qs.get('levels')) {
+  runLevels(true).then(lv => {
+    result.levels = lv; result.levelsSummary = summarize(lv);
+    const probs = checkLevels(lv);
+    log('levels done. problems: ' + (probs.length ? probs.join('; ') : 'none'));
+    log('summary: ' + JSON.stringify(result.levelsSummary));
+  }).catch(e => log('levels error: ' + e.message));
+}
+</script>
+</body>
+</html>
