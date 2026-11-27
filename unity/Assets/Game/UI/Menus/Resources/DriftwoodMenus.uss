@@ -1,0 +1,150 @@
+/* Driftwood GP menus - state styling (focus / press / tilt) that inline styles cannot express.
+   Layout and sizes are built in code (MenuKit.cs) on a logical canvas where 1em = 16px, so px values here are em * 16.
+   The font is NOT set here: MenuFont.Apply sets -unity-font-definition once on the panel root (single place, falls back to the default font). */
+
+.nav {
+    transition-property: translate, scale, rotate, background-color;
+    transition-duration: 0.16s;
+    transition-timing-function: ease-out-back;
+}
+.ring-a, .ring-b { display: none; }
+.nav:focus > .ring-a, .nav:focus > .ring-b { display: flex; }
+
+.mbtn:focus { translate: 0 -2px; scale: 1.06 1.06; rotate: -1.4deg; }
+.mbtn:active { translate: 0 2px; scale: 0.98 0.98; }
+.card:focus { translate: 0 -3px; scale: 1.035 1.035; rotate: -0.7deg; }
+.card:active { translate: 0 1px; scale: 0.99 0.99; }
+.mode-card:focus, .cup-card:focus, .diff-card:focus { translate: 0 -5px; scale: 1.05 1.05; rotate: 0deg; }
+.pill:focus { translate: 0 -2px; scale: 1.08 1.08; }
+.pill:active { translate: 0 1px; scale: 0.97 0.97; }
+.tab:focus { translate: 0 -2px; scale: 1.06 1.06; }
+.stepper:focus { translate: 0 -2px; scale: 1.04 1.04; }
+.slider:focus { background-color: rgba(255, 255, 255, 0.6); }
+.slider:focus > .slider-track > .slider-knob { scale: 1.25 1.25; background-color: rgb(255, 255, 255); }
+.slider-knob { transition-property: scale, background-color; transition-duration: 0.14s; transition-timing-function: ease-out-back; }
+.step-b:active { translate: 0 2px; }
+.mbtn.poor { opacity: 0.78; }
+.card.shake, .mbtn.shake { rotate: 0deg; }
+
+/* tilt classes: rotate = value/10 degrees (m = minus, p = plus). Used by MenuKit.Tilt() so :focus rules can override them. */
+.tilt-m60 { rotate: -6.0deg; }
+.tilt-m59 { rotate: -5.9deg; }
+.tilt-m58 { rotate: -5.8deg; }
+.tilt-m57 { rotate: -5.7deg; }
+.tilt-m56 { rotate: -5.6deg; }
+.tilt-m55 { rotate: -5.5deg; }
+.tilt-m54 { rotate: -5.4deg; }
+.tilt-m53 { rotate: -5.3deg; }
+.tilt-m52 { rotate: -5.2deg; }
+.tilt-m51 { rotate: -5.1deg; }
+.tilt-m50 { rotate: -5.0deg; }
+.tilt-m49 { rotate: -4.9deg; }
+.tilt-m48 { rotate: -4.8deg; }
+.tilt-m47 { rotate: -4.7deg; }
+.tilt-m46 { rotate: -4.6deg; }
+.tilt-m45 { rotate: -4.5deg; }
+.tilt-m44 { rotate: -4.4deg; }
+.tilt-m43 { rotate: -4.3deg; }
+.tilt-m42 { rotate: -4.2deg; }
+.tilt-m41 { rotate: -4.1deg; }
+.tilt-m40 { rotate: -4.0deg; }
+.tilt-m39 { rotate: -3.9deg; }
+.tilt-m38 { rotate: -3.8deg; }
+.tilt-m37 { rotate: -3.7deg; }
+.tilt-m36 { rotate: -3.6deg; }
+.tilt-m35 { rotate: -3.5deg; }
+.tilt-m34 { rotate: -3.4deg; }
+.tilt-m33 { rotate: -3.3deg; }
+.tilt-m32 { rotate: -3.2deg; }
+.tilt-m31 { rotate: -3.1deg; }
+.tilt-m30 { rotate: -3.0deg; }
+.tilt-m29 { rotate: -2.9deg; }
+.tilt-m28 { rotate: -2.8deg; }
+.tilt-m27 { rotate: -2.7deg; }
+.tilt-m26 { rotate: -2.6deg; }
+.tilt-m25 { rotate: -2.5deg; }
+.tilt-m24 { rotate: -2.4deg; }
+.tilt-m23 { rotate: -2.3deg; }
+.tilt-m22 { rotate: -2.2deg; }
+.tilt-m21 { rotate: -2.1deg; }
+.tilt-m20 { rotate: -2.0deg; }
+.tilt-m19 { rotate: -1.9deg; }
+.tilt-m18 { rotate: -1.8deg; }
+.tilt-m17 { rotate: -1.7deg; }
+.tilt-m16 { rotate: -1.6deg; }
+.tilt-m15 { rotate: -1.5deg; }
+.tilt-m14 { rotate: -1.4deg; }
+.tilt-m13 { rotate: -1.3deg; }
+.tilt-m12 { rotate: -1.2deg; }
+.tilt-m11 { rotate: -1.1deg; }
+.tilt-m10 { rotate: -1.0deg; }
+.tilt-m9 { rotate: -0.9deg; }
+.tilt-m8 { rotate: -0.8deg; }
+.tilt-m7 { rotate: -0.7deg; }
+.tilt-m6 { rotate: -0.6deg; }
+.tilt-m5 { rotate: -0.5deg; }
+.tilt-m4 { rotate: -0.4deg; }
+.tilt-m3 { rotate: -0.3deg; }
+.tilt-m2 { rotate: -0.2deg; }
+.tilt-m1 { rotate: -0.1deg; }
+.tilt-p0 { rotate: 0.0deg; }
+.tilt-p1 { rotate: 0.1deg; }
+.tilt-p2 { rotate: 0.2deg; }
+.tilt-p3 { rotate: 0.3deg; }
+.tilt-p4 { rotate: 0.4deg; }
+.tilt-p5 { rotate: 0.5deg; }
+.tilt-p6 { rotate: 0.6deg; }
+.tilt-p7 { rotate: 0.7deg; }
+.tilt-p8 { rotate: 0.8deg; }
+.tilt-p9 { rotate: 0.9deg; }
+.tilt-p10 { rotate: 1.0deg; }
+.tilt-p11 { rotate: 1.1deg; }
+.tilt-p12 { rotate: 1.2deg; }
+.tilt-p13 { rotate: 1.3deg; }
+.tilt-p14 { rotate: 1.4deg; }
+.tilt-p15 { rotate: 1.5deg; }
+.tilt-p16 { rotate: 1.6deg; }
+.tilt-p17 { rotate: 1.7deg; }
+.tilt-p18 { rotate: 1.8deg; }
+.tilt-p19 { rotate: 1.9deg; }
+.tilt-p20 { rotate: 2.0deg; }
+.tilt-p21 { rotate: 2.1deg; }
+.tilt-p22 { rotate: 2.2deg; }
+.tilt-p23 { rotate: 2.3deg; }
+.tilt-p24 { rotate: 2.4deg; }
+.tilt-p25 { rotate: 2.5deg; }
+.tilt-p26 { rotate: 2.6deg; }
+.tilt-p27 { rotate: 2.7deg; }
+.tilt-p28 { rotate: 2.8deg; }
+.tilt-p29 { rotate: 2.9deg; }
+.tilt-p30 { rotate: 3.0deg; }
+.tilt-p31 { rotate: 3.1deg; }
+.tilt-p32 { rotate: 3.2deg; }
+.tilt-p33 { rotate: 3.3deg; }
+.tilt-p34 { rotate: 3.4deg; }
+.tilt-p35 { rotate: 3.5deg; }
+.tilt-p36 { rotate: 3.6deg; }
+.tilt-p37 { rotate: 3.7deg; }
+.tilt-p38 { rotate: 3.8deg; }
+.tilt-p39 { rotate: 3.9deg; }
+.tilt-p40 { rotate: 4.0deg; }
+.tilt-p41 { rotate: 4.1deg; }
+.tilt-p42 { rotate: 4.2deg; }
+.tilt-p43 { rotate: 4.3deg; }
+.tilt-p44 { rotate: 4.4deg; }
+.tilt-p45 { rotate: 4.5deg; }
+.tilt-p46 { rotate: 4.6deg; }
+.tilt-p47 { rotate: 4.7deg; }
+.tilt-p48 { rotate: 4.8deg; }
+.tilt-p49 { rotate: 4.9deg; }
+.tilt-p50 { rotate: 5.0deg; }
+.tilt-p51 { rotate: 5.1deg; }
+.tilt-p52 { rotate: 5.2deg; }
+.tilt-p53 { rotate: 5.3deg; }
+.tilt-p54 { rotate: 5.4deg; }
+.tilt-p55 { rotate: 5.5deg; }
+.tilt-p56 { rotate: 5.6deg; }
+.tilt-p57 { rotate: 5.7deg; }
+.tilt-p58 { rotate: 5.8deg; }
+.tilt-p59 { rotate: 5.9deg; }
+.tilt-p60 { rotate: 6.0deg; }

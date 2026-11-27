@@ -13,6 +13,9 @@
 //   -touch                      show the touch controls on desktop (left mouse button = finger);   -tilt  force the tilt scheme (use [ ] keys to tilt)
 //   -tiltRoll <deg>             fake device roll for the debug tilt path (screenshots of the tilt HUD)
 //   -click <x,y>                after the first frames, click the screen at pixel (x, y) (origin bottom-left) with an injected mouse event (UI smoke test)
+//   -noCredit                   races credit no coins / records (the web ?nocredit=1)
+//   -script "<step>;<step>"     scripted menu run after boot (see Core/LaunchScript.cs): key:down;click:play;shot:name;wait:1 ...
+//   -notch l,t,r,b              simulate a screen cut-out: safe-area insets in screen pixels (menus must stay inside)
 //   -uncapped                   vsync off (measure frame times)       -mute (no audio, default anyway)
 // Unity's own -screen-width / -screen-height / -batchmode / -logFile work as usual.
 using System;
@@ -25,10 +28,10 @@ namespace DriftwoodGP
     {
         public static LaunchOptions Current = Parse(Environment.GetCommandLineArgs());
 
-        public bool autostart, autopilot, quitAfter, skipCountdown, touch, tilt, uncapped, hasSeed, hasPlace, hasCam, hasTiltRoll, hasClick;
-        public string track = "coconut_cove", difficulty = "normal", shotsDir, screen;
+        public bool autostart, autopilot, quitAfter, skipCountdown, touch, tilt, uncapped, hasSeed, hasPlace, hasCam, hasTiltRoll, hasClick, noCredit, hasNotch;
+        public string track = "coconut_cove", difficulty = "normal", shotsDir, screen, script;
         public int laps, shotCount = 3, seed; public float seconds = 20f, simulate, tiltRoll;
-        public float[] place, cam, click;
+        public float[] place, cam, click, notch;
 
         static float[] Floats(string s)
         {
@@ -53,6 +56,9 @@ namespace DriftwoodGP
                     case "-touch": o.touch = true; break;
                     case "-tilt": o.tilt = true; break;
                     case "-uncapped": o.uncapped = true; break;
+                    case "-noCredit": o.noCredit = true; break;
+                    case "-script": if (arg(i) != null) o.script = arg(i); break;
+                    case "-notch": if (arg(i) != null) { o.notch = Floats(arg(i)); o.hasNotch = o.notch.Length >= 4; } break;
                     case "-track": if (arg(i) != null) o.track = arg(i); break;
                     case "-difficulty": if (arg(i) != null) o.difficulty = arg(i); break;
                     case "-shots": if (arg(i) != null) o.shotsDir = arg(i); break;

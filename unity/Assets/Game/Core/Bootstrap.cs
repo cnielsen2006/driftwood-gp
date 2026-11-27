@@ -59,14 +59,16 @@ namespace DriftwoodGP
             // the UIDocument builds its root on enable; give the panel a frame to attach before screens add elements
             yield return null;
             var o = LaunchOptions.Current;
+            if (o.hasNotch) Menus.MenuSystem.SafeAreaOverride = new Rect(o.notch[0], o.notch[3], Mathf.Max(1f, Screen.width - o.notch[0] - o.notch[2]), Mathf.Max(1f, Screen.height - o.notch[1] - o.notch[3]));
             game = new Game(cam, doc.rootVisualElement);
             game.autoQualityEnabled = !Application.isBatchMode && o.shotsDir == null && !o.autostart;
             game.ApplySettings();
             if (o.touch) game.input.SetScheme(ControlScheme.Touch);
             if (o.tilt) game.input.SetScheme(ControlScheme.Tilt);
-            bool shots = o.shotsDir != null || o.quitAfter;
+            bool shots = o.shotsDir != null || o.quitAfter || o.script != null;
             if (o.autostart || o.screen == "paused" || o.screen == "results")
                 game.StartRace(new StartRaceOptions { track = o.track, laps = o.laps, difficulty = o.difficulty, autopilot = o.autopilot || o.screen == "results", seed = o.seed, hasSeed = o.hasSeed });
+            else if (Menus.ScreenCatalog.IsMenuScreen(o.screen)) Menus.MenuDebug.ShowScreen(game, o.screen);
             else game.ShowScreen("title");
             game.ready = true;
             Debug.Log("[Driftwood] ready screen=" + game.screen + " platform=" + Application.platform + " gfx=" + SystemInfo.graphicsDeviceType + " res=" + Screen.width + "x" + Screen.height);
@@ -100,6 +102,7 @@ namespace DriftwoodGP
             var o = LaunchOptions.Current;
             string dir = o.shotsDir; if (dir != null) { try { Directory.CreateDirectory(dir); } catch (Exception e) { Debug.LogError("shots dir: " + e.Message); dir = null; } }
             for (int i = 0; i < 4; i++) yield return null;       // let layout / first frames settle
+            if (o.script != null) { yield return Menus.LaunchScript.Run(host, game, cam, dir); if (o.quitAfter) Quit(); yield break; }
             var race = game.race;
             if (race != null)
             {
