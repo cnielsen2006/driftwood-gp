@@ -106,7 +106,7 @@ namespace DriftwoodGP.KartModels
     /// <summary>Keeps the rover's decorative middle wheels spinning with the rear wheels without the caller doing anything.</summary>
     internal sealed class ExtraWheelSync : MonoBehaviour
     {
-        public KartModel model;
+        [System.NonSerialized] public KartModel model;
         void LateUpdate() { if (model != null) model.SyncExtraWheels(); }
     }
 }

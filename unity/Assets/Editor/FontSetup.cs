@@ -37,7 +37,9 @@ namespace DriftwoodGP.Editor
         static void CreateFontAsset(Font font)
         {
             var fa = AssetDatabase.LoadAssetAtPath<FontAsset>(AssetPath);
-            if (fa != null && fa.sourceFontFile == font && fa.HasCharacters(Latin)) return;      // up to date
+            string hash = System.BitConverter.ToString(System.Security.Cryptography.MD5.Create().ComputeHash(File.ReadAllBytes(TtfPath)));    // the .asset's importer userData remembers which TTF build it was made from
+            var imp0 = fa != null ? AssetImporter.GetAtPath(AssetPath) : null;
+            if (fa != null && fa.sourceFontFile == font && imp0 != null && imp0.userData == hash) return;      // up to date
             if (fa != null) AssetDatabase.DeleteAsset(AssetPath);
             fa = FontAsset.CreateFontAsset(font, 90, 9, GlyphRenderMode.SDFAA, 1024, 1024, AtlasPopulationMode.Dynamic, true);
             fa.name = "Baloo2-ExtraBold SDF";
@@ -49,6 +51,7 @@ namespace DriftwoodGP.Editor
             foreach (var t in fa.atlasTextures) if (t != null) { t.name = "Baloo2-ExtraBold SDF Atlas"; AssetDatabase.AddObjectToAsset(t, fa); }
             EditorUtility.SetDirty(fa);
             AssetDatabase.SaveAssets();
+            var imp = AssetImporter.GetAtPath(AssetPath); if (imp != null) { imp.userData = hash; imp.SaveAndReimport(); }
             Debug.Log("[FontSetup] created " + AssetPath);
         }
 
