@@ -47,6 +47,7 @@ namespace DriftwoodGP
         public int id, index, position, gridSlot, lapsDone, cpIndex, lap, finishOrder, coins, points;
         public string name; public bool isPlayer; public Kart kart; public KartDef kartDef; public DriverDef driverDef; public RacerSpec spec;
         public AIDriver controller; public bool autoCtl, afterFinish;
+        public Action<Kart, float> scripted;      // optional scripted control (tests / scenario runs): wins over the AI controller and human input
         public float dist, sPrev, s, finishTime = -1f, lapStart, bestLap = -1f, wrongT;
         public bool finished, wrongWay;
         public List<float> lapTimes = new List<float>();
@@ -144,7 +145,7 @@ namespace DriftwoodGP
             var specs = opts.racers != null && opts.racers.Count > 0 ? opts.racers : Roster.BuildDefault(difficulty);
             CreateRacers(specs);
             foreach (var r in racers) if (r.isPlayer) { player = r; break; }
-            if (ItemSystemFactory != null && opts.items) { items = ItemSystemFactory(this); AddEntity(items); }
+            if (ItemSystemFactory != null) { items = ItemSystemFactory(this); AddEntity(items); }          // the system itself decides what is enabled (opts.items = false, time trial)
             if (HazardSpawner != null) HazardSpawner(this);
             humanLeadRef = player;
             cameraTarget = player != null ? player.kart : karts[0];
@@ -291,7 +292,8 @@ namespace DriftwoodGP
             for (int i = 0; i < racers.Count; i++)
             {
                 var r = racers[i]; var k = r.kart;
-                if (r.controller != null) r.controller.Update(dt);
+                if (r.scripted != null) r.scripted(k, dt);
+                else if (r.controller != null) r.controller.Update(dt);
                 else if (human != null && r.isPlayer) k.control.CopyFrom(human);
                 else k.control.Clear();
             }
@@ -414,7 +416,7 @@ namespace DriftwoodGP
 
         static double OrderKey(Racer r) { return r.finished ? 1e9 - r.finishTime : r.dist; }
 
-        void UpdatePositions(bool silent)
+        public void UpdatePositions(bool silent)
         {
             // insertion sort by (key desc, index asc): 8 elements, no allocation
             for (int i = 1; i < order.Count; i++)

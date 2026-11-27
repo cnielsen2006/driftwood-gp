@@ -90,7 +90,7 @@ namespace DriftwoodGP.Tests
         [Test]
         public void ItemBoxesAreExposedAsDataForTheItemsAgent()
         {
-            var race = new Race(new RaceOptions { track = "coconut_cove", racers = Roster.BuildDefault("easy"), items = false });
+            var race = new Race(new RaceOptions { track = "coconut_cove", racers = Roster.BuildDefault("easy"), items = true });
             Assert.AreEqual(16, race.itemBoxes.Count); Assert.IsTrue(race.itemBoxes[0].active);
             Assert.AreEqual(race.track.itemBoxes[5].pos, race.itemBoxes[5].pos);
         }
