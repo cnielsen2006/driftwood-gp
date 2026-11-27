@@ -61,8 +61,7 @@ namespace DriftwoodGP
 
         void RegisterScreens()
         {
-            RegisterScreen("title", new TitleScreen());
-            RegisterScreen("paused", new PauseScreen());
+            Menus.MenuSystem.Register(this);      // title, mode, tracks, select, garage, cups..., settings, paused (UI/Menus)
         }
 
         // ---------------------------------------------------------------- screens
@@ -139,7 +138,7 @@ namespace DriftwoodGP
             var qs = QualityState();
             Quality.ApplyRenderScale(qs.renderScale);
             raceView = RaceView.Create(race, camera, new RaceViewOptions { shadows = qs.shadows, shadowSize = qs.shadowSize, particles = qs.particles, propDensity = qs.propDensity });
-            hud = new HudView(ui, new HudHandlers { onAgain = () => RestartRace(), onMenu = () => EndRace("title") });
+            hud = new HudView(ui, new HudHandlers { onAgain = () => RestartRace(), onMenu = () => EndRace("title"), renderResults = (res, host) => Menus.MenuSystem.RenderResults(this, res, host) });
             hud.Attach(race);
             var scheme = ResolveScheme();
             input.SetScheme(scheme);
@@ -206,18 +205,20 @@ namespace DriftwoodGP
             fpsAcc += dt; fpsN++;
             if (fpsAcc > 1f) { fps = Mathf.Round(fpsN / fpsAcc); fpsAcc = 0f; fpsN = 0; }
             var control = input.Poll(dt);
+            bool menuOn = Menus.MenuSystem.Tick(this, dt);      // menus: navigation, tweens; true when a menu layer (pause menu, results panel) owned the keys this frame
             if (touch != null && touch.Visible) touch.Update();
             if (race != null)
             {
                 bool resultsUp = hud != null && hud.ResultsShowing;
                 bool pausePressed = input.Consume("pause"), confirm = input.Consume("confirm");
-                if (resultsUp)
+                if (menuOn) { /* the pause menu / results panel handle Esc, Enter and the pad themselves */ }
+                else if (resultsUp)
                 {
                     if (pausePressed) { EndRace("title"); return; }
                     if (confirm) { RestartRace(); return; }
                 }
                 else if (pausePressed) { if (paused) Resume(); else Pause(); }
-                else if (paused && confirm) Resume();
+                else if (paused && confirm && !Menus.MenuSystem.CapturesInput) Resume();
                 if (!paused && race != null)
                 {
                     if (auq.enabled) auq.Feed(rawDt);

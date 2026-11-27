@@ -19,7 +19,9 @@
 //   -tiltRoll <deg>             fake device roll for the debug tilt path (screenshots of the tilt HUD)
 //   -click <x,y>                after the first frames, click the screen at pixel (x, y) (origin bottom-left) with an injected mouse event (UI smoke test)
 //   -lineup [s]                 (with -autostart) stand the six karts in a row on the track at lap distance s (default 40) with a front-quarter camera: model / material check
-//   -safeArea l,t,r,b           simulate a screen cut-out: safe-area insets in pixels (HUD / touch controls keep clear of them)
+//   -safeArea l,t,r,b           simulate a screen cut-out: safe-area insets in pixels (HUD, touch controls and menus keep clear of them); -notch is an alias
+//   -noCredit                   races credit no coins / records (the web ?nocredit=1)
+//   -script "<step>;<step>"     scripted menu run after boot (see UI/Menus/LaunchScript.cs): key:down;click:play;shot:name;wait:1 ...
 //   -uncapped                   vsync off (measure frame times)       -mute (no audio, default anyway)
 // Unity's own -screen-width / -screen-height / -batchmode / -logFile work as usual.
 using System;
@@ -32,9 +34,9 @@ namespace DriftwoodGP
     {
         public static LaunchOptions Current = Parse(Environment.GetCommandLineArgs());
 
-        public bool autostart, autopilot, quitAfter, skipCountdown, touch, tilt, uncapped, hasSeed, hasPlace, hasCam, hasTiltRoll, hasClick, lineup, nohud;
+        public bool autostart, autopilot, quitAfter, skipCountdown, touch, tilt, uncapped, hasSeed, hasPlace, hasCam, hasTiltRoll, hasClick, lineup, nohud, noCredit;
         public float lineupS = 40f;
-        public string track = "coconut_cove", difficulty = "normal", shotsDir, screen;
+        public string track = "coconut_cove", difficulty = "normal", shotsDir, screen, script;
         public int laps, shotCount = 3, seed; public float seconds = 20f, simulate, tiltRoll;
         public float[] place, cam, click, safeInsets, placeList; public float[][] camList;
         public System.Collections.Generic.List<float[]> places, cams;
@@ -64,8 +66,10 @@ namespace DriftwoodGP
                     case "-touch": o.touch = true; break;
                     case "-tilt": o.tilt = true; break;
                     case "-uncapped": o.uncapped = true; break;
-                    case "-safeArea": if (arg(i) != null) o.safeInsets = Floats(arg(i)); break;
+                    case "-safeArea": case "-notch": if (arg(i) != null) { var f = Floats(arg(i)); if (f.Length >= 4) o.safeInsets = f; } break;
                     case "-lineup": o.lineup = true; if (i + 1 < args.Length && float.TryParse(args[i + 1], NumberStyles.Float, CultureInfo.InvariantCulture, out o.lineupS)) { } break;
+                    case "-noCredit": o.noCredit = true; break;
+                    case "-script": if (arg(i) != null) o.script = arg(i); break;
                     case "-track": if (arg(i) != null) o.track = arg(i); break;
                     case "-difficulty": if (arg(i) != null) o.difficulty = arg(i); break;
                     case "-shots": if (arg(i) != null) o.shotsDir = arg(i); break;

@@ -106,6 +106,9 @@ namespace DriftwoodGP.UI
             else { posBox.style.left = 22f; posBox.style.top = StyleKeyword.Auto; posBox.style.bottom = 24f; posN.style.fontSize = 70f; posOf.style.fontSize = 26f; posBox.Pad(0f, 22f, 4f, 18f); }
         }
 
+        /// <summary>Show / hide the position badge (time trial is solo: "1ST / 1" is meaningless).</summary>
+        public void SetPositionVisible(bool on) { posBox.style.display = on ? DisplayStyle.Flex : DisplayStyle.None; }
+
         public void ShowTilt(bool on) { root.Q("tilt").style.display = on ? DisplayStyle.Flex : DisplayStyle.None; }
 
         public void Attach(Race race)

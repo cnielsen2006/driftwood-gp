@@ -75,6 +75,8 @@ namespace DriftwoodGP.Tests
             DebugHooks.Simulate(120f); yield return null;
             Assert.IsTrue(g.hud.ResultsShowing); Assert.AreEqual("results", A.DebugState().Music, "results tune");
             g.EndRace("title"); yield return null; yield return null;
+            float wait = 0f; while (A.DebugState().Engines > 0 && wait < 3f) { wait += Time.unscaledDeltaTime; yield return null; }     // voices are released by the audio thread
+            Debug.Log("[test] engines released after " + wait.ToString("F2") + " s");
             Assert.AreEqual("menu", A.DebugState().Music, "back to the menu tune"); Assert.AreEqual(0, A.DebugState().Engines, "engines stopped with the race");
             Assert.AreEqual(1, Object.FindObjectsByType<AudioListener>().Length, "still exactly one AudioListener");
             Assert.AreEqual(0, errors, "no errors / exceptions logged");
