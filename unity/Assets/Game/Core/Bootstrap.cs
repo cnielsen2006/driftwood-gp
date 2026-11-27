@@ -82,6 +82,7 @@ namespace DriftwoodGP
         void Update()
         {
             if (game == null) return;
+            if (LaunchOptions.Current.lagMs > 0) System.Threading.Thread.Sleep(LaunchOptions.Current.lagMs);
             float dt = Time.unscaledDeltaTime;
             PerfStats.Sample(dt);
             game.Update(dt);
@@ -95,7 +96,7 @@ namespace DriftwoodGP
 
         void OnDestroy() { if (game != null) { game.ready = false; Game.ClearInstance(game); } Menus.Portraits.Clear(); }
 
-        void OnApplicationPause(bool paused) { if (paused && game != null && !Application.isBatchMode) game.OnFocusLost(); }
+        void OnApplicationPause(bool paused) { if (game != null && !Application.isBatchMode) game.OnAppPause(paused); }
     }
 
     /// <summary>Screenshot + stats scenario driven by the command line (see LaunchOptions).</summary>

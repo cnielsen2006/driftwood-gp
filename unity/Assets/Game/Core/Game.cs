@@ -83,7 +83,7 @@ namespace DriftwoodGP
         static void SyncMusic(string screenName) { try { GameAudio.PlayMusic(screenName == "results" ? "results" : "menu"); } catch (Exception) { /* optional */ } }
 
         // ---------------------------------------------------------------- settings / quality
-        public Quality.State QualityState() { return Quality.Resolve(Save.Instance.settings, Application.isMobilePlatform, Mathf.Max(Screen.width, Screen.height)); }
+        public Quality.State QualityState() { return Quality.Resolve(Save.Instance.settings, Quality.Mobile, Mathf.Max(Screen.width, Screen.height)); }
 
         public void ApplySettings()
         {
@@ -102,6 +102,7 @@ namespace DriftwoodGP
             string next = Quality.Levels[i + 1];
             Save.Instance.SetSetting(x => x.autoLevel = next);
             ApplySettings();
+            Debug.Log("[Driftwood] auto quality: " + fpsNow.ToString("F0") + " fps -> " + next);
             Events.Bus.Emit("quality", new EvData { name = next, strength = fpsNow });
         }
 
@@ -148,7 +149,7 @@ namespace DriftwoodGP
             hud.ShowTilt(scheme == ControlScheme.Tilt);
             if (touch == null) touch = new TouchControlsView(ui, input) { mouseAsTouch = LaunchOptions.Current.touch };
             touch.Show(scheme);
-            if (scheme != ControlScheme.KeyboardPad) Screen.sleepTimeout = SleepTimeout.NeverSleep;
+            if (scheme != ControlScheme.KeyboardPad || Application.isMobilePlatform) Screen.sleepTimeout = SleepTimeout.NeverSleep;      // a phone must not dim mid-race (tilt, touch or a paired pad)
             paused = false; auq.Reset(); auq.enabled = autoQualityEnabled;
             GameAudio.SetVolumes(save.settings.master, save.settings.music, save.settings.sfx);
             try { GameAudio.PlayMusic("race_" + race.track.themeId); } catch (Exception) { /* optional */ }
@@ -182,7 +183,7 @@ namespace DriftwoodGP
 
         public void Pause()
         {
-            if (race == null || paused) return;
+            if (race == null || paused || race.results != null) return;      // nothing to pause once the results are up
             paused = true; try { GameAudio.SetPaused(true); } catch (Exception) { /* optional */ }
             IGameScreen p; if (screens.TryGetValue("paused", out p)) p.Show(this, null);
         }
@@ -239,6 +240,36 @@ namespace DriftwoodGP
         }
 
         /// <summary>Window lost focus / app backgrounded: pause a live race (the sim would otherwise jump on return).</summary>
-        public void OnFocusLost() { if (race != null && race.results == null && !paused) Pause(); }
+        public void OnFocusLost() { Pause(); }
+
+        public bool appPaused;
+        /// <summary>Android / iOS app pause (home button, call, screen off): pause a live race, silence the audio, switch the motion sensors off and write the save; resume restores them.</summary>
+        public void OnAppPause(bool pausedApp)
+        {
+            if (!ready) return;
+            appPaused = pausedApp;
+            if (pausedApp)
+            {
+                try { Save.Instance.Persist(); } catch (Exception e) { Debug.LogWarning("save on pause failed: " + e.Message); }
+                OnFocusLost();
+                try { GameAudio.SetPaused(true); } catch (Exception) { /* optional */ }
+                input.tilt.Suspend();
+            }
+            else
+            {
+                try { GameAudio.SetPaused(paused); } catch (Exception) { /* optional */ }
+                input.tilt.ResumeSensors();
+                input.ClearEdges(); auq.Reset();
+            }
+        }
+
+        public static void QuitApplication()
+        {
+#if UNITY_EDITOR
+            UnityEditor.EditorApplication.isPlaying = false;
+#else
+            Application.Quit();
+#endif
+        }
     }
 }

@@ -216,7 +216,7 @@ namespace DriftwoodGP.Menus
                 Repeat("right", kb.rightArrowKey.isPressed || kb.dKey.isPressed, now, ref any);
                 Repeat("up", kb.upArrowKey.isPressed || kb.wKey.isPressed, now, ref any);
                 Repeat("down", kb.downArrowKey.isPressed || kb.sKey.isPressed, now, ref any);
-                if (kb.enterKey.wasPressedThisFrame || kb.spaceKey.wasPressedThisFrame || kb.numpadEnterKey.wasPressedThisFrame) { any = true; SetMode("key"); Activate(); }
+                if (!(kb.leftAltKey.isPressed || kb.rightAltKey.isPressed) /* Alt+Enter toggles fullscreen, never activates */ && (kb.enterKey.wasPressedThisFrame || kb.spaceKey.wasPressedThisFrame || kb.numpadEnterKey.wasPressedThisFrame)) { any = true; SetMode("key"); Activate(); }
                 if (kb.escapeKey.wasPressedThisFrame && !layer.escIgnore) { any = true; SetMode("key"); Back(); }
                 else if (kb.backspaceKey.wasPressedThisFrame) { any = true; SetMode("key"); Back(); }
                 if (kb.tabKey.wasPressedThisFrame) { any = true; SetMode("key"); bool shift = kb.leftShiftKey.isPressed || kb.rightShiftKey.isPressed; if (!Tab(shift ? -1 : 1)) Move(shift ? "up" : "down"); }

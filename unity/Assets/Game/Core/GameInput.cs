@@ -22,6 +22,19 @@ namespace DriftwoodGP
         public void Release() { left = right = brake = drift = item = ability = false; }
     }
 
+    /// <summary>Alt+Enter / F11 on desktop: borderless fullscreen at the display's resolution and back to the window it came from (Unity's own switch is off in the player settings).</summary>
+    public static class WindowMode
+    {
+        static int winW = 1280, winH = 720;
+        public static void Toggle()
+        {
+            if (Application.isMobilePlatform) return;
+            if (Screen.fullScreen) Screen.SetResolution(winW, winH, FullScreenMode.Windowed);
+            else { winW = Screen.width; winH = Screen.height; var d = Screen.currentResolution; Screen.SetResolution(d.width, d.height, FullScreenMode.FullScreenWindow); }
+            Debug.Log("[Driftwood] window mode -> " + (Screen.fullScreen ? "fullscreen" : "windowed") + " (requested)");
+        }
+    }
+
     public sealed class GameInput
     {
         public readonly Control control = new Control();
@@ -78,7 +91,9 @@ namespace DriftwoodGP
             {
                 if (kb.escapeKey.wasPressedThisFrame || kb.pKey.wasPressedThisFrame) pausePressed = true;
                 if (kb.rKey.wasPressedThisFrame) resetPressed = true;
-                if (kb.enterKey.wasPressedThisFrame || kb.spaceKey.wasPressedThisFrame) confirmPressed = true;
+                bool alt = kb.leftAltKey.isPressed || kb.rightAltKey.isPressed;
+                if (kb.f11Key.wasPressedThisFrame || (alt && kb.enterKey.wasPressedThisFrame)) WindowMode.Toggle();       // Alt+Enter / F11: fullscreen <-> window (never also a "confirm")
+                else if (kb.enterKey.wasPressedThisFrame || kb.spaceKey.wasPressedThisFrame) confirmPressed = true;
             }
             bool tiltOn = scheme == ControlScheme.Tilt || tilt.debugActive;
             // debug tilt injection (editor / Windows)

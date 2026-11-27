@@ -45,7 +45,7 @@ namespace DriftwoodGP.Menus
 
         public static ScreenInst Title(Game g, MenuArgs a, ScreenCtx ctx)
         {
-            var save = Save.Instance;
+            var save = Save.Instance; Action onBackQuit = null;
             var el = MK.Div();
             var top = MK.Row(0, Align.FlexStart, Justify.FlexEnd); top.style.flexShrink = 0f;
             var cp = MK.CoinPill(ctx); cp.Popp(); top.Add(cp); el.Add(top);
@@ -58,7 +58,14 @@ namespace DriftwoodGP.Menus
             var row = MK.Row(0, Align.Stretch);
             var garage = MK.Btn("Garage", MK.Sea, 24.8f, () => g.ShowScreen("garage"), "garage", Parts.Icon(Icons.Garage, 24.8f)); garage.Popp(); garage.style.width = 160f; garage.style.flexShrink = 0f; garage.style.paddingLeft = 8f; garage.style.paddingRight = 8f; garage.style.marginRight = 12.8f;
             var settings = MK.Btn("Settings", MK.Leaf, 24.8f, () => g.ShowScreen("settings", new MenuArgs { from = "title" }), "settings", Parts.Icon(Icons.Gear, 24.8f)); settings.Popp(); settings.style.width = 160f; settings.style.flexShrink = 0f; settings.style.paddingLeft = 8f; settings.style.paddingRight = 8f;
-            row.Add(garage); row.Add(settings); btns.Add(row); main.Add(btns);
+            row.Add(garage); row.Add(settings); btns.Add(row);
+            Action askQuit = () => MenuSystem.Confirm("Quit game?", "Leave Driftwood GP and close the window?", ok => { if (ok) Game.QuitApplication(); }, "Quit", "Stay", true);
+            if (!Application.isMobilePlatform)       // phones leave through the OS; desktop gets a Quit button and Esc / B ask the same question
+            {
+                var quit = MK.Btn("Quit", Hex.Srgb(0x6b7d92), 19.2f, askQuit, "quit"); quit.Popp(); quit.style.marginTop = 12.8f; quit.style.width = 160f; quit.style.flexShrink = 0f; btns.Add(quit);
+                onBackQuit = askQuit;
+            }
+            main.Add(btns);
 
             var st = save.state.stats;
             var stats = MK.Row(); stats.style.backgroundColor = new Color(MK.Ink.r, MK.Ink.g, MK.Ink.b, 0.7f); stats.Radius(40f); stats.Pad(4f, 16f, 5f, 16f); stats.Popp();
@@ -70,7 +77,7 @@ namespace DriftwoodGP.Menus
             el.Add(main); el.Add(Parts.Hints(ctx, "move", "select"));
             return new ScreenInst
             {
-                el = el, onBack = null,
+                el = el, onBack = onBackQuit,
                 backdrop = new BackdropCfg { mode = "diorama", x = 0.74f, y = 0.52f, zoom = 0.78f, focus = "kart" },
             };
         }

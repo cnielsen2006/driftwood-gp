@@ -45,7 +45,7 @@ namespace DriftwoodGP.UI
             this.cam = cam; prevClear = cam.clearFlags; prevBg = cam.backgroundColor; prevFov = cam.fieldOfView;
             var urp = GraphicsSettings.currentRenderPipeline as UniversalRenderPipelineAsset; prevShadowDist = urp != null ? urp.shadowDistance : 0f;
             root = new GameObject("MenuBackdrop");
-            var q = Quality.Resolve(Save.Instance.settings, Application.isMobilePlatform); shadowsOn = q.shadows;
+            var q = Quality.Resolve(Save.Instance.settings, Quality.Mobile); shadowsOn = q.shadows;
             // light globals (the shaders evaluate lighting themselves)
             const float invPi = 1f / Mathf.PI;
             var sd = new Vector3(7f, 11f, 8f).normalized;           // web (-7, 11, 8): x mirrored

@@ -64,6 +64,26 @@ namespace DriftwoodGP
             catch (System.Exception e) { Debug.LogWarning("tilt: could not disable sensors: " + e.Message); }
         }
 
+        /// <summary>App paused (home button / screen off): sensors off without losing the calibration.</summary>
+        public void Suspend()
+        {
+            if (!running) return;
+            try
+            {
+                if (GravitySensor.current != null) InputSystem.DisableDevice(GravitySensor.current);
+                if (Gyro.current != null) InputSystem.DisableDevice(Gyro.current);
+                if (Accelerometer.current != null) InputSystem.DisableDevice(Accelerometer.current);
+            }
+            catch (System.Exception e) { Debug.LogWarning("tilt: could not suspend sensors: " + e.Message); }
+        }
+
+        public void ResumeSensors()
+        {
+            if (!running) return;
+            Enable(GravitySensor.current, 60f); Enable(Gyro.current, 60f);
+            if (GravitySensor.current == null) Enable(Accelerometer.current, 60f);
+        }
+
         public void Calibrate() { steering.Calibrate(); }
 
         /// <summary>Editor / Windows: inject a fake device roll (degrees, + = clockwise = steer right). Call again to move it; ClearDebug() to stop.</summary>

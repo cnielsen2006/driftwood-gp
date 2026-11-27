@@ -36,6 +36,7 @@ namespace DriftwoodGP.Editor
             ConfigureGraphics(desktop);
             ConfigureQuality(desktop, mobile);
             ConfigurePlayer();
+            ConfigureAudio();
             FontSetup.Run();                                  // UI font asset + theme (before the PanelSettings pick the theme up) + start banner
             var panel = CreatePanelSettings();
             CreateScene(panel);
@@ -142,6 +143,18 @@ namespace DriftwoodGP.Editor
             so.ApplyModifiedPropertiesWithoutUndo();
         }
 
+        // ---------------------------------------------------------------- audio
+        /// <summary>The synth renders in OnAudioFilterRead on the audio thread: a 1024-frame DSP buffer (21 ms at 48 kHz, "Best performance") keeps weak phones free of crackle; latency stays well under a frame pair.</summary>
+        public const int DspBufferSize = 1024, OutputSampleRate = 48000;
+        static void ConfigureAudio()
+        {
+            var am = AssetDatabase.LoadAllAssetsAtPath("ProjectSettings/AudioManager.asset");
+            if (am.Length == 0) return;
+            var so = new SerializedObject(am[0]);
+            SetInt(so, "m_DSPBufferSize", DspBufferSize); SetInt(so, "m_RequestedDSPBufferSize", 0); SetInt(so, "m_OutputSamplingRate", OutputSampleRate);
+            so.ApplyModifiedPropertiesWithoutUndo();
+        }
+
         // ---------------------------------------------------------------- player settings
         static void ConfigurePlayer()
         {
@@ -154,6 +167,7 @@ namespace DriftwoodGP.Editor
             PlayerSettings.allowedAutorotateToLandscapeLeft = true; PlayerSettings.allowedAutorotateToLandscapeRight = true;
             PlayerSettings.allowedAutorotateToPortrait = false; PlayerSettings.allowedAutorotateToPortraitUpsideDown = false;
             PlayerSettings.runInBackground = true;
+            PlayerSettings.allowFullscreenSwitch = false;             // Alt+Enter / F11 are handled by WindowMode (one toggle, no double switch)
             PlayerSettings.defaultScreenWidth = 1280; PlayerSettings.defaultScreenHeight = 720;
             PlayerSettings.fullScreenMode = FullScreenMode.Windowed; PlayerSettings.resizableWindow = true;
             // Windows: DX11 first, DX12 available

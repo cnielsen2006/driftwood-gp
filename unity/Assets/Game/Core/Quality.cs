@@ -50,6 +50,9 @@ namespace DriftwoodGP
             return Mathf.Min(0.85f, 1920f / screenLongSide);
         }
 
+        /// <summary>The mobile quality tier is in force: on phones, or when an editor / desktop run forces it with -mobileTier (measuring the phone settings without a phone).</summary>
+        public static bool Mobile { get { return Application.isMobilePlatform || LaunchOptions.Current.mobileTier; } }
+
         public static State Resolve(SaveSettings s, bool mobile, int screenLongSide = 0)
         {
             string level = LevelOf(s); var p = Preset(level);
@@ -73,7 +76,7 @@ namespace DriftwoodGP
         /// <summary>Pick the Unity quality level (0 = desktop tier, 1 = mobile tier; created by the editor setup) for this platform.</summary>
         public static void SelectTier()
         {
-            int want = Application.isMobilePlatform ? 1 : 0;
+            int want = Mobile ? 1 : 0;
             if (QualitySettings.count > want && QualitySettings.GetQualityLevel() != want) QualitySettings.SetQualityLevel(want, true);
         }
     }

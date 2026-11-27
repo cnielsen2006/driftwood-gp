@@ -144,6 +144,7 @@ namespace DriftwoodGP
             q.SetTriangles(new[] { 0, 2, 1, 2, 3, 1 }, 0); q.SetNormals(new[] { Vector3.up, Vector3.up, Vector3.up, Vector3.up });
             q.bounds = new Bounds(Vector3.zero, new Vector3(half * 2, 1, half * 2));
             water = MeshUtil.Make("water", root.transform, q, waterMat, false, false);
+            owned.Add(waterMat);
             water.transform.position = new Vector3((B.minX + B.maxX) / 2f, W.level, (B.minZ + B.maxZ) / 2f);
             water.GetComponent<MeshRenderer>().sortingOrder = 2;
             owned.Add(q);
