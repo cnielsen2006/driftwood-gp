@@ -16,8 +16,8 @@ namespace DriftwoodGP
 
     public sealed class RaceView : MonoBehaviour
     {
-        public Race race; public Camera cam; public ChaseCamera chase = new ChaseCamera();
-        public SceneEnvironment env; public ParticleFx particles; public Transform root;
+        [System.NonSerialized] public Race race; [System.NonSerialized] public Camera cam; [System.NonSerialized] public ChaseCamera chase = new ChaseCamera();
+        [System.NonSerialized] public SceneEnvironment env; [System.NonSerialized] public ParticleFx particles; [System.NonSerialized] public Transform root;
         public readonly List<KartView> kartViews = new List<KartView>();
         readonly List<IRaceEntityView> entityViews = new List<IRaceEntityView>();
         readonly Dictionary<Kart, IEngineVoice> engines = new Dictionary<Kart, IEngineVoice>();

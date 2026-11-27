@@ -187,6 +187,17 @@ namespace DriftwoodGP.Editor
         // ---------------------------------------------------------------- scene
         static void CreateScene(PanelSettings panel)
         {
+            // idempotent: keep an existing scene that already has the configured Bootstrap (regenerating would only churn fileIDs)
+            if (File.Exists(ScenePath))
+            {
+                var existing = EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
+                var b0 = Object.FindFirstObjectByType<Bootstrap>();
+                if (b0 != null && new SerializedObject(b0).FindProperty("panelSettings").objectReferenceValue == panel)
+                {
+                    EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(ScenePath, true) };
+                    return;
+                }
+            }
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
             var go = new GameObject("Bootstrap");
             var b = go.AddComponent<Bootstrap>();
