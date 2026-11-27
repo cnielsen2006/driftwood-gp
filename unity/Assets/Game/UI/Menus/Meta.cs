@@ -309,7 +309,7 @@ namespace DriftwoodGP.Menus
             var standings = c.Standings();
             int place = 8; foreach (var s in standings) if (s.isPlayer) place = s.rank;
             int bonus = place <= 3 ? (int)Math.Floor(CupBonus[place - 1] * (double)CupBonusDiff(c.difficulty) + 0.5) : 40;
-            var rec = new CupRecordResult { unlocked = new List<string>() };
+            var rec = new CupRecordResult { unlocked = new List<string>(), trophy = SaveCodec.TrophyFor(place) };
             bool pay = credit && !noCredit;
             if (pay) { rec = Save.Instance.RecordCup(c.cupId, c.difficulty, place); Save.Instance.AddCoins(bonus, "cup"); }
             c.final = new CupFinal { standings = standings, place = place, trophy = rec.trophy, improved = rec.improved, unlocked = rec.unlocked ?? new List<string>(), bonus = bonus, credited = pay };

@@ -93,7 +93,7 @@ namespace DriftwoodGP
             if (game != null && focusSeen && !Application.isBatchMode && LaunchOptions.Current.shotsDir == null) game.OnFocusLost();
         }
 
-        void OnDestroy() { if (game != null) { game.ready = false; Game.ClearInstance(game); } }
+        void OnDestroy() { if (game != null) { game.ready = false; Game.ClearInstance(game); } Menus.Portraits.Clear(); }
 
         void OnApplicationPause(bool paused) { if (paused && game != null && !Application.isBatchMode) game.OnFocusLost(); }
     }

@@ -30,6 +30,7 @@ namespace DriftwoodGP.Editor
             Directory.CreateDirectory(SettingsDir); Directory.CreateDirectory("Assets/Scenes");
             AssetDatabase.Refresh();
             PlayerSettings.colorSpace = ColorSpace.Linear;
+            EditorSettings.asyncShaderCompilation = false;    // async compile draws URP's cyan "FallbackLoading" shader for the first frames (empty portraits, cyan shots)
             var desktop = CreatePipeline(DesktopPipeline, DesktopRenderer, mobile: false);
             var mobile = CreatePipeline(MobilePipeline, MobileRenderer, mobile: true);
             ConfigureGraphics(desktop);
@@ -120,7 +121,7 @@ namespace DriftwoodGP.Editor
                 l.FindPropertyRelative("customRenderPipeline").objectReferenceValue = i == 0 ? (Object)desktop : mobile;
                 l.FindPropertyRelative("pixelLightCount").intValue = 0;
                 l.FindPropertyRelative("shadows").intValue = 0;                        // legacy built-in shadow settings are unused under URP
-                l.FindPropertyRelative("antiAliasing").intValue = 0;
+                l.FindPropertyRelative("antiAliasing").intValue = i == 0 ? 4 : 2;    // URP writes its asset's msaaSampleCount into this field every frame the editor renders: own that value so the file stays unchanged
                 l.FindPropertyRelative("vSyncCount").intValue = i == 0 ? 1 : 0;
                 l.FindPropertyRelative("anisotropicTextures").intValue = i == 0 ? 2 : 1;
                 l.FindPropertyRelative("realtimeReflectionProbes").boolValue = false;

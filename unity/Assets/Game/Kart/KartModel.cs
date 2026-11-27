@@ -35,7 +35,9 @@ namespace DriftwoodGP
     /// <summary>Entry point used by KartView. (Named KartModelSource, not KartModels, so it does not collide with the namespace DriftwoodGP.KartModels.)</summary>
     public static class KartModelSource
     {
-        public static IKartModelFactory Factory = new KartModelAdapter();
-        public static KartModel Build(KartDef kart, DriverDef driver) { return Factory.Build(kart, driver); }
+        static IKartModelFactory factory = new KartModelAdapter();
+        /// <summary>Swapping the factory drops the cached menu portraits (they show the old models).</summary>
+        public static IKartModelFactory Factory { get { return factory; } set { factory = value; Menus.Portraits.Clear(); } }
+        public static KartModel Build(KartDef kart, DriverDef driver) { return factory.Build(kart, driver); }
     }
 }
