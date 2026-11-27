@@ -1,7 +1,7 @@
 // Frame-time / draw-call / triangle statistics for the screenshot runner and quality tuning.
 //   PerfStats.Sample(dt)   every frame (Bootstrap)       PerfStats.Take() -> summary of the frames since the last Take(), then resets
 // Counters: in the editor UnityStats (batches, triangles incl. the shadow pass, set-pass calls); in DEVELOPMENT players ProfilerRecorder
-// ("Batches Count", "Triangles Count", "SetPass Calls Count"); in release players they are unavailable (-1) and only frame times are reported.
+// ("Draw Calls Count", "Triangles Count", "SetPass Calls Count"); in release players they are unavailable (-1) and only frame times are reported.
 using System;
 using System.Collections.Generic;
 using System.Text;
@@ -33,7 +33,7 @@ namespace DriftwoodGP
         {
 #if !UNITY_EDITOR
             if (recStarted) return; recStarted = true;
-            batchesRec = ProfilerRecorder.StartNew(ProfilerCategory.Render, "Batches Count");
+            batchesRec = ProfilerRecorder.StartNew(ProfilerCategory.Render, "Draw Calls Count");
             trisRec = ProfilerRecorder.StartNew(ProfilerCategory.Render, "Triangles Count");
             setPassRec = ProfilerRecorder.StartNew(ProfilerCategory.Render, "SetPass Calls Count");
             shadowRec = ProfilerRecorder.StartNew(ProfilerCategory.Render, "Shadow Casters Count");

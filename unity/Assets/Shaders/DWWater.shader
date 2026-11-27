@@ -5,10 +5,10 @@ Shader "Driftwood/Water"
 {
     Properties
     {
-        _Shallow ("Shallow", Color) = (0.31,0.89,0.83,1)
-        _Deep ("Deep", Color) = (0.04,0.47,0.76,1)
-        _Foam ("Foam", Color) = (1,1,1,1)
-        _Sky ("Sky tint", Color) = (0.76,0.91,0.97,1)
+        _Shallow ("Shallow", Vector) = (0.31,0.89,0.83,1)
+        _Deep ("Deep", Vector) = (0.04,0.47,0.76,1)
+        _Foam ("Foam", Vector) = (1,1,1,1)
+        _Sky ("Sky tint", Vector) = (0.76,0.91,0.97,1)
         _DepthTex ("Depth texture", 2D) = "white" {}
         _Bounds ("Bounds minX,minZ,sx,sz", Vector) = (0,0,1,1)
         _DepthMin ("Depth min", Float) = -3

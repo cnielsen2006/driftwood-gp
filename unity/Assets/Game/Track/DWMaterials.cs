@@ -76,6 +76,8 @@ namespace DriftwoodGP
             {
                 m.SetFloat("_SrcBlend", (float)UnityEngine.Rendering.BlendMode.SrcAlpha);
                 m.SetFloat("_DstBlend", (float)(additive ? UnityEngine.Rendering.BlendMode.One : UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha));
+                // web blends in sRGB-encoded space, where overlapping additive sprites saturate much faster than in linear space: compensate
+                m.SetFloat("_Intensity", additive ? 1.9f : 1f);
                 m.renderQueue = additive ? 3010 : 3005;
             });
         }

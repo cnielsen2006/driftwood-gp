@@ -5,8 +5,8 @@ Shader "Driftwood/VertexLit"
 {
     Properties
     {
-        _Color ("Tint", Color) = (1,1,1,1)
-        _Emission ("Emission (linear)", Color) = (0,0,0,0)
+        _Color ("Tint", Vector) = (1,1,1,1)
+        _Emission ("Emission (linear)", Vector) = (0,0,0,0)
         _Metal ("Chrome reflection", Range(0,1)) = 0
         _Spec ("Specular strength", Range(0,2)) = 0
         _Gloss ("Specular power", Range(2,256)) = 48

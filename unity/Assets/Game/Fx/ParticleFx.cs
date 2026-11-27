@@ -19,8 +19,12 @@ namespace DriftwoodGP
         {
             public int max, next, live;
             public Vector3[] pos, vel; public float[] life, maxLife, s0, s1, a0, a1, grav, drag; public Color[] c0, c1;
-            public Vector3[] vPos; public Color[] vCol; public Vector2[] vCorner, vSize; public Mesh mesh; public GameObject go;
+            public PVert[] verts; public Mesh mesh; public GameObject go;
         }
+
+        /// <summary>Interleaved particle vertex: centre, linear colour + alpha, quad corner [-1,1], diameter (metres).</summary>
+        [System.Runtime.InteropServices.StructLayout(System.Runtime.InteropServices.LayoutKind.Sequential)]
+        struct PVert { public Vector3 pos; public Color col; public Vector2 corner; public Vector2 size; }
 
         readonly Layer[] layers = new Layer[2];   // 0 = alpha, 1 = additive
         readonly GameObject root;
@@ -39,9 +43,9 @@ namespace DriftwoodGP
             L.pos = new Vector3[max]; L.vel = new Vector3[max]; L.life = new float[max]; L.maxLife = new float[max];
             L.s0 = new float[max]; L.s1 = new float[max]; L.a0 = new float[max]; L.a1 = new float[max]; L.grav = new float[max]; L.drag = new float[max];
             L.c0 = new Color[max]; L.c1 = new Color[max];
-            L.vPos = new Vector3[max * 4]; L.vCol = new Color[max * 4]; L.vCorner = new Vector2[max * 4]; L.vSize = new Vector2[max * 4];
+            L.verts = new PVert[max * 4];
             var corners = new[] { new Vector2(-1, -1), new Vector2(1, -1), new Vector2(-1, 1), new Vector2(1, 1) };
-            for (int i = 0; i < max; i++) for (int c = 0; c < 4; c++) L.vCorner[i * 4 + c] = corners[c];
+            for (int i = 0; i < max; i++) for (int c = 0; c < 4; c++) L.verts[i * 4 + c].corner = corners[c];
             var idx = new int[max * 6];
             for (int i = 0; i < max; i++)
             {
@@ -51,8 +55,14 @@ namespace DriftwoodGP
             }
             L.mesh = new Mesh { name = additive ? "fxAdd" : "fxAlpha" };
             L.mesh.indexFormat = IndexFormat.UInt32; L.mesh.MarkDynamic();
-            L.mesh.SetVertices(L.vPos); L.mesh.SetColors(L.vCol); L.mesh.SetUVs(0, L.vCorner); L.mesh.SetUVs(1, L.vSize);
-            L.mesh.SetIndices(idx, MeshTopology.Triangles, 0, false);
+            L.mesh.SetVertexBufferParams(max * 4,
+                new VertexAttributeDescriptor(VertexAttribute.Position, VertexAttributeFormat.Float32, 3),
+                new VertexAttributeDescriptor(VertexAttribute.Color, VertexAttributeFormat.Float32, 4),
+                new VertexAttributeDescriptor(VertexAttribute.TexCoord0, VertexAttributeFormat.Float32, 2),
+                new VertexAttributeDescriptor(VertexAttribute.TexCoord1, VertexAttributeFormat.Float32, 2));
+            L.mesh.SetIndexBufferParams(max * 6, IndexFormat.UInt32);
+            L.mesh.SetIndexBufferData(idx, 0, 0, idx.Length, MeshUpdateFlags.DontValidateIndices | MeshUpdateFlags.DontRecalculateBounds);
+            L.mesh.SetSubMesh(0, new SubMeshDescriptor(0, 0, MeshTopology.Triangles), MeshUpdateFlags.DontRecalculateBounds | MeshUpdateFlags.DontValidateIndices);
             L.mesh.bounds = new Bounds(Vector3.zero, new Vector3(20000f, 20000f, 20000f));
             L.go = MeshUtil.Make(additive ? "add" : "alpha", root.transform, L.mesh, DWMaterials.Particle(additive), false, false);
             return L;
@@ -103,11 +113,11 @@ namespace DriftwoodGP
                     var c0 = L.c0[i]; var c1 = L.c1[i];
                     var col = new Color(c0.r + (c1.r - c0.r) * t, c0.g + (c1.g - c0.g) * t, c0.b + (c1.b - c0.b) * t, L.a0[i] + (L.a1[i] - L.a0[i]) * t);
                     int b = n * 4;
-                    for (int c = 0; c < 4; c++) { L.vPos[b + c] = p; L.vCol[b + c] = col; L.vSize[b + c] = new Vector2(size, 0f); }
+                    for (int c = 0; c < 4; c++) { L.verts[b + c].pos = p; L.verts[b + c].col = col; L.verts[b + c].size = new Vector2(size, 0f); }
                     n++;
                 }
                 L.live = n;
-                L.mesh.SetVertices(L.vPos, 0, n * 4); L.mesh.SetColors(L.vCol, 0, n * 4); L.mesh.SetUVs(1, L.vSize, 0, n * 4);
+                if (n > 0) L.mesh.SetVertexBufferData(L.verts, 0, 0, n * 4, 0, MeshUpdateFlags.DontValidateIndices | MeshUpdateFlags.DontRecalculateBounds | MeshUpdateFlags.DontNotifyMeshUsers);
                 L.mesh.SetSubMesh(0, new SubMeshDescriptor(0, n * 6, MeshTopology.Triangles), MeshUpdateFlags.DontRecalculateBounds | MeshUpdateFlags.DontValidateIndices | MeshUpdateFlags.DontNotifyMeshUsers);
             }
         }

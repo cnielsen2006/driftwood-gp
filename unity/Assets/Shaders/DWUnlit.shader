@@ -5,7 +5,7 @@ Shader "Driftwood/Unlit"
 {
     Properties
     {
-        _Color ("Tint", Color) = (1,1,1,1)
+        _Color ("Tint", Vector) = (1,1,1,1)
         _MainTex ("Texture", 2D) = "white" {}
         _UVOffset ("UV offset", Vector) = (0,0,0,0)
         _Fog ("Fog (0/1)", Float) = 1

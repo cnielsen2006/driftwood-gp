@@ -412,14 +412,14 @@ namespace DriftwoodGP
             }
         }
 
-        static float OrderKey(Racer r) { return r.finished ? 1e9f - r.finishTime : r.dist; }
+        static double OrderKey(Racer r) { return r.finished ? 1e9 - r.finishTime : r.dist; }
 
         void UpdatePositions(bool silent)
         {
             // insertion sort by (key desc, index asc): 8 elements, no allocation
             for (int i = 1; i < order.Count; i++)
             {
-                var x = order[i]; float kx = OrderKey(x); int j = i - 1;
+                var x = order[i]; double kx = OrderKey(x); int j = i - 1;
                 while (j >= 0 && (OrderKey(order[j]) < kx || (OrderKey(order[j]) == kx && order[j].index > x.index))) { order[j + 1] = order[j]; j--; }
                 order[j + 1] = x;
             }

@@ -4,12 +4,12 @@ Shader "Driftwood/Sky"
 {
     Properties
     {
-        _Top ("Top", Color) = (0.17,0.51,0.88,1)
-        _Mid ("Mid", Color) = (0.38,0.71,0.94,1)
-        _Horizon ("Horizon", Color) = (0.76,0.91,0.97,1)
-        _Bottom ("Bottom", Color) = (0.89,0.95,0.94,1)
+        _Top ("Top", Vector) = (0.17,0.51,0.88,1)
+        _Mid ("Mid", Vector) = (0.38,0.71,0.94,1)
+        _Horizon ("Horizon", Vector) = (0.76,0.91,0.97,1)
+        _Bottom ("Bottom", Vector) = (0.89,0.95,0.94,1)
         _SunDir ("Sun direction", Vector) = (0.5,0.62,0.42,0)
-        _SunColor ("Sun colour", Color) = (1,0.94,0.75,1)
+        _SunColor ("Sun colour", Vector) = (1,0.94,0.75,1)
         _SunSize ("Sun size (cos)", Float) = 0.9993
     }
     SubShader

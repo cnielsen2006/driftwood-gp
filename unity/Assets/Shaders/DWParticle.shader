@@ -9,6 +9,7 @@ Shader "Driftwood/Particle"
         [Enum(UnityEngine.Rendering.BlendMode)] _SrcBlend ("Src blend", Float) = 5
         [Enum(UnityEngine.Rendering.BlendMode)] _DstBlend ("Dst blend", Float) = 10
         _Fog ("Fog (0/1)", Float) = 0
+        _Intensity ("Colour intensity", Float) = 1
     }
     SubShader
     {
@@ -31,6 +32,7 @@ Shader "Driftwood/Particle"
             CBUFFER_START(UnityPerMaterial)
                 float _SrcBlend, _DstBlend;
                 float _Fog;
+                float _Intensity;
             CBUFFER_END
 
             struct Attributes { float3 positionOS : POSITION; float4 color : COLOR; float2 corner : TEXCOORD0; float2 size : TEXCOORD1; };
@@ -54,7 +56,7 @@ Shader "Driftwood/Particle"
                 float d = length(i.corner);
                 if (d > 1.0) discard;
                 float a = i.color.a * smoothstep(1.0, 0.35, d);
-                float3 c = i.color.rgb;
+                float3 c = i.color.rgb * _Intensity;
                 if (_Fog > 0.5) c = DW_ApplyFog(c, i.depth);
                 return half4(c, a);
             }
