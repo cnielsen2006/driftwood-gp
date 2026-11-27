@@ -21,7 +21,8 @@ namespace DriftwoodGP.Editor
         public const string DesktopPipeline = SettingsDir + "/DriftwoodURP-Desktop.asset", MobilePipeline = SettingsDir + "/DriftwoodURP-Mobile.asset";
         public const string DesktopRenderer = SettingsDir + "/DriftwoodRenderer-Desktop.asset", MobileRenderer = SettingsDir + "/DriftwoodRenderer-Mobile.asset";
         public const string PanelPath = SettingsDir + "/DriftwoodPanelSettings.asset", ThemePath = SettingsDir + "/DriftwoodTheme.tss";
-        static readonly string[] ShaderNames = { "Driftwood/VertexLit", "Driftwood/Unlit", "Driftwood/Particle", "Driftwood/Water", "Driftwood/Sky" };
+        static readonly string[] ShaderNames = { "Driftwood/VertexLit", "Driftwood/Unlit", "Driftwood/Particle", "Driftwood/Water", "Driftwood/Sky",
+            "Driftwood/Lava", "Driftwood/Ripple", "Driftwood/Aurora", "Driftwood/KitPoints" };
 
         /// <summary>Entry point: executeMethod DriftwoodGP.Editor.ProjectSetup.Run</summary>
         public static void Run()

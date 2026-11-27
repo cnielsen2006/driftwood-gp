@@ -117,6 +117,7 @@ namespace DriftwoodGP
                 if (o.screen == "paused") game.Pause();
                 if (o.screen == "results") { race.Simulate(400f); game.raceView.Tick(1f / 60f); }
             }
+            if (o.places != null || o.cams != null) { yield return ShotSequence.Run(game, cam, dir); if (o.quitAfter) Quit(); yield break; }
             if (o.hasClick) yield return ClickAt(o.click[0], o.click[1]);
             PerfStats.Take();
             float t0 = race != null ? race.time : 0f; float startedAt = Time.realtimeSinceStartup;
