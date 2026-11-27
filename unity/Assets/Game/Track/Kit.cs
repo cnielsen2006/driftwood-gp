@@ -38,7 +38,7 @@ namespace DriftwoodGP
         public float sway = 0.6f, size = 0.2f, alpha = 0.8f, fadeNear = 2.5f; public int colorA = 0xffffff, colorB = 0xffffff; public bool additive; public int seed = 5;
     }
 
-    public struct GlowPt { public float x, y, z, size, phase; public int color; }
+    // GlowPt is defined in Glow.cs (shared with the jungle / night themes).
 
     public static class Kit
     {

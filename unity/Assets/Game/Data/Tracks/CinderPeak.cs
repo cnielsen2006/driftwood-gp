@@ -101,12 +101,12 @@ namespace DriftwoodGP.Data
             d.hazards.Add(new HazardDef { type = "lava_burst", s = 1102f, lat = -0.6f }.N("period", 6f).N("phase", 1f));
             d.terrain.island = new IslandDef { n = 190f, s = 150f, e = 180f, w = 190f, radius = 90f, wobble = 10f };
             d.terrain.extra["volcano"] = new VolcanoDef { cx = -25f, cz = -10f, R = 330f, H = 150f, craterR = 34f, craterDepth = 20f };
-            var rivers = new List<RiverDef>();
-            rivers.Add(new RiverDef { from = 214f, to = 300f, side = -1, off = 7f, w = 5.5f });
-            rivers.Add(new RiverDef { from = 536f, to = 604f, side = -1, off = 7f, w = 6f });
-            rivers.Add(new RiverDef { from = 606f, to = 660f, side = 1, off = 7f, w = 5.5f });
-            rivers.Add(new RiverDef { from = 903f, to = 995f, side = -1, off = 7f, w = 6f });
-            rivers.Add(new RiverDef { from = 1046f, to = 1112f, side = 1, off = 7f, w = 5.5f });
+            var rivers = new List<LavaRiverDef>();
+            rivers.Add(new LavaRiverDef { from = 214f, to = 300f, side = -1, off = 7f, w = 5.5f });
+            rivers.Add(new LavaRiverDef { from = 536f, to = 604f, side = -1, off = 7f, w = 6f });
+            rivers.Add(new LavaRiverDef { from = 606f, to = 660f, side = 1, off = 7f, w = 5.5f });
+            rivers.Add(new LavaRiverDef { from = 903f, to = 995f, side = -1, off = 7f, w = 6f });
+            rivers.Add(new LavaRiverDef { from = 1046f, to = 1112f, side = 1, off = 7f, w = 5.5f });
             d.terrain.extra["rivers"] = rivers;
             var lava = new List<LavaFlowDef>();
             lava.Add(new LavaFlowDef { w = 6f, fall = true, pts = new[] { new Vector2(-42f, -30f), new Vector2(-62f, -48f), new Vector2(-82f, -64f), new Vector2(-96f, -86f), new Vector2(-108f, -108f) } });

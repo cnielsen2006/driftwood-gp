@@ -57,7 +57,7 @@ namespace DriftwoodGP
         {
             LavaLayout L; if (layouts.TryGetValue(env, out L)) return L;
             L = new LavaLayout(); var track = env.track; var T = env.def;
-            var rivers = TrackExtra.Get<List<RiverDef>>(T.extra, "rivers");
+            var rivers = TrackExtra.Get<List<LavaRiverDef>>(T.extra, "rivers");
             if (rivers != null)
                 foreach (var r in rivers)
                 {

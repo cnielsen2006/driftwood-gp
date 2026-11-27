@@ -9,7 +9,7 @@ namespace DriftwoodGP.Data
     /// <summary>terrain.volcano { c, R, H, crater {r, depth} }</summary>
     public sealed class VolcanoDef { public float cx, cz, R, H, craterR, craterDepth; }
     /// <summary>terrain.rivers [{ from, to, side (-1 left / volcano side, +1 right), off, w, flow }] - lava rivers parallel to the road.</summary>
-    public sealed class RiverDef { public float from, to, off = 11f, w = 5f, flow = 0.35f; public int side; }
+    public sealed class LavaRiverDef { public float from, to, off = 11f, w = 5f, flow = 0.35f; public int side; }
     /// <summary>terrain.lava [{ pts: [[x, z], ...], w, fall }] - free lava polylines (web x, z).</summary>
     public sealed class LavaFlowDef { public Vector2[] pts; public float w = 5f; public bool fall; }
     /// <summary>terrain.hills [{ c: [x, z], r, h }]</summary>
