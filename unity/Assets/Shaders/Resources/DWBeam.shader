@@ -33,7 +33,7 @@ Shader "Driftwood/Beam"
             half4 frag(Varyings i) : SV_Target
             {
                 float f = pow(abs(dot(normalize(i.n), normalize(i.v))), 1.6);
-                float a = f * pow(1.0 - i.uv.y, 1.3) * smoothstep(0.0, 0.04, i.uv.y);
+                float a = f * pow(max(1.0 - i.uv.y, 0.0), 1.3) * smoothstep(0.0, 0.04, i.uv.y);
                 return half4(DW_OutAdd(float3(1.0, 0.95, 0.72) * a * 0.16, _Bias), 1.0);
             }
             ENDHLSL

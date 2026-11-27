@@ -133,12 +133,12 @@ Shader "Driftwood/KitPoints"
                 {
                     if (i.color.a < 0.01) discard;
                     float3 c = lerp(float3(0.9, 0.18, 0.04), float3(1.0, 0.78, 0.25), i.extra * i.extra);
-                    raw = c * (pow(1.0 - d, 1.3) + 0.5) * i.color.a;
+                    raw = c * (pow(max(1.0 - d, 0.0), 1.3) + 0.5) * i.color.a;
                     return half4(DWK_SrgbToLinear(saturate(raw)), 1.0);
                 }
                 else
                 {
-                    float halo = pow(1.0 - d, 2.2);
+                    float halo = pow(max(1.0 - d, 0.0), 2.2);
                     float core = smoothstep(0.32, 0.0, d);
                     raw = i.color.rgb * (halo * 0.85 + core * 0.9) * i.color.a;
                     return half4(DWK_SrgbToLinear(saturate(raw)), 1.0);

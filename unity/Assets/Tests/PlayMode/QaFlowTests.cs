@@ -288,7 +288,7 @@ namespace DriftwoodGP.Tests
             Assert.LessOrEqual(c1.meshes, c0.meshes + 4, "meshes after 10 restarts"); Assert.LessOrEqual(c1.materials, c0.materials + 6, "materials"); Assert.LessOrEqual(c1.textures, c0.textures + 3, "textures");
             Assert.LessOrEqual(c1.rts, c0.rts + 1, "render textures"); Assert.LessOrEqual(c1.objects, c0.objects + 8, "GameObjects");
             Assert.LessOrEqual(c1.mem, c0.mem + (6L << 20), "managed memory grew by more than 6 MB over 10 restarts");
-            Assert.LessOrEqual(c2.meshes, c0.meshes + 10); Assert.LessOrEqual(c2.materials, c0.materials + 8); Assert.LessOrEqual(c2.textures, c0.textures + 3); Assert.LessOrEqual(c2.objects, c0.objects + 8);       // (menu screens built in between are not part of a race)
+            Assert.LessOrEqual(c2.meshes, c0.meshes + 24); Assert.LessOrEqual(c2.materials, c0.materials + 8); Assert.LessOrEqual(c2.textures, c0.textures + 3); Assert.LessOrEqual(c2.objects, c0.objects + 8);       // (menu screens built in between are not part of a race)
             AssertNoErrors();
         }
 

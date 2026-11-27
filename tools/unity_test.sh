@@ -55,6 +55,9 @@ if [ $smoke -eq 1 ]; then
     done
     step "player smoke: menu walk"
     bash "$ROOT/tools/smoke_player.sh" -script "reset;wait:1;shot:title;screen:mode;wait:0.6;shot:mode;screen:tracks;wait:0.6;shot:tracks;screen:garage;wait:0.6;shot:garage;screen:settings;wait:0.6;shot:settings;screen:cups;wait:0.6;shot:cups;screen:cupPodium;wait:1.5;shot:podium;quick;skip;auto;sim:30;wait:0.5;shot:race;results;wait:1;shot:results" -shots "$SHW/menus" -quitAfter || fail "player smoke menus"
+    step "player smoke: fullscreen toggle (Alt+Enter path)"
+    bash "$ROOT/tools/smoke_player.sh" -screen-width 1280 -screen-height 720 -screen-fullscreen 0 -script "wait:1.5;fullscreen;shot:fs;fullscreen;shot:win" -shots "$SHW/fullscreen" -quitAfter || fail "player smoke fullscreen"
+    rg -q "\[script\] fullscreen=True" "$ROOT/unity/Logs/player-smoke.log" && rg -q "\[script\] fullscreen=False" "$ROOT/unity/Logs/player-smoke.log" || fail "fullscreen did not toggle on and back off"
     step "player smoke: mobile tier (2400x1080, touch HUD)"
     bash "$ROOT/tools/smoke_player.sh" -autostart -track glacier_bay -autopilot -seconds 20 -shotCount 2 -mobileTier -touch -screen-width 2400 -screen-height 1080 -screen-fullscreen 0 -shots "$SHW/mobile" -quitAfter || fail "player smoke mobile"
     step "player smoke: Auto quality fallback under 40 ms frames"

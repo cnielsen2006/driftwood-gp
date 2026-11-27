@@ -9,7 +9,7 @@
 //   quick | tt | cup:<cupId>:<difficulty>   start a race through the Meta flow (cup = start + intro, then click:start)      trackpick:<id>  laps:<n>  diff:<d>  (draft)
 //   auto                   autopilot on     skip   skip the countdown    sim:<s>  simulate s seconds    results  simulate until the results are up
 //   pause | resume | endrace:<screen>        tilt:<deg>   fake device roll (debug tilt)
-//   notch:<l>,<t>,<r>,<b>  change the simulated safe area                 log:<text>
+//   notch:<l>,<t>,<r>,<b>  change the simulated safe area                 log:<text>     fullscreen   toggle fullscreen <-> window (what Alt+Enter does) and log the result
 using System;
 using System.Collections;
 using System.Globalization;
@@ -67,6 +67,7 @@ namespace DriftwoodGP.Menus
                     case "notch": { var p = arg.Split(','); float[] v = new float[4]; for (int i = 0; i < 4 && i < p.Length; i++) float.TryParse(p[i], NumberStyles.Float, CultureInfo.InvariantCulture, out v[i]); MenuSystem.SafeAreaOverride = new Rect(v[0], v[3], Screen.width - v[0] - v[2], Screen.height - v[1] - v[3]); break; }
                     case "portrait": { var p = arg.Split(':'); var rt = (RenderTexture)(p[0] == "d" ? Portraits.Driver(p[1], p.Length > 2 ? p[2] : "dune_hopper") : Portraits.Kart(p[1], p.Length > 2 ? p[2] : "pepper")); yield return new WaitForEndOfFrame();
                         if (rt != null && dir != null) { var prev = RenderTexture.active; RenderTexture.active = rt; var t2 = new Texture2D(rt.width, rt.height, TextureFormat.RGBA32, false); t2.ReadPixels(new Rect(0, 0, rt.width, rt.height), 0, 0); t2.Apply(); RenderTexture.active = prev; File.WriteAllBytes(Path.Combine(dir, "portrait-" + p[0] + "-" + p[1] + ".png"), t2.EncodeToPNG()); } break; }
+                    case "fullscreen": { WindowMode.Toggle(); float end = Time.realtimeSinceStartup + 1.2f; while (Time.realtimeSinceStartup < end) yield return null; Debug.Log("[script] fullscreen=" + Screen.fullScreen + " " + Screen.width + "x" + Screen.height); break; }
                     case "log": Debug.Log("[script] " + arg); break;
                     default: Debug.LogWarning("[script] unknown step " + step); break;
                 }

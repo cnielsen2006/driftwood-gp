@@ -12,7 +12,7 @@ CBUFFER_END
 float3 DW_Out(float3 displayColor) { return pow(max(displayColor, 0.0), 2.2); }
 // ADDITIVE effects: the web adds colours in display (sRGB-encoded) space, the framebuffer here adds in linear space, which is far dimmer over a
 // dark background. Emit the linear amount that raises a typical background of display value `bias` by `c`: srgb2lin(bias + c) - srgb2lin(bias).
-float3 DW_OutAdd(float3 c, float bias) { return pow(max(c + bias, 0.0), 2.2) - pow(bias, 2.2); }
+float3 DW_OutAdd(float3 c, float bias) { return pow(max(c + bias, 0.0), 2.2) - pow(max(bias, 0.0), 2.2); }
 
 float DW_H21(float2 p) { return frac(sin(dot(p, float2(127.1, 311.7))) * 43758.5453); }
 float DW_VN(float2 p)

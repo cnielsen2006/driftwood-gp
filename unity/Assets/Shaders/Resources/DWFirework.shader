@@ -56,7 +56,7 @@ Shader "Driftwood/Firework"
             {
                 float d = length(i.corner);
                 if (d > 1.0 || i.col.a <= 0.001) discard;
-                float a = pow(1.0 - d, 1.8) + smoothstep(0.3, 0.0, d);
+                float a = pow(max(1.0 - d, 0.0), 1.8) + smoothstep(0.3, 0.0, d);
                 return half4(DW_OutAdd(i.col.rgb * a * i.col.a, _Bias), 1.0);
             }
             ENDHLSL

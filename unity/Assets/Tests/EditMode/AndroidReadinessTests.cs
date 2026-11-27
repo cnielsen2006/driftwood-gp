@@ -63,5 +63,37 @@ namespace DriftwoodGP.Tests
             Assert.AreEqual(Vector4.zero, SafeArea.Insets(new Rect(0, 0, 2400, 1080), 2400, 1080, 1431.5f, 644.4f), "full-screen safe area = no insets");
             var top = SafeArea.Insets(new Rect(0, 0, 2400, 1000), 2400, 1080, 1200f, 540f); Assert.AreEqual(40f, top.y, 1e-3f, "top inset measured from the top edge");
         }
+
+        /// <summary>Shader.Find finds a shader in a player only when it is in Always Included Shaders or in a Resources folder: every shader of the game is one of the two.</summary>
+        [Test]
+        public void EveryRuntimeShaderIsAlwaysIncludedOrInResources()
+        {
+            var gs = new SerializedObject(AssetDatabase.LoadAllAssetsAtPath("ProjectSettings/GraphicsSettings.asset")[0]); var arr = gs.FindProperty("m_AlwaysIncludedShaders");
+            var always = new System.Collections.Generic.HashSet<Shader>(); for (int i = 0; i < arr.arraySize; i++) { var sh = arr.GetArrayElementAtIndex(i).objectReferenceValue as Shader; if (sh != null) always.Add(sh); }
+            int n = 0;
+            foreach (var guid in AssetDatabase.FindAssets("t:Shader", new[] { "Assets/Shaders" }))
+            {
+                string path = AssetDatabase.GUIDToAssetPath(guid); var sh = AssetDatabase.LoadAssetAtPath<Shader>(path); n++;
+                Assert.IsTrue(path.Contains("/Resources/") || always.Contains(sh), path + " (" + sh.name + ") is neither under Resources nor in Always Included Shaders: Shader.Find returns null in a player");
+            }
+            Assert.GreaterOrEqual(n, 15);
+        }
+
+        /// <summary>The synth renders on the audio thread: the project pins the DSP buffer (1024 frames, ~21 ms at 48 kHz) so weak phones do not crackle.</summary>
+        [Test]
+        public void AudioDspBufferIsPinnedForPhones()
+        {
+            var am = new SerializedObject(AssetDatabase.LoadAllAssetsAtPath("ProjectSettings/AudioManager.asset")[0]);
+            Assert.AreEqual(DriftwoodGP.Editor.ProjectSetup.DspBufferSize, am.FindProperty("m_DSPBufferSize").intValue); Assert.AreEqual(DriftwoodGP.Editor.ProjectSetup.OutputSampleRate, am.FindProperty("m_OutputSamplingRate").intValue);
+        }
+
+        /// <summary>URP writes its asset's MSAA setting into QualitySettings.antiAliasing every frame the editor renders; ProjectSetup owns the same values so the file never changes.</summary>
+        [Test]
+        public void QualitySettingsAntiAliasingMatchesTheUrpAssets()
+        {
+            var qs = new SerializedObject(AssetDatabase.LoadAllAssetsAtPath("ProjectSettings/QualitySettings.asset")[0]); var levels = qs.FindProperty("m_QualitySettings");
+            Assert.AreEqual(4, levels.GetArrayElementAtIndex(0).FindPropertyRelative("antiAliasing").intValue); Assert.AreEqual(2, levels.GetArrayElementAtIndex(1).FindPropertyRelative("antiAliasing").intValue);
+            Assert.IsFalse(EditorSettings.asyncShaderCompilation, "async compilation draws the cyan fallback shader for the first frames");
+        }
     }
 }

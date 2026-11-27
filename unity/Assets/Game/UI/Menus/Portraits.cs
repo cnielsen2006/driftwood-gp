@@ -54,7 +54,7 @@ namespace DriftwoodGP.Menus
             try
             {
                 rt = make(null); cache[key] = rt;
-                if (cache.Count == 1) { redoMake = make; redoRt = rt; redoAt = Time.unscaledTime + 0.8f; }
+                if (cache.Count == 1) { make(rt); redoMake = make; redoRt = rt; redoAt = Time.unscaledTime + 0.8f; }       // the very first draw of the shaders can come out empty: draw again at once (and once more shortly after)
                 return rt;
             }
             catch (Exception e) { failed = true; Debug.LogWarning("portrait rendering failed: " + e.Message); return null; }

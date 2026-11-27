@@ -67,7 +67,7 @@ Shader "Driftwood/Glow"
             {
                 float d = length(i.corner);
                 if (d > 1.0) discard;
-                float halo = pow(1.0 - d, 2.2), core = smoothstep(0.32, 0.0, d);
+                float halo = pow(max(1.0 - d, 0.0), 2.2), core = smoothstep(0.32, 0.0, d);
                 float3 c = i.color * (halo * 0.85 + core * 0.9) * i.fade;
                 return half4(DW_OutAdd(c, _Bias), 1.0);
             }

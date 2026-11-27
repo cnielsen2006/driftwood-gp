@@ -43,7 +43,7 @@ namespace DriftwoodGP.Menus
         VisualElement SetRow(string label, VisualElement control)
         {
             var r = MK.Row(); r.style.minHeight = 38f; r.style.marginTop = 2f; r.style.flexShrink = 0f;
-            var l = MK.Txt(label, 17.6f, MK.Ink2, 0f, TextAnchor.MiddleLeft, false, true); l.style.width = 104f; l.style.flexShrink = 0f; r.Add(l);
+            var l = MK.Txt(label, 17.6f, MK.Ink2, 0f, TextAnchor.MiddleLeft, false, true); l.style.width = 122f; l.style.flexShrink = 0f; r.Add(l);
             control.style.flexGrow = 1f; control.style.flexBasis = 0f; control.style.minWidth = 0f; r.Add(control); return r;
         }
 

@@ -19,3 +19,4 @@
 .gradle/
 *.apk
 *.aab
+/.utmp/

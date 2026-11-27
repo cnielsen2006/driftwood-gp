@@ -102,15 +102,12 @@ Required harness (lives in `Assets/Editor` + `Assets/Tests`):
 - Every C# file must compile with zero errors; treat new warnings from our own code as defects worth fixing.
 - Commit `.meta` files together with their assets (run Unity once so they are generated before committing).
 
-## Milestones
+## Status
 
-1. **Foundation** — project settings, URP + shaders, mesh helpers, sim core (track, kart, AI, race), camera, input
-   (keyboard / gamepad / touch / tilt), beach theme + Coconut Cove, minimal HUD, particles, harness, Windows + Android builds.
-2. **Kart models** and **audio synth** (parallel with 1, separate assemblies).
-3. **Items & abilities**, **five more tracks + themes + hazards**, **menus / save / championship / time trial / garage**.
-4. **Integration & QA** — parity with the web game, performance on mobile settings, builds, README.
+All milestones are done and merged on `unity-port`: foundation, real kart models, synth audio, UI font, items / abilities, six tracks with their themes and hazards, menus / save /
+championship / time trial / ghost / garage, and the integration + QA pass (see "Integration and QA notes (final)" at the end). `bash tools/unity_test.sh` is the one-command check.
 
-## Milestone 1 notes (as built) - read before extending
+## Foundation notes (as built) - read before extending
 
 **Layout actually used:** `unity/Assets/Game` (asmdef `DriftwoodGP`, flat namespace `DriftwoodGP`, `DriftwoodGP.Data`, `DriftwoodGP.UI`), `Assets/Editor`
 (`DriftwoodGP.Editor`: `ProjectSetup`, `Build`, `PlayRun`), `Assets/Tests/EditMode`, `Assets/Shaders`. The Audio / KartModels assemblies are now merged and wired (see "Integration notes" at the end).
@@ -150,7 +147,7 @@ All vertex colours are linear (`Hex.Linear`). Projects must keep the shaders in 
 - *Screen*: `IGameScreen` (+ `IUpdatableScreen`), `game.RegisterScreen(name, s)`, `game.ShowScreen(name)`.
 - *Kart models*: `KartModelSource.Factory` (`IKartModelFactory`, contract in `Kart/KartModel.cs`; default `KartModelAdapter`). *Audio*: `GameAudio.Current` (`IGameAudio`, `Core/GameAudio.cs`; default `SynthAudio`).
 
-**Harness:** `bash tools/unity.sh test editmode` (46 tests), `bash tools/shots.sh -autostart -autopilot -seconds 20 -shotCount 3 -shots unity/Shots/x -quitAfter`
+**Harness:** `bash tools/unity.sh test editmode` (the EditMode suite), `bash tools/shots.sh -autostart -autopilot -seconds 20 -shotCount 3 -shots unity/Shots/x -quitAfter`
 (editor play mode on the real GPU; options in `Core/LaunchOptions.cs`: `-track -laps -difficulty -place s,lat,speed -cam x,y,z,lx,ly,lz -screen paused|results|title -touch -tilt -tiltRoll`),
 `bash tools/unity.sh run DriftwoodGP.Editor.ProjectSetup.Run | Build.Windows | Build.Android` (add `-development` for profiler counters in the stats lines),
 `unity/Builds/Windows/DriftwoodGP.exe -autostart -autopilot -seconds 20 -shots <dir> -quitAfter`. Debug hooks: `DebugHooks` (state / StartQuickRace / SetAutopilot / Simulate / SkipCountdown / PlacePlayer).
@@ -199,8 +196,46 @@ optional `IRaceEntityView` (meshes; particles are emitted from sim counters / st
 ## Menus / save / meta notes (as built, branch unity-menus)
 
 - **Save**: `Core/Save.cs` + `SaveModel.cs` + `MiniJson.cs`; same JSON schema as the web save (`driftwood-gp-save-v1.json` in persistentDataPath, plus the Unity-only settings `controlScheme`, `tiltSensitivity`, `tiltInvert`). Corrupt / newer-version files are copied to `.corrupt` and replaced by defaults; writes are atomic. `Save.UseFile(path)` / `Save.UseInMemory()` for tests.
-- **Menus**: `UI/Menus/*` (UI Toolkit built in C#, state styles in `Resources/DriftwoodMenus.uss`). Every screen is built on a logical canvas where 1em = 16 px (`ScaledLayer`), so it scales 800x450 -> 4K and to 20:9 phones and respects `Screen.safeArea`. Navigation: `MenuNav` (keyboard, gamepad, mouse hover, touch; Android back = Escape). The **font is set in one place**: `MenuFont.Apply` (looks for a Font / FontAsset in Resources or `Assets/Fonts`; `MenuFont.Use(...)` to wire explicitly).
+- **Menus**: `UI/Menus/*` (UI Toolkit built in C#, state styles in `Resources/DriftwoodMenus.uss`). Every screen is built on a logical canvas where 1em = 16 px (`ScaledLayer`), so it scales 800x450 -> 4K and to 20:9 phones and respects `Screen.safeArea`. Navigation: `MenuNav` (keyboard, gamepad, mouse hover, touch; Android back = Escape). The **font is the Baloo 2 panel theme** (`Assets/Settings/DriftwoodTheme.tss`, made by `FontSetup`); there is no per-screen font code.
 - **Flow**: `MenuSystem.Instance.meta` (= web `game.meta`): `StartQuick / StartTimeTrial / StartCup / StartNextCupRace / QuitCup`, `Meta.ResultsOf(results)`. Coins / records / trophies are credited from the `results` event, once per race (`-noCredit` disables).
 - **Time trial**: `Race/Ghost.cs` (recorder, codec = web sample layout in web coordinates), `Race/GhostPlayer.cs`, `UI/Menus/TimeTrialHud.cs`. The items agent only has to pass `mode = "timetrial"` (3-chili start).
-- **3D**: `MenuBackdrop` (diorama + podium, kart models from `KartModels.Factory`), `Portraits` (card images; call `Portraits.Clear()` after swapping the factory).
-- **Launch options**: `-screen <title|mode|tracks|tt|select|garage|settings|cups|difficulty|cupIntro|cupStandings|cupPodium|paused|results>`, `-script "step;step"` (see `Core/LaunchScript.cs`: key / click / shot / quick / tt / cup / pause / sim / results ...), `-notch l,t,r,b`, `-noCredit`, `-resolution WxH` (PlayRun).
+- **3D**: `MenuBackdrop` (diorama + podium, kart models from `KartModelSource`), `Portraits` (card images; assigning `KartModelSource.Factory` clears them).
+- **Launch options**: `-screen <title|mode|tracks|tt|select|garage|settings|cups|difficulty|cupIntro|cupStandings|cupPodium|paused|results>`, `-script "step;step"` (see `UI/Menus/LaunchScript.cs`: key / click / shot / quick / tt / cup / pause / sim / results ...), `-notch l,t,r,b`, `-noCredit`, `-resolution WxH` (PlayRun).
+
+## Integration and QA notes (final)
+
+**Merge of `unity-menus`.** `Screens.cs` is only `IUpdatableScreen` now (Title / Pause / fly-by backdrop live in `UI/Menus`). `Bootstrap` keeps `GameAudio.Init`, the menus' script runner (`-script`) and
+the shot sequences. `LaunchOptions` is the one list of options (header of the file): `-safeArea` and `-notch` are the same option (`SafeArea.Current()` feeds the HUD, the touch controls and the menus),
+`-placeList / -camList / -places / -cams / -nohud / -lineup` (screenshots), `-screen / -script / -noCredit / -resolution` (menus), plus `-mobileTier`, `-autoQuality`, `-lag <ms>`, `-chunk <m>` (QA).
+Menus use `KartModelSource` (assigning `KartModelSource.Factory` clears `Portraits`) and the Baloo 2 panel theme; there is no `MenuFont`. Items: time trial starts with the 3-use chili and no boxes
+(`ItemSystem`), cups and quick races run with items on; cups are three races each, Tempest unlocks through a Sandcastle podium (all covered by `QaFlowTests`).
+
+**Tests.** `bash tools/unity_test.sh` = compile + EditMode (352) + PlayMode (58) + Windows build + player smoke runs (three tracks, a scripted menu walk, fullscreen toggle, mobile tier + touch HUD,
+Auto quality under 40 ms frames), exit code 1 on any failure. The QA suites that mirror `npm test`: `QaTrackTests` (trackcheck, respawn, items x track features), `QaBalanceTests` (AI lap times vs web numbers,
+items on and off, hazards, finishing spread), `QaFlowTests` (PlayMode: championships x difficulty, time trial / quick races x tracks, pause / quit / finish edge cases, 10 restarts and menu cycles without growth in
+meshes / materials / textures / render textures / GameObjects / managed memory - measured WITHOUT `Resources.UnloadUnusedAssets`, so leaks show), `QaMobileTests` (tilt end to end, sensors and screen sleep, app pause,
+Auto quality chain, desktop quit), `AndroidReadinessTests` (player settings, shaders always included, DSP buffer, QualitySettings owned by ProjectSetup).
+Balance parity: clean AI lap times are within 0.0-0.9 % of the web numbers on every track and difficulty (Lantern Pier hard +2.5 % on the web probe's single seed); with items on within 2.2 % (6-seed mean).
+
+**Project settings ownership.** `ProjectSetup` writes `QualitySettings.antiAliasing` = 4 (desktop) / 2 (mobile): URP writes its asset's MSAA into that field every frame the editor renders, which is why the file kept flipping.
+It also turns async shader compilation off in the editor (async compile draws URP's cyan FallbackLoading shader: cyan screenshots, an empty first kart portrait), disables Unity's own Alt+Enter switch (`WindowMode` does
+Alt+Enter / F11), and pins the audio DSP buffer (1024 frames, 48 kHz).
+
+**Mobile tier and performance.** `Quality.Mobile` (phones, or `-mobileTier` anywhere) selects the cheaper URP asset (MSAA 2, 1024 shadow map, 1 cascade, 90 m), a render scale capped near 1920 px,
+particle density <= 0.6, lighter water (`_DW_Lite`: fewer wave terms, no sparkle) and a far plane at fog distance. All static scenery (terrain, road, walls, piles, props, reef set pieces) is split into 128 m grid
+cells by `MeshChunker` so Unity culls and shadow-culls cells instead of whole-track meshes. Mobile tier at 2400x1080 (editor, UnityStats incl. shadow pass), mean over four shots per track, triangles / batches:
+Coconut 304k / 127 -> 191k / 254, Mossy Ruins 463k / 182 -> 259k / 266, Lantern Pier 277k / 196 -> 226k / 285, Cinder Peak 331k / 163 -> 207k / 261, Glacier Bay 292k / 200 -> 184k / 302,
+Wrecker's Reef 451k / 212 -> 239k / 312 (worst single shot 330k). Batches rose (more, smaller meshes; the SRP batcher keeps set-pass calls ~25-70). Desktop tier (1280x720): triangles 447k / 592k / 336k / 440k / 374k / 582k -> 250k / 317k / 240k / 260k / 261k / 270k, batches 226-278 -> 284-419, frame time ~1.8 ms everywhere (550 fps uncapped on this GPU), which says nothing about phones.
+Meshes built for one object are owned by it (`ChunkOwner`, `MeshUtil.MakeOwned`): before this a race leaked start line / gantry / banner / pads / ramps meshes and the water material per race.
+
+**Shaders on Android.** Every shader is under `Resources/` or in Always Included Shaders (test). The Android build compiles gles3 + vulkan for all 17 shaders with no errors; the only warnings were `pow` of a
+possibly negative base (fixed with `max`). VertexLit compiles 4 variants per API. Release build log: 0 shader warnings.
+
+**Lifecycle.** `Game.OnAppPause` (Bootstrap `OnApplicationPause`): saves, pauses a live race, pauses audio, suspends the sensors (calibration kept); resume restores audio / sensors but leaves the pause menu up.
+`Game.Pause` does nothing once the results are up. Screen sleep is off during races on phones (and with tilt / touch anywhere). The sensors start with the race and stop when it ends.
+
+**Known leftovers.** `Glow.cs` (set-piece glow sprites) and `Kit.cs` (GPU point clouds) are still two implementations of the same additive-sprite idea (consolidating is a refactor with no visible gain). The tiny `PixelFont` stays as a fallback for the neon signs when `Textures/NeonSignText` (baked by `FontSetup` in the UI font) is missing. The lighthouse beam's background bias was raised (0.08 -> 0.14) to match the web's additive look over mid-bright backgrounds; that is a judgement call from the maths, not a measured match.
+
+**Not verifiable here** (needs hardware / ears / hands): real phone frame rate and thermals, tilt feel and gyro sign conventions on real devices (the maths and the Input System conventions are unit-tested),
+Android back button and cut-out handling on a real device, GPU compile hitches on first use on phones (no shader variant collection warm-up exists), audio crackle on the real audio thread of a phone,
+Alt+Enter on a real keyboard (the toggle itself is verified in the player through `-script fullscreen`), gamepad feel, anything about how the game sounds.
