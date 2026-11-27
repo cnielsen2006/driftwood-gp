@@ -16,6 +16,7 @@ ensure_build() {   # ensure_build <Windows|Android> <output file>
   echo "run: building the $1 player (sources changed or no build yet)..."
   bash "$ROOT/tools/unity.sh" run "DriftwoodGP.Editor.Build.$1" || { echo "run: $1 build failed (is the Unity editor open on this project? see unity/Logs/batch-run.log)"; exit 1; }
   [ -f "$out" ] || { echo "run: build produced no $out"; exit 1; }
+  touch "$out"   # Unity leaves an unchanged exe untouched; mark it as built from the current sources
 }
 
 sdk_tool() {   # sdk_tool <name> <relative dir inside an SDK>
