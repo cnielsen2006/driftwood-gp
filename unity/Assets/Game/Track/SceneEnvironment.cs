@@ -99,12 +99,18 @@ namespace DriftwoodGP
             DWMaterials.SetColor(skyMat, "_Top", S.top); DWMaterials.SetColor(skyMat, "_Mid", S.mid); DWMaterials.SetColor(skyMat, "_Horizon", S.horizon);
             DWMaterials.SetColor(skyMat, "_Bottom", S.bottom >= 0 ? S.bottom : S.horizon); DWMaterials.SetColor(skyMat, "_SunColor", S.sunColor);
             var sd = SunDir(); skyMat.SetVector("_SunDir", new Vector4(sd.x, sd.y, sd.z, 0f)); skyMat.SetFloat("_SunSize", S.sunSize);
+            if (S.clouds != null && Gfx.Enhanced)        // a soft high cloud layer behind the 3D puffs, in the theme's cloud colours
+            {
+                DWMaterials.SetColor(skyMat, "_CloudColor", S.clouds.color); DWMaterials.SetColor(skyMat, "_CloudShade", S.clouds.shade);
+                skyMat.SetFloat("_CloudAmount", Mathf.Clamp01(S.clouds.count / 28f));
+            }
             owned.Add(skyMat);
         }
 
         void BuildClouds(Rng rng)
         {
             var C = theme.sky.clouds; if (C == null) return;
+            if (Gfx.Enhanced) return;          // the sky shader draws the clouds (soft layers instead of faceted puffs)
             var m = Mesher.Web();
             for (int n = 0; n < C.count; n++)
             {
@@ -136,7 +142,7 @@ namespace DriftwoodGP
             depthTex.SetPixelData(data, 0); depthTex.Apply(false, true);
             waterMat = DWMaterials.New(DWMaterials.WaterShader, "water");
             DWMaterials.SetColor(waterMat, "_Shallow", W.shallow); DWMaterials.SetColor(waterMat, "_Deep", W.deep); DWMaterials.SetColor(waterMat, "_Foam", W.foam);
-            DWMaterials.SetColor(waterMat, "_Sky", theme.sky.horizon);
+            DWMaterials.SetColor(waterMat, "_Sky", theme.sky.horizon); DWMaterials.SetColor(waterMat, "_SkyTop", theme.sky.mid);
             waterMat.SetTexture("_DepthTex", depthTex); waterMat.SetVector("_Bounds", new Vector4(B.minX, B.minZ, sx, sz));
             waterMat.SetFloat("_DepthMin", dMin); waterMat.SetFloat("_DepthRange", dRange); waterMat.SetFloat("_HasDepth", 1f);
             const float half = 4500f;
@@ -237,7 +243,7 @@ namespace DriftwoodGP
                     m1.AppendTransformed(src, M, tint);
                     if (glowSrc != null) glowCells[key].AppendTransformed(glowSrc, M, tint);
                 }
-                Material mat = spec.unlit ? DWMaterials.Unlit(null, true, spec.doubleSided, 0f, 0f, "unlitprop" + (spec.doubleSided ? "D" : "")) : DWMaterials.Lit(spec.doubleSided, false);
+                Material mat = spec.unlit ? DWMaterials.Unlit(null, true, spec.doubleSided, 0f, 0f, "unlitprop" + (spec.doubleSided ? "D" : "")) : DWMaterials.Lit(spec.doubleSided, Gfx.Enhanced);     // (web props do not receive shadows; the enhanced look grounds them)
                 Material gmat = glowSrc != null ? DWMaterials.Unlit(null, true, spec.doubleSided, 0f, 0f, "unlitprop" + (spec.doubleSided ? "D" : "")) : null;
                 int ci = 0;
                 foreach (var key in cellOrder)

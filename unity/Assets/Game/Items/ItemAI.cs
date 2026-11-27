@@ -15,7 +15,7 @@ namespace DriftwoodGP
     public sealed class ItemAI : IItemAI
     {
         struct Level { public float aggr, aware, aim; public Level(float a, float w, float m) { aggr = a; aware = w; aim = m; } }
-        static readonly Level Easy = new Level(0.45f, 0.12f, 3.0f), Normal = new Level(0.75f, 0.55f, 2.5f), Hard = new Level(1.0f, 0.92f, 2.1f);
+        static readonly Level Junior = new Level(0.25f, 0.06f, 3.2f), Easy = new Level(0.45f, 0.12f, 3.0f), Normal = new Level(0.75f, 0.55f, 2.5f), Hard = new Level(1.0f, 0.92f, 2.1f);
         struct RowSeen { public bool go; public int pass; }
 
         readonly ItemSystem sys; readonly Kart kart; readonly AIDriver driver; readonly Level L; public readonly string name;
@@ -29,10 +29,49 @@ namespace DriftwoodGP
         public ItemAI(ItemSystem sys, Kart kart, AIDriver driver)
         {
             this.sys = sys; this.kart = kart; this.driver = driver; diff = driver != null ? driver.diff : Cfg.AI.normal;
-            name = diff == Cfg.AI.easy ? "easy" : diff == Cfg.AI.hard ? "hard" : "normal";
-            L = name == "easy" ? Easy : name == "hard" ? Hard : Normal;
+            name = diff == Cfg.AI.junior ? "junior" : diff == Cfg.AI.easy ? "easy" : diff == Cfg.AI.hard ? "hard" : "normal";
+            L = name == "junior" ? Junior : name == "easy" ? Easy : name == "hard" ? Hard : Normal;
             rng = new Rng(kart.index * 7907 + 31);
             noise = (float)(rng.Next() * 6);
+            // (the extra roll happens only on levels with mercy, so the other levels keep the web game's random sequence)
+            if (diff.mercy > 0f) abilityMercy = rng.Next() < diff.mercy;
+        }
+
+        // ------------------------------------------------------------------ mercy (junior): do not attack the human player
+        bool merciful, abilityMercy;
+
+        /// <summary>Would firing this item now plausibly hit a human player? (uses the last Scan)</summary>
+        bool HumanAtRisk(string id)
+        {
+            for (int i = 0; i < rv.Count; i++)
+            {
+                var r = rv[i]; if (!r.kart.isPlayer) continue;
+                switch (id)
+                {
+                    case "coconut": if (sys.S(kart).fireBack ? (r.ds < 0f && r.ds > -45f) : (r.ds > 0f && r.ds < 90f)) return true; break;
+                    case "gull": if (sys.KartAhead(kart) == r.kart) return true; break;
+                    case "crab": case "slick": if (r.ds < 0f && r.ds > -45f) return true; break;
+                    case "jelly": if (r.d < 20f) return true; break;
+                    case "storm": if (r.ds > 0f) return true; break;
+                    case "anchor": if (sys.IsLeading(r.kart)) return true; break;
+                }
+            }
+            if (id == "anchor" || id == "storm")       // these reach beyond the scan range
+            {
+                var karts = sys.race.karts;
+                for (int i = 0; i < karts.Count; i++)
+                {
+                    var o = karts[i]; if (!o.isPlayer || o == kart || o.racer == null || kart.racer == null) continue;
+                    if (id == "anchor" ? sys.IsLeading(o) : o.racer.position < kart.racer.position) return true;
+                }
+            }
+            return false;
+        }
+
+        bool HumanNear()
+        {
+            for (int i = 0; i < rv.Count; i++) if (rv[i].kart.isPlayer) return true;
+            return false;
         }
 
         public void ClearMemory() { rowSeen.Clear(); seen.Clear(); }
@@ -67,13 +106,14 @@ namespace DriftwoodGP
         {
             var k = kart; var held = k.heldItem;
             if (held == null) { heldFor = 0f; lastHeld = null; return false; }
-            if (held != lastHeld) { lastHeld = held; heldFor = 0f; delay = RollDelay(); cool = 0f; think = 0f; }
+            if (held != lastHeld) { lastHeld = held; heldFor = 0f; delay = RollDelay(); cool = 0f; think = 0f; merciful = diff.mercy > 0f && rng.Next() < diff.mercy; }
             heldFor += dt; cool -= dt; think -= dt;
             if (heldFor < delay || cool > 0f || think > 0f) return false;
             if (!k.controllable || sys.race.phase == RacePhase.Countdown) return false;
             think = 0.18f;
             Scan(0.2f);
             if (!Want(held)) return false;
+            if (merciful && HumanAtRisk(held.id)) return false;         // junior: keep it for another rival
             if (rng.Next() > 0.35 + 0.65 * L.aggr) return false;        // hesitation: easy AI often lets a good moment slip
             cool = held.id == "triple" ? 1.5f : 0.5f;
             return true;
@@ -188,6 +228,7 @@ namespace DriftwoodGP
             }
             if (!ok && prog > 0.9f) ok = true;                                // use it or lose it on the final stretch
             if (!ok) return false;
+            if (abilityMercy && def.id != "overclock" && def.id != "ghost_run" && HumanNear()) return false;   // junior: no attack abilities around the player
             return rng.Next() < 0.4 + 0.6 * L.aggr;
         }
 

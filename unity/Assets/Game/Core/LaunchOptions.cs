@@ -1,6 +1,6 @@
 // Command-line options for the built player AND for editor play-mode runs (tools/unity.sh passes them through).
 //   -autostart                  jump straight into a race
-//   -track <id>                 coconut_cove (default)       -laps <n>      -difficulty easy|normal|hard      -seed <n>
+//   -track <id>                 coconut_cove (default)       -laps <n>      -difficulty junior|easy|normal|hard     -seed <n>
 //   -autopilot                  the AI drives the player's kart
 //   -seconds <n>                RACE seconds (sim time) over which the screenshots are spread (default 20)
 //   -shots <dir>                write PNG screenshots + a stats line per shot into <dir>; -shotCount <n> (default 3)
@@ -23,6 +23,7 @@
 //   -noCredit                   races credit no coins / records (the web ?nocredit=1)
 //   -script "<step>;<step>"     scripted menu run after boot (see UI/Menus/LaunchScript.cs): key:down;click:play;shot:name;wait:1 ...
 //   -noSplash                   skip the start-up splash screen (it is also skipped in batch mode and for -autostart / -screen / -script / -shots runs); -splash forces it
+//   -classicGfx                 the web game's plain look (flat shading, no surface detail / post-processing / ambient occlusion), for comparisons
 //   -mobileTier                 use the mobile quality tier (cheaper URP asset, phone render-scale cap, 1024 shadows) on desktop: measure phone settings without a phone
 //   -autoQuality                run the Auto quality monitor even in screenshot runs (normally only in interactive sessions)
 //   -chunk <m>                  scenery chunk (grid cell) size in metres for the environment meshes (default 128; 0 = one mesh per kind, the old behaviour)
@@ -39,7 +40,7 @@ namespace DriftwoodGP
     {
         public static LaunchOptions Current = Parse(Environment.GetCommandLineArgs());
 
-        public bool autostart, autopilot, quitAfter, skipCountdown, touch, tilt, uncapped, hasSeed, hasPlace, hasCam, hasTiltRoll, hasClick, lineup, nohud, noCredit, mobileTier, autoQuality, noSplash, splash;
+        public bool autostart, autopilot, quitAfter, skipCountdown, touch, tilt, uncapped, hasSeed, hasPlace, hasCam, hasTiltRoll, hasClick, lineup, nohud, noCredit, mobileTier, classicGfx, autoQuality, noSplash, splash;
         public float lineupS = 40f;
         public string track = "coconut_cove", difficulty = "normal", shotsDir, screen, script;
         public int laps, shotCount = 3, seed, lagMs; public float chunk = -1f; public float seconds = 20f, simulate, tiltRoll;
@@ -77,6 +78,7 @@ namespace DriftwoodGP
                     case "-noSplash": o.noSplash = true; break;
                     case "-splash": o.splash = true; break;
                     case "-mobileTier": o.mobileTier = true; break;
+                    case "-classicGfx": o.classicGfx = true; break;
                     case "-autoQuality": o.autoQuality = true; break;
                     case "-chunk": float.TryParse(arg(i), NumberStyles.Float, CultureInfo.InvariantCulture, out o.chunk); break;
                     case "-lag": int.TryParse(arg(i), out o.lagMs); break;

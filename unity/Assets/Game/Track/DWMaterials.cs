@@ -43,7 +43,7 @@ namespace DriftwoodGP
 
         public static Material LitMetal(float metal = 0.6f, float spec = 0.8f, float gloss = 64f)
         {
-            return Make("litmetal" + metal + "/" + spec + "/" + gloss, LitShader, m => { m.SetFloat("_Metal", metal); m.SetFloat("_Spec", spec); m.SetFloat("_Gloss", gloss); });
+            return Make("litmetal" + metal + "/" + spec + "/" + gloss, LitShader, m => { m.SetFloat("_Metal", metal); m.SetFloat("_Spec", spec); m.SetFloat("_Gloss", gloss); m.SetFloat("_Detail", 0.25f); });
         }
 
         /// <summary>Kart paint / soft / rubber / chrome: lit, no shadow receive (the web karts only cast), tunable highlight.</summary>
@@ -51,7 +51,8 @@ namespace DriftwoodGP
         {
             return Make(key ?? ("litspec" + spec + "/" + gloss + "/" + metal), LitShader, m =>
             {
-                m.SetFloat("_Receive", 0f); m.SetFloat("_Spec", spec); m.SetFloat("_Gloss", gloss); m.SetFloat("_Metal", metal);
+                m.SetFloat("_Receive", Gfx.Enhanced ? 1f : 0f); m.SetFloat("_Spec", spec); m.SetFloat("_Gloss", gloss); m.SetFloat("_Metal", metal);
+                m.SetFloat("_Detail", gloss > 40f ? 0.2f : 0.6f);       // glossy paint / chrome stay clean, soft parts and tyres get a little grain
             });
         }
 
@@ -60,7 +61,7 @@ namespace DriftwoodGP
         {
             return Make("litglass" + opacity + "/" + spec + "/" + gloss + "/" + metal, LitShader, m =>
             {
-                m.SetFloat("_Receive", 0f); m.SetFloat("_Spec", spec); m.SetFloat("_Gloss", gloss); m.SetFloat("_Metal", metal);
+                m.SetFloat("_Receive", 0f); m.SetFloat("_Spec", spec); m.SetFloat("_Gloss", gloss); m.SetFloat("_Metal", metal); m.SetFloat("_Detail", 0f);
                 m.SetVector("_Color", new Vector4(1f, 1f, 1f, opacity));
                 m.SetFloat("_SrcBlend", (float)UnityEngine.Rendering.BlendMode.SrcAlpha); m.SetFloat("_DstBlend", (float)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
                 m.SetFloat("_ZWrite", 0f); m.renderQueue = (int)UnityEngine.Rendering.RenderQueue.Transparent;

@@ -132,7 +132,7 @@ namespace DriftwoodGP.Menus
                     draft.laps = nv; stepper.value.text = nv.ToString(); MK.Sfx("ui_move", 0.5f, 0.9f + nv * 0.08f); renderInfo();
                 }, draft.laps.ToString());
                 stepper.Popp(); opts.Add(stepper); lapsEl = stepper;
-                var pills = MK.Pills("diff", new[] { ("easy", "Easy"), ("normal", "Normal"), ("hard", "Hard") }, draft.difficulty, v => { draft.difficulty = v; }, 19.2f, v => v == "easy" ? MK.Leaf : v == "hard" ? MK.Coral : MK.Sun, true);
+                var pills = MK.Pills("diff", new[] { ("junior", "Junior"), ("easy", "Easy"), ("normal", "Normal"), ("hard", "Hard") }, draft.difficulty, v => { draft.difficulty = v; }, 17.6f, v => v == "junior" ? MK.Sea : v == "easy" ? MK.Leaf : v == "hard" ? MK.Coral : MK.Sun, true);
                 pills.style.marginTop = 12.8f; pills.style.flexShrink = 0f; pills.Popp(); opts.Add(pills);
             }
             nextBtn = MK.Btn("Choose racer", MK.Sun, 30.4f, () =>

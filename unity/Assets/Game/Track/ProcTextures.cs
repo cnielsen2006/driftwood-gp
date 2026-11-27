@@ -110,6 +110,57 @@ namespace DriftwoodGP
             return o;
         }
 
+        // ------------------------------------------------------------------ surface detail (Driftwood/VertexLit, DWCommon.hlsl DW_Detail)
+        static Texture2D detail;
+
+        /// <summary>Tileable 256x256 detail texture (linear data, mip-mapped): R = fine grain, G = broad mottling, B / A = slope along u / v of a bump field.
+        /// Every channel is centred on 0.5. Built once from periodic value noise (no asset on disk).</summary>
+        public static Texture2D Detail()
+        {
+            if (detail != null) return detail;
+            const int W = 256;
+            var grain = Fractal(W, 0x51a7, new[] { 32, 64, 128 }, new[] { 0.5f, 0.3f, 0.2f });
+            var blotch = Fractal(W, 0x1c3d, new[] { 4, 8, 16 }, new[] { 0.55f, 0.3f, 0.15f });
+            var bump = Fractal(W, 0x77e1, new[] { 16, 32, 64 }, new[] { 0.5f, 0.32f, 0.18f });
+            var px = new Color32[W * W];
+            for (int y = 0; y < W; y++)
+                for (int x = 0; x < W; x++)
+                {
+                    int i = y * W + x;
+                    float dx = bump[y * W + ((x + 1) & (W - 1))] - bump[y * W + ((x - 1) & (W - 1))];
+                    float dy = bump[((y + 1) & (W - 1)) * W + x] - bump[((y - 1) & (W - 1)) * W + x];
+                    px[i] = new Color32(B(0.5f + (grain[i] - 0.5f) * 1.9f), B(0.5f + (blotch[i] - 0.5f) * 1.8f), B(0.5f - dx * 2.6f), B(0.5f - dy * 2.6f));
+                }
+            detail = new Texture2D(W, W, TextureFormat.RGBA32, true, true) { name = "detail", wrapMode = TextureWrapMode.Repeat, filterMode = FilterMode.Trilinear, anisoLevel = 4 };
+            detail.SetPixels32(px); detail.Apply(true, true); detail.hideFlags = HideFlags.HideAndDontSave;
+            return detail;
+        }
+
+        static byte B(float v) { return (byte)Mathf.RoundToInt(Mathf.Clamp01(v) * 255f); }
+
+        /// <summary>Sum of periodic value-noise octaves (cells = lattice cells across the texture, so every octave tiles), 0..1.</summary>
+        static float[] Fractal(int w, int seed, int[] cells, float[] weights)
+        {
+            var o = new float[w * w];
+            for (int k = 0; k < cells.Length; k++)
+            {
+                int c = cells[k]; float wt = weights[k];
+                var lat = new float[c * c]; var rng = new System.Random(seed + k * 7919);
+                for (int i = 0; i < lat.Length; i++) lat[i] = (float)rng.NextDouble();
+                for (int y = 0; y < w; y++)
+                {
+                    float fy = y * (float)c / w; int y0 = (int)fy; float ty = fy - y0; ty = ty * ty * (3f - 2f * ty); int y1 = (y0 + 1) % c;
+                    for (int x = 0; x < w; x++)
+                    {
+                        float fx = x * (float)c / w; int x0 = (int)fx; float tx = fx - x0; tx = tx * tx * (3f - 2f * tx); int x1 = (x0 + 1) % c;
+                        float a = Mathf.Lerp(lat[y0 * c + x0], lat[y0 * c + x1], tx), b = Mathf.Lerp(lat[y1 * c + x0], lat[y1 * c + x1], tx);
+                        o[y * w + x] += Mathf.Lerp(a, b, ty) * wt;
+                    }
+                }
+            }
+            return o;
+        }
+
         public static void Release()
         {
             if (pad != null) UnityEngine.Object.Destroy(pad); pad = null;

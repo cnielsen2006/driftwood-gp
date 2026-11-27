@@ -75,11 +75,11 @@ namespace DriftwoodGP.Menus
             foreach (var d in Meta.Difficulties)
             {
                 var info = Meta.Diff(d); string dd = d; var r = save.CupResult(cup.id, d);
-                Color bg = d == "easy" ? Hex.Srgb(0xcdf5df) : d == "hard" ? Hex.Srgb(0xffd9d4) : Hex.Srgb(0xfff0a6); Color col = d == "easy" ? MK.Leaf : d == "hard" ? MK.Coral : MK.Sun;
+                Color bg = d == "junior" ? Hex.Srgb(0xd3effa) : d == "easy" ? Hex.Srgb(0xcdf5df) : d == "hard" ? Hex.Srgb(0xffd9d4) : Hex.Srgb(0xfff0a6); Color col = d == "junior" ? MK.Sea : d == "easy" ? MK.Leaf : d == "hard" ? MK.Coral : MK.Sun;
                 var c = MK.Card("diff-" + d, () => { meta.draft.difficulty = dd; g.ShowScreen("select", new MenuArgs { next = "cup" }); }, 16f, 17.6f, "diff-card"); c.style.backgroundColor = bg; c.style.alignItems = Align.Center; c.style.minHeight = 240f; c.Popp();
-                if (i == 0) c.Tilt(-1f); else if (i == 2) c.Tilt(1f);
+                if (i == 0) c.Tilt(-1f); else if (i == Meta.Difficulties.Length - 1) c.Tilt(1f);
                 var bars = MK.Row(); bars.style.marginBottom = 9.6f;
-                for (int k = 0; k < 3; k++) { var b = MK.Div(); b.style.width = 19.2f; b.style.height = 32f; b.style.marginLeft = 3.2f; b.style.marginRight = 3.2f; b.style.backgroundColor = k <= i ? col : Color.white; b.Border(2.1f, MK.Ink, 5.6f); bars.Add(b); }
+                for (int k = 0; k < Meta.Difficulties.Length; k++) { var b = MK.Div(); b.style.width = 19.2f; b.style.height = 32f; b.style.marginLeft = 3.2f; b.style.marginRight = 3.2f; b.style.backgroundColor = k <= i ? col : Color.white; b.Border(2.1f, MK.Ink, 5.6f); bars.Add(b); }
                 c.Add(bars);
                 var h = MK.Title(info.name, 35.2f, Color.white, 0.1f, 0.07f); h.style.marginBottom = 9.6f; c.Add(h);
                 var p = MK.Txt(info.blurb, 17.6f, MK.Ink2, 0f, TextAnchor.MiddleCenter, true); p.style.maxWidth = 224f; c.Add(p);

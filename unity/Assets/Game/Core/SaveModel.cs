@@ -1,7 +1,7 @@
 // Typed save model + codec. Mirrors the web profile in src/core/save.js key for key, so a web save loads here and vice versa:
 //
 //   { v, coins, owned:{karts[],drivers[]}, selected:{kart,driver}, upgrades:{kartId:{speed,accel,handling}},
-//     cups:{cupId:{easy|normal|hard:{best,trophy,plays}}}, unlockedCups[],
+//     cups:{cupId:{junior|easy|normal|hard:{best,trophy,plays}}}, unlockedCups[],
 //     records:{trackId:{race:{bestLap,times:{"1".."9":s}}, tt:{bestLap,time,laps}}},
 //     ghosts:{trackId:{v,time,laps,lapTimes[],kart,driver,hz,n,data}},
 //     settings:{master,music,sfx,shadows,resScale,quality,autoLevel [+ Unity-only: controlScheme,tiltSensitivity,tiltInvert]},
@@ -95,7 +95,7 @@ namespace DriftwoodGP
     {
         public const int Version = 1;
         public const int MaxTrackIdLength = 40;
-        public static readonly string[] Difficulties = { "easy", "normal", "hard" };
+        public static readonly string[] Difficulties = { "junior", "easy", "normal", "hard" };   // "junior" is Unity-only; the web game ignores the extra key
         public static readonly string[] Trophies = { "gold", "silver", "bronze" };
         static readonly string[] QualityIds = { "auto", "high", "medium", "low" }, LevelIds = { "high", "medium", "low" }, SchemeIds = { "auto", "tilt", "touch", "gamepad" };
 

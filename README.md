@@ -33,7 +33,7 @@ for a rocket start. Slipstream behind a rival for a small boost.
 ## Modes
 
 * **Championship** - Sandcastle Cup (Coconut Cove, Mossy Ruins, Lantern Pier) then, after a podium finish, the Tempest Cup (Cinder Peak,
-  Glacier Bay, Wrecker's Reef). Easy / Normal / Hard. Points 15-12-10-8-6-4-2-1, standings between races, trophy ceremony, cup bonus coins.
+  Glacier Bay, Wrecker's Reef). Easy / Normal / Hard (the Unity port adds Junior below Easy). Points 15-12-10-8-6-4-2-1, standings between races, trophy ceremony, cup bonus coins.
 * **Quick Race** - any unlocked track, 1-5 laps, any difficulty.
 * **Time Trial** - solo, no item boxes, three chilis to spend, best lap / time saved per track, ghost of your best run.
 * **Garage** - spend coins on karts (six, each with different speed / acceleration / handling / weight) and drivers (eight, each with an
@@ -97,6 +97,17 @@ bash tools/unity.sh run DriftwoodGP.Editor.Build.Windows     # unity/Builds/Wind
 bash tools/unity.sh run DriftwoodGP.Editor.Build.Android     # unity/Builds/Android/DriftwoodGP.apk (IL2CPP, ARM64, Vulkan with GLES3 fallback, landscape)
 adb install -r unity/Builds/Android/DriftwoodGP.apk          # USB debugging on; the app is "Driftwood GP" (com.driftwood.gp)
 ```
+
+**Unity-only additions** (the web game does not have them):
+
+* **Junior difficulty** (below Easy, for young players; in the championship difficulty screen and the quick-race options). Every kart's top speed is 80 % (the player's
+  too, so corners arrive gently), rivals lift off early, wait up when they are ahead, rarely chase item boxes, hold items for 5-11 s and four times out of five refuse to
+  fire an attack item or ability that would hit the player; spins / stuns / slows on the player last 55 % as long and driving off the road costs less speed. The numbers are
+  `Cfg.AI.junior` in `Assets/Game/Core/Config.cs`; `JuniorTests` checks them. Cup trophies are stored per difficulty as before (`junior` is one more key in the save).
+* **Enhanced look** (`Assets/Game/Core/Gfx.cs`; still no art assets): smooth shading and rounder meshes instead of flat facets, procedural surface grain and fine bumps on
+  every lit surface, soft sun highlights and sky reflections, a cloud layer drawn by the sky shader, rippled reflective water, shadows on karts and props, and on desktop
+  ambient occlusion, HDR bloom and tone mapping. Graphics **High** has all of it, **Medium** drops ambient occlusion and the extra roundness (and post-processing on
+  phones), **Low** is the plain flat-colour look at the old cost. `-classicGfx` starts the game with the web look for comparisons.
 
 **Controls:** the table above applies to keyboard and gamepad. Windows: Alt+Enter or F11 toggle fullscreen; Esc on the title asks to quit (there is also a Quit button).
 Android: the default is **tilt to steer** when the phone has a motion sensor (hold it landscape and turn it like a wheel; the throttle is automatic; on-screen buttons for drift,

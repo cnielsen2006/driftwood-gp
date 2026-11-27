@@ -239,3 +239,35 @@ possibly negative base (fixed with `max`). VertexLit compiles 4 variants per API
 **Not verifiable here** (needs hardware / ears / hands): real phone frame rate and thermals, tilt feel and gyro sign conventions on real devices (the maths and the Input System conventions are unit-tested),
 Android back button and cut-out handling on a real device, GPU compile hitches on first use on phones (no shader variant collection warm-up exists), audio crackle on the real audio thread of a phone,
 Alt+Enter on a real keyboard (the toggle itself is verified in the player through `-script fullscreen`), gamepad feel, anything about how the game sounds.
+
+## Enhanced look and Junior difficulty (Unity-only; the web game is unchanged)
+
+**Why it diverges.** The port's rule was "match the web look". These two features deliberately leave it: the web game stays the reference for tracks, physics and the
+easy / normal / hard balance (the parity tests still compare those), and has neither feature.
+
+**Enhanced look** - everything is switched from `Core/Gfx.cs` (`Gfx.ConfigureMeshes` before anything is built, `Gfx.Init` once, `Gfx.Apply(Quality.State)` on every settings
+change and race start). `-classicGfx` (or quality Low) gives the old rendering back.
+- *Meshes:* `Mesher` now writes smooth normals: faces that share a vertex position and meet below `Mesher.DefaultCrease` (76 deg; 0 = flat) are averaged, boxes / steps / caps
+  stay crisp. Shapes that are round by construction (`Prim.Sphere / Icosahedron / IcoRaw / Jitter`, tracked by `Prim.IsRound`) are smoothed across all their edges whatever
+  the angle - a squashed jittered canopy blob has edges sharper than any crease angle. `AppendTransformed` rotates the source normals instead of re-smoothing the merged mesh
+  (props are smoothed once per kind). `Mesher.Tess` = 2 (desktop, quality High) doubles the segments of Cyl / Cone / Sphere / Tube (3- and 4-sided ones are posts and pyramids
+  and keep their corners) and makes `Prim.Jitter` split each blob triangle in four with radially interpolated midpoints. `KartDetail.Tess` does the same for the kart models
+  (cached per run, so it follows the tier, not the level). EditMode tests run with both at 1.
+- *Shader:* `Driftwood/VertexLit` reads `_DW_Gfx` (x detail amount, y gloss, z large-scale tap on, w sun in-scatter in the fog; all zero = the web look) and `_DW_DetailTex`
+  (`ProcTextures.Detail()`: tileable grain / mottling / bump slopes). `DW_Detail` projects it along the dominant axis of the normal (no UVs exist), `_Detail` scales it per
+  material. Every surface gets a broad sun highlight and a fresnel sky reflection; kart paint a clear-coat. Karts and props now receive shadows.
+  `_SCREEN_SPACE_OCCLUSION` is sampled when the renderer has the SSAO feature active.
+- *Sky / water:* `Driftwood/Sky` draws a drifting cloud layer in the theme's cloud colours (`_CloudAmount` from `clouds.count`); the faceted cloud meshes are not built in the
+  enhanced look. `Driftwood/Water` adds two crossing ripple layers, a fresnel reflection of the sky gradient and a sharp sun glint.
+- *Pipeline (ProjectSetup):* desktop asset = HDR, 4096 shadow map, 3 cascades, 150 m, soft shadows high; desktop renderer has `postProcessData` and a `ScreenSpaceAmbientOcclusion`
+  sub-asset (depth source, sampled by the shader, not "after opaque"). Mobile asset = 8-bit, no SSAO. `Gfx.Apply` toggles HDR / the feature / the camera's post-processing; the
+  volume (bloom, neutral tone mapping, +contrast / saturation, vignette) is created in code.
+- *Levels:* High = all; Medium = no SSAO, `Tess` 1, no post-processing on phones; Low = `_DW_Gfx` zero and no post (smooth normals stay: they cost nothing).
+- *Cost on the dev GPU (1280x720, editor):* ~2-4 ms frames on every track; triangles roughly 0.3-0.8 M per frame on High (jungle up to 1.1 M with the round canopies),
+  mobile tier 0.15 M on Coconut Cove. Phone frame rates are still unmeasured; Auto quality is the safety net there.
+
+**Junior difficulty** - `Cfg.AI.junior` (`AiTune` gained `catchUp, kartSpeed, playerHit, playerOffroad, mercy`; the defaults leave the other levels bit-identical, including
+their random sequences: the mercy rolls only happen when `mercy > 0`). `Race.CreateRacers` applies `kartSpeed` to every kart and `playerHit` / `playerOffroad` to the human;
+`Kart.hitScale` shortens hits; `AIDriver.Rubber` uses `catchUp` for rivals behind the human; `ItemAI` has a `Junior` level and the mercy rule (`HumanAtRisk`). Menus: `Meta.Difficulties`
+(four cards / pills / trophy columns), save: `SaveCodec.Difficulties`. Clean AI laps are ~28 % slower than easy on every track; over four item races the autopiloted player
+is spun / stunned 1 % of the time (easy: 6.6 %) and rivals use under half as many items (`JuniorTests`).

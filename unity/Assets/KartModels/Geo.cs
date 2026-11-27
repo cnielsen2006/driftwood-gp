@@ -8,6 +8,14 @@ using UnityEngine;
 
 namespace DriftwoodGP.KartModels
 {
+    /// <summary>Roundness of the kart / driver models: multiplies the segment counts of the round shapes (cylinders, spheres, tori, lathes, rounded-box corners).
+    /// 1 = the web game's counts. Set once before the first model is built (the game does it from its quality tier); models are cached.</summary>
+    public static class KartDetail
+    {
+        public static int Tess = 1;
+        internal static int T(int n, int max = 32) { return n < 5 || Tess <= 1 ? n : Math.Min(max, n * Tess); }
+    }
+
     internal sealed class Geo
     {
         public readonly List<Vector3> p = new List<Vector3>();
@@ -78,6 +86,7 @@ namespace DriftwoodGP.KartModels
         /// <summary>three/addons RoundedBoxGeometry (per-vertex rounded normals).</summary>
         public static Geo RoundedBox(double width, double height, double depth, int segments, double radius)
         {
+            if (KartDetail.Tess > 1) segments = Math.Min(8, segments * KartDetail.Tess);
             int total = segments * 2 + 1;
             radius = Math.Min(Math.Min(width / 2, height / 2), Math.Min(depth / 2, radius));
             Geo g = BoxSeg(1, 1, 1, total, total, total);
@@ -98,7 +107,7 @@ namespace DriftwoodGP.KartModels
 
         public static Geo Sphere(double radius, int ws, int hs, double phiStart = 0, double phiLength = Math.PI * 2, double thetaStart = 0, double thetaLength = Math.PI)
         {
-            ws = Math.Max(3, ws); hs = Math.Max(2, hs);
+            ws = KartDetail.T(Math.Max(3, ws)); hs = KartDetail.T(Math.Max(2, hs), 20);
             double thetaEnd = Math.Min(thetaStart + thetaLength, Math.PI);
             var g = new Geo();
             var grid = new List<int[]>();
@@ -131,6 +140,7 @@ namespace DriftwoodGP.KartModels
         /// <summary>CylinderGeometry with heightSegments = 1 (radiusTop at +y).</summary>
         public static Geo Cylinder(double rt, double rb, double height, int radial, bool open = false)
         {
+            radial = KartDetail.T(radial);
             var g = new Geo();
             double halfH = height / 2;
             double slope = (rb - rt) / height;
@@ -190,6 +200,7 @@ namespace DriftwoodGP.KartModels
 
         public static Geo Torus(double radius, double tube, int radial, int tubular, double arc = Math.PI * 2)
         {
+            radial = KartDetail.T(radial, 12); tubular = KartDetail.T(tubular);
             var g = new Geo();
             for (int j = 0; j <= radial; j++)
             {
@@ -215,6 +226,7 @@ namespace DriftwoodGP.KartModels
         /// <summary>LatheGeometry about Y; pts = (radius, y).</summary>
         public static Geo Lathe(IList<Vector2> pts, int segments = 12)
         {
+            segments = KartDetail.T(segments);
             var g = new Geo();
             int np = pts.Count;
             var init = new Vector3[np];
@@ -263,6 +275,7 @@ namespace DriftwoodGP.KartModels
         public static Geo Circle(double radius, int segments)
         {
             var g = new Geo();
+            segments = KartDetail.T(segments);
             g.p.Add(Vector3.zero); g.n.Add(new Vector3(0, 0, 1));
             for (int s = 0; s <= segments; s++)
             {

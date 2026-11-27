@@ -151,7 +151,7 @@ namespace DriftwoodGP.Tests
         {
             yield return Boot(); Save.Instance.Reset();
             var d = Quality.Resolve(Save.Instance.settings, false, 2400); var m = Quality.Resolve(Save.Instance.settings, true, 2400);
-            Assert.AreEqual(2048, d.shadowSize); Assert.AreEqual(1024, m.shadowSize, "phone shadow map"); Assert.AreEqual(1f, d.renderScale); Assert.Less(m.renderScale, 0.81f, "2400x1080 renders at <= 1920 px wide");
+            Assert.AreEqual(4096, d.shadowSize); Assert.AreEqual(1024, m.shadowSize, "phone shadow map"); Assert.AreEqual(1f, d.renderScale); Assert.Less(m.renderScale, 0.81f, "2400x1080 renders at <= 1920 px wide");
             Assert.AreEqual(2, QualitySettings.count, "desktop + mobile tiers");
             Assert.AreEqual(0, errors, string.Join(" | ", errorTexts));
             yield return null;

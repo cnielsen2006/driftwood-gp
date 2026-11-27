@@ -57,7 +57,7 @@ namespace DriftwoodGP
         public bool drifting; public int driftDir; public float driftTime; public int driftTier; public bool driftArmed; public float driftBlend;
         public float boostTime, boostPower, spinTime, spinDuration = 1f, stunTime, slowTime, slowFactor = 1f, slideTime, shieldTime, invulnTime;
         public bool intangible;
-        public float bogTime, padCooldown, speedScale = 1f, slipTime; public bool slipActive, inDraft;
+        public float bogTime, padCooldown, speedScale = 1f, hitScale = 1f, slipTime; public bool slipActive, inDraft;
         public float preGoPress = -1f; bool hasPreGo;
         public float respawnT = -1f, safeS, safeLat, stuckTimer, wallTime, time; public bool frozen, finished;
         public float vmax, lastImpact;
@@ -142,6 +142,8 @@ namespace DriftwoodGP
         public bool Hit(string type = "spin", float duration = -1f, float factor = -1f, string source = null, bool force = false, Kart sourceKart = null)
         {
             if (!CanBeHit(force)) return false;
+            if (hitScale != 1f)       // junior difficulty: hits on the player are shorter (defaults resolved here so they scale too)
+                duration = (duration >= 0f ? duration : type == "spin" ? 1.4f : type == "stun" ? 1.2f : type == "slow" ? 3f : 2.2f) * hitScale;
             if (type == "spin") DoSpin(duration >= 0f ? duration : 1.4f);
             else if (type == "stun") DoStun(duration >= 0f ? duration : 1.2f);
             else if (type == "slow") DoSlow(factor >= 0f ? factor : 0.6f, duration >= 0f ? duration : 3f);

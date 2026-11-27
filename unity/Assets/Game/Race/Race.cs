@@ -169,6 +169,9 @@ namespace DriftwoodGP
                 var spec = ord[slot];
                 var kartDef = Karts.ById(spec.kartId); var driverDef = Drivers.ById(spec.driverId);
                 var kart = new Kart(kartDef, driverDef, spec.upgrades, spec.name ?? driverDef.name, spec.isPlayer, slot);
+                var assist = Cfg.AI.Get(difficulty);                 // whole-race assists of the difficulty (only "junior" has any)
+                kart.stats.maxSpeed *= assist.kartSpeed;
+                if (spec.isPlayer) { kart.hitScale = assist.playerHit; kart.stats.offroad = Mathf.Max(kart.stats.offroad, assist.playerOffroad); }
                 int row = slot / 2, col = slot % 2;
                 float s = -(6f + row * 6.2f);
                 var fr = track.FrameAt(s);

@@ -1,5 +1,7 @@
 // Vertex-colour lit shader: main light (+ URP shadow receive / cast), hemisphere ambient, fog, optional emission and a metallic-ish
-// specular / fake sky reflection for chrome. Flat or smooth shading depends on the mesh normals (Mesher writes flat normals).
+// specular / fake sky reflection for chrome. Flat or smooth shading depends on the mesh normals (Mesher smooths them below a crease angle).
+// On top of the web look (globals _DW_Gfx; all zero = the old flat-colour look): procedural surface detail (_Detail scales it per material),
+// a soft sun highlight and a fresnel sky reflection on every surface, and screen-space ambient occlusion when the renderer provides it.
 // _Cull = 2 (back, default) or 0 (double sided; back faces get a flipped normal).
 // Transparent variant (kart glass): _SrcBlend = SrcAlpha, _DstBlend = OneMinusSrcAlpha, _ZWrite = 0, queue 3000; opacity is _Color.a (DWMaterials.LitGlass).
 Shader "Driftwood/VertexLit"
@@ -11,6 +13,7 @@ Shader "Driftwood/VertexLit"
         _Metal ("Chrome reflection", Range(0,1)) = 0
         _Spec ("Specular strength", Range(0,2)) = 0
         _Gloss ("Specular power", Range(2,256)) = 48
+        _Detail ("Surface detail", Range(0,2)) = 1
         [Enum(Back,2,Off,0)] _Cull ("Cull", Float) = 2
         _Receive ("Receive shadows", Float) = 1
         _OffsetFactor ("Depth offset factor", Float) = 0
@@ -38,7 +41,9 @@ Shader "Driftwood/VertexLit"
             #pragma fragment frag
             #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE _MAIN_LIGHT_SHADOWS_SCREEN
             #pragma multi_compile_fragment _ _SHADOWS_SOFT _SHADOWS_SOFT_LOW _SHADOWS_SOFT_MEDIUM _SHADOWS_SOFT_HIGH
+            #pragma multi_compile_fragment _ _SCREEN_SPACE_OCCLUSION
             #include "DWCommon.hlsl"
+            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/AmbientOcclusion.hlsl"
 
             CBUFFER_START(UnityPerMaterial)
                 float4 _Color;
@@ -46,6 +51,7 @@ Shader "Driftwood/VertexLit"
                 float _Metal;
                 float _Spec;
                 float _Gloss;
+                float _Detail;
                 float _Cull;
                 float _Receive;
                 float _OffsetFactor, _OffsetUnits;
@@ -82,22 +88,47 @@ Shader "Driftwood/VertexLit"
                 float3 n = normalize(i.normalWS);
                 if (_Cull < 0.5 && !isFront) n = -n;
                 float3 albedo = i.color.rgb * _Color.rgb;
+                float detail = _Detail * _DW_Gfx.x;
+                if (detail > 0.001) DW_Detail(i.positionWS, detail, albedo, n);
                 float4 sc = TransformWorldToShadowCoord(i.positionWS);
                 float shadow = lerp(1.0, MainLightRealtimeShadow(sc), _Receive);
+                float aoDirect = 1.0, aoAmbient = 1.0;
+            #if defined(_SCREEN_SPACE_OCCLUSION)
+                if (_ZWrite > 0.5)
+                {
+                    AmbientOcclusionFactor ao = GetScreenSpaceAmbientOcclusion(GetNormalizedScreenSpaceUV(i.positionCS));
+                    aoDirect = ao.directAmbientOcclusion; aoAmbient = ao.indirectAmbientOcclusion;
+                }
+            #endif
                 float3 L = normalize(_DW_SunDir.xyz);
                 float nl = saturate(dot(n, L));
-                float3 col = albedo * (_DW_SunColor.rgb * (nl * shadow) + DW_Hemi(n) + DW_PointLight(i.positionWS, n));
-                if (_Spec > 0.001 || _Metal > 0.001)
+                float direct = nl * shadow * aoDirect;
+                float3 col = albedo * (_DW_SunColor.rgb * direct + (DW_Hemi(n) + DW_PointLight(i.positionWS, n)) * aoAmbient);
+                float3 V = normalize(_WorldSpaceCameraPos - i.positionWS);
+                float gloss = _DW_Gfx.y;
+                if (_Spec > 0.001 || _Metal > 0.001 || gloss > 0.001)
                 {
-                    float3 V = normalize(_WorldSpaceCameraPos - i.positionWS);
                     float3 H = normalize(L + V);
-                    float spec = pow(saturate(dot(n, H)), _Gloss) * nl * shadow;
+                    float nh = saturate(dot(n, H));
                     float3 R = reflect(-V, n);
-                    float3 env = lerp(_DW_HemiGround.rgb, _DW_HemiSky.rgb, saturate(R.y * 0.5 + 0.5)) * 3.14159;
-                    col = lerp(col, albedo * env * 1.1, _Metal) + _DW_SunColor.rgb * 3.14159 * spec * _Spec;
+                    float fres = 1.0 - saturate(dot(n, V)); fres *= fres; fres *= fres;
+                    if (_Spec > 0.001 || _Metal > 0.001)
+                    {
+                        float spec = pow(nh, _Gloss) * direct;
+                        float3 env = lerp(_DW_HemiGround.rgb, _DW_HemiSky.rgb, saturate(R.y * 0.5 + 0.5)) * 3.14159;
+                        col = lerp(col, albedo * env * (1.1 * aoAmbient), _Metal) + _DW_SunColor.rgb * 3.14159 * spec * _Spec;
+                        // clear-coat: the sky (and a soft sun) mirrored at grazing angles
+                        col += DW_SkyEnv(R) * ((0.04 + 0.96 * fres) * saturate(_Spec) * 0.22 * gloss * aoAmbient);
+                    }
+                    else
+                    {
+                        // every other surface: a broad, weak sun highlight and a hint of sky at grazing angles (sand, planks, leaves stop looking like flat paint)
+                        float spec = pow(nh, 22.0) * direct;
+                        col += _DW_SunColor.rgb * (spec * 0.16 * gloss) + DW_SkyEnv(R) * (fres * 0.07 * gloss * aoAmbient);
+                    }
                 }
                 col += _Emission.rgb;
-                col = DW_ApplyFog(col, DW_ViewDepth(i.positionWS));
+                col = DW_ApplyFogSun(col, DW_ViewDepth(i.positionWS), -V);
                 return half4(col, _Color.a);
             }
             ENDHLSL

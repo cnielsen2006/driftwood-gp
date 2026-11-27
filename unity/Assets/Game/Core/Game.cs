@@ -91,6 +91,7 @@ namespace DriftwoodGP
             GameAudio.SetVolumes(s.master, s.music, s.sfx);
             var q = QualityState();
             Quality.ApplyRenderScale(q.renderScale);
+            Gfx.Apply(q);
             if (raceView != null) raceView.SetQuality(q.shadows, q.shadowSize, q.particles);
             input.tilt.ApplySettings(s);
         }
@@ -138,6 +139,7 @@ namespace DriftwoodGP
             race = new Race(new RaceOptions { track = opts.track, racers = racers, laps = opts.laps, difficulty = opts.difficulty, mode = opts.mode, autopilot = opts.autopilot, seed = opts.seed, items = opts.items && opts.mode != "timetrial" });
             var qs = QualityState();
             Quality.ApplyRenderScale(qs.renderScale);
+            Gfx.Apply(qs);
             raceView = RaceView.Create(race, camera, new RaceViewOptions { shadows = qs.shadows, shadowSize = qs.shadowSize, particles = qs.particles, propDensity = qs.propDensity });
             hud = new HudView(ui, new HudHandlers { onAgain = () => RestartRace(), onMenu = () => EndRace("title"), renderResults = (res, host) => Menus.MenuSystem.RenderResults(this, res, host) });
             hud.Attach(race);

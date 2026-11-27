@@ -74,7 +74,7 @@ namespace DriftwoodGP.Tests
 
         // ------------------------------------------------------------------ championships
         [UnityTest, Timeout(1500000)]
-        public IEnumerator FullChampionship([Values("sandcastle", "tempest")] string cupId, [Values("easy", "normal", "hard")] string diff)
+        public IEnumerator FullChampionship([Values("sandcastle", "tempest")] string cupId, [Values("junior", "easy", "normal", "hard")] string diff)
         {
             yield return Boot();
             Save.Instance.Reset();

@@ -23,6 +23,7 @@ namespace DriftwoodGP
             var o = LaunchOptions.Current;
             ErrorWatch.Start();
             Quality.SelectTier();
+            Gfx.ConfigureMeshes();
             if (o.chunk >= 0f) MeshChunker.Cell = o.chunk;
             Application.runInBackground = true;
             QualitySettings.vSyncCount = o.uncapped ? 0 : (Application.isMobilePlatform ? 0 : 1);
@@ -31,6 +32,7 @@ namespace DriftwoodGP
             if (Application.isMobilePlatform) { Screen.autorotateToLandscapeLeft = true; Screen.autorotateToLandscapeRight = true; Screen.autorotateToPortrait = false; Screen.autorotateToPortraitUpsideDown = false; }
             PerfStats.Init();
             cam = MakeCamera();
+            Gfx.Init(cam, transform);
             var ui = new GameObject("UI"); ui.transform.SetParent(transform, false);
             doc = ui.AddComponent<UIDocument>();
             doc.panelSettings = panelSettings != null ? panelSettings : MakePanelSettings();
@@ -66,6 +68,7 @@ namespace DriftwoodGP
             var o = LaunchOptions.Current;
             GameAudio.Init();
             game = new Game(cam, doc.rootVisualElement);
+            Gfx.Apply(game.QualityState());
             game.autoQualityEnabled = o.autoQuality || (!Application.isBatchMode && o.shotsDir == null && !o.autostart);
             game.ApplySettings();
             if (o.touch) game.input.SetScheme(ControlScheme.Touch);

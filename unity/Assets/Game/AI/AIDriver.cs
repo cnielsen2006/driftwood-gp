@@ -275,7 +275,7 @@ namespace DriftwoodGP
             if (rubber && race.humanLeadRef != null)
             {
                 float gap = (k.racer != null ? k.racer.dist : 0f) - race.humanLeadRef.dist;     // + means AI ahead of the human
-                mul = 1f - MathX.Clamp(gap / 120f, -1f, 1f) * diff.rubber;
+                mul = 1f - MathX.Clamp(gap / 120f, -1f, 1f) * diff.rubber * (gap < 0f ? diff.catchUp : 1f);
             }
             speedMul += (mul - speedMul) * 0.05f;
             k.speedScale = diff.speed * skill * speedMul;

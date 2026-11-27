@@ -109,12 +109,13 @@ namespace DriftwoodGP.Menus
     {
         public const string Sandcastle = "sandcastle";
         public static readonly int[] CupBonus = { 300, 180, 110 };      // coins for 1st / 2nd / 3rd overall
-        public static float CupBonusDiff(string d) { return d == "easy" ? 0.8f : d == "hard" ? 1.3f : 1f; }
-        public static readonly string[] Difficulties = { "easy", "normal", "hard" };
+        public static float CupBonusDiff(string d) { return d == "junior" ? 0.6f : d == "easy" ? 0.8f : d == "hard" ? 1.3f : 1f; }
+        public static readonly string[] Difficulties = { "junior", "easy", "normal", "hard" };
         public static DiffInfo Diff(string d)
         {
             switch (d)
             {
+                case "junior": return new DiffInfo { id = d, name = "Junior", blurb = "Slower karts and gentle rivals. For young racers.", color = "sea" };
                 case "easy": return new DiffInfo { id = d, name = "Easy", blurb = "Relaxed rivals. Great for learning the shortcuts.", color = "leaf" };
                 case "hard": return new DiffInfo { id = d, name = "Hard", blurb = "Sharp rivals who rarely make mistakes.", color = "coral" };
                 default: return new DiffInfo { id = "normal", name = "Normal", blurb = "Fair fight. Rivals drift and use items.", color = "sun" };

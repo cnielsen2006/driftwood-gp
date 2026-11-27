@@ -55,6 +55,10 @@ namespace DriftwoodGP.Editor
             }
             rd.renderingMode = RenderingMode.Forward;
             rd.depthPrimingMode = DepthPrimingMode.Disabled;
+            // post-processing (bloom, tone mapping, grading: Gfx.cs) needs URP's post-process shaders referenced by the renderer
+            if (rd.postProcessData == null) rd.postProcessData = AssetDatabase.LoadAssetAtPath<PostProcessData>("Packages/com.unity.render-pipelines.universal/Runtime/Data/PostProcessData.asset");
+            if (rd.postProcessData == null) Debug.LogError("[ProjectSetup] URP PostProcessData.asset not found: post-processing will not render");
+            if (!mobile) EnsureSsao(rd);
             EditorUtility.SetDirty(rd);
 
             var asset = AssetDatabase.LoadAssetAtPath<UniversalRenderPipelineAsset>(path);
@@ -63,13 +67,17 @@ namespace DriftwoodGP.Editor
                 asset = UniversalRenderPipelineAsset.Create(rd);
                 AssetDatabase.CreateAsset(asset, path);
             }
-            // desktop: MSAA 4x, 2 shadow cascades, soft shadows; mobile: MSAA 2x, 1 cascade, smaller map, hard shadows. LDR (the look has no HDR).
-            asset.supportsHDR = false;
+            // desktop: MSAA 4x, HDR (bloom + tone mapping, switched by Gfx per quality level), 3 shadow cascades in a 4096 map, soft shadows;
+            // mobile: MSAA 2x, 8-bit target, 1 cascade, smaller map, hard shadows.
+            asset.supportsHDR = !mobile;
+            asset.hdrColorBufferPrecision = HDRColorBufferPrecision._32Bits;
+            asset.colorGradingMode = ColorGradingMode.LowDynamicRange;
             asset.msaaSampleCount = mobile ? 2 : 4;
             asset.renderScale = 1f;
-            asset.mainLightShadowmapResolution = mobile ? 1024 : 2048;
-            asset.shadowDistance = mobile ? 90f : 130f;
-            asset.shadowCascadeCount = mobile ? 1 : 2;
+            asset.mainLightShadowmapResolution = mobile ? 1024 : 4096;
+            asset.shadowDistance = mobile ? 90f : 150f;
+            asset.shadowCascadeCount = mobile ? 1 : 3;
+            asset.cascade3Split = new Vector2(0.14f, 0.42f);
             asset.shadowDepthBias = 1.0f; asset.shadowNormalBias = 1.0f;
             asset.supportsCameraDepthTexture = false; asset.supportsCameraOpaqueTexture = false;
             asset.useSRPBatcher = true;
@@ -79,11 +87,47 @@ namespace DriftwoodGP.Editor
             SetBool(so, "m_SupportsMainLightShadows", true);
             SetFloat(so, "m_Cascade2Split", 0.22f);
             SetBool(so, "m_SoftShadowsSupported", !mobile);
-            SetInt(so, "m_SoftShadowQuality", mobile ? 1 : 2);
+            SetInt(so, "m_SoftShadowQuality", mobile ? 1 : 3);
+            SetFloat(so, "m_CascadeBorder", 0.15f);
             so.ApplyModifiedPropertiesWithoutUndo();
             EditorUtility.SetDirty(asset);
             return asset;
         }
+
+        /// <summary>Screen-space ambient occlusion on the desktop renderer (one sub-asset of the renderer data; Gfx switches it per quality level).
+        /// Depth-only source (our shaders have a DepthOnly pass, no DepthNormals pass), sampled by Driftwood/VertexLit, not blended over the frame.</summary>
+        static void EnsureSsao(UniversalRendererData rd)
+        {
+            ScreenSpaceAmbientOcclusion ssao = null;
+            foreach (var f in rd.rendererFeatures) if (f is ScreenSpaceAmbientOcclusion) ssao = (ScreenSpaceAmbientOcclusion)f;
+            if (ssao == null)
+            {
+                ssao = ScriptableObject.CreateInstance<ScreenSpaceAmbientOcclusion>(); ssao.name = "SSAO";
+                AssetDatabase.AddObjectToAsset(ssao, rd);
+                rd.rendererFeatures.Add(ssao);
+                string guid; long localId; AssetDatabase.TryGetGUIDAndLocalFileIdentifier(ssao, out guid, out localId);
+                var rso = new SerializedObject(rd);
+                var map = rso.FindProperty("m_RendererFeatureMap");
+                if (map != null) { map.InsertArrayElementAtIndex(map.arraySize); map.GetArrayElementAtIndex(map.arraySize - 1).longValue = localId; }
+                rso.ApplyModifiedPropertiesWithoutUndo();
+            }
+            var so = new SerializedObject(ssao);
+            var s = so.FindProperty("m_Settings");
+            if (s == null) { Debug.LogError("[ProjectSetup] SSAO settings not found"); return; }
+            SetRel(s, "Source", 0);                 // depth
+            SetRel(s, "NormalSamples", 1);
+            SetRel(s, "AOMethod", 0);               // blue noise
+            SetRel(s, "Samples", 1);                // medium (8)
+            SetRel(s, "BlurQuality", 0);            // bilateral
+            SetRelBool(s, "Downsample", true); SetRelBool(s, "AfterOpaque", false);
+            SetRelFloat(s, "Intensity", 1.6f); SetRelFloat(s, "DirectLightingStrength", 0.3f); SetRelFloat(s, "Radius", 0.55f); SetRelFloat(s, "Falloff", 90f);
+            so.ApplyModifiedPropertiesWithoutUndo();
+            ssao.SetActive(true);
+            EditorUtility.SetDirty(ssao);
+        }
+        static void SetRel(SerializedProperty p, string n, int v) { var q = p.FindPropertyRelative(n); if (q != null) { if (q.propertyType == SerializedPropertyType.Enum) q.enumValueIndex = v; else q.intValue = v; } else Debug.LogWarning("[ProjectSetup] SSAO setting missing: " + n); }
+        static void SetRelBool(SerializedProperty p, string n, bool v) { var q = p.FindPropertyRelative(n); if (q != null) q.boolValue = v; else Debug.LogWarning("[ProjectSetup] SSAO setting missing: " + n); }
+        static void SetRelFloat(SerializedProperty p, string n, float v) { var q = p.FindPropertyRelative(n); if (q != null) q.floatValue = v; else Debug.LogWarning("[ProjectSetup] SSAO setting missing: " + n); }
 
         static void SetInt(SerializedObject so, string n, int v) { var p = so.FindProperty(n); if (p != null) p.intValue = v; }
         static void SetBool(SerializedObject so, string n, bool v) { var p = so.FindProperty(n); if (p != null) p.boolValue = v; }

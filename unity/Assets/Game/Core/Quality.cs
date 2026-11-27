@@ -16,6 +16,7 @@ using UnityEngine.Rendering.Universal;
 namespace DriftwoodGP
 {
     public struct QualityPreset { public bool shadows; public int shadowSize; public float res, particles; }
+    // (the enhanced look - surface detail, post-processing, ambient occlusion - follows the level too: see Quality.State / Gfx.cs)
 
     public static class Quality
     {
@@ -27,7 +28,7 @@ namespace DriftwoodGP
             {
                 case "medium": return new QualityPreset { shadows = true, shadowSize = 1024, res = 0.75f, particles = 0.6f };
                 case "low": return new QualityPreset { shadows = false, shadowSize = 1024, res = 0.6f, particles = 0.3f };
-                default: return new QualityPreset { shadows = true, shadowSize = 2048, res = 1f, particles = 1f };
+                default: return new QualityPreset { shadows = true, shadowSize = 4096, res = 1f, particles = 1f };
             }
         }
 
@@ -40,7 +41,12 @@ namespace DriftwoodGP
         }
 
         /// <summary>What the settings resolve to right now: level, shadows, shadow size, particle density, render scale.</summary>
-        public struct State { public string level; public bool auto, shadows; public int shadowSize; public float particles, renderScale, propDensity; }
+        public struct State
+        {
+            public string level; public bool auto, shadows; public int shadowSize; public float particles, renderScale, propDensity;
+            /// <summary>Enhanced look (Gfx.cs): post = bloom + tone mapping + grading, ssao = ambient occlusion (desktop renderer only), detail = surface grain / gloss amount (0 = flat colours).</summary>
+            public bool post, ssao; public float detail;
+        }
         /// <summary>Default render-scale cap on phones: at most 85 % of native, and never more than ~1920 px on the long side (a 2400x1080 panel renders 1920x864, a 1280x720 one 1088x612);
         /// small screens (long side up to 1600 px) render at native. The HUD (UI Toolkit) always draws at native resolution. screenLongSide 0 = unknown.</summary>
         public static float MobileScaleCap(int screenLongSide)
@@ -59,7 +65,9 @@ namespace DriftwoodGP
             float cap = mobile ? MobileScaleCap(screenLongSide) : 1f;
             int size = mobile ? Mathf.Min(p.shadowSize, 1024) : p.shadowSize;      // the mobile URP tier uses a 1024 map
             float props = level == "low" ? 0.5f : level == "medium" ? 0.75f : 1f;  // scenery density (fewer palms / bushes on weaker GPUs)
-            return new State { level = level, auto = s.quality == "auto", shadows = s.shadows && p.shadows, shadowSize = size, particles = mobile ? Mathf.Min(p.particles, 0.6f) : p.particles, renderScale = Mathf.Clamp(p.res * s.resScale * cap, 0.5f, 1f), propDensity = props };
+            return new State { level = level, auto = s.quality == "auto", shadows = s.shadows && p.shadows, shadowSize = size, particles = mobile ? Mathf.Min(p.particles, 0.6f) : p.particles, renderScale = Mathf.Clamp(p.res * s.resScale * cap, 0.5f, 1f), propDensity = props,
+                // high: everything; medium: no ambient occlusion, and no post-processing on phones; low: the plain look
+                post = level == "high" || (level == "medium" && !mobile), ssao = level == "high" && !mobile, detail = level == "low" ? 0f : 1f };
         }
 
         static UniversalRenderPipelineAsset Asset { get { return GraphicsSettings.currentRenderPipeline as UniversalRenderPipelineAsset; } }

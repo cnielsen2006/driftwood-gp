@@ -11,6 +11,12 @@ namespace DriftwoodGP
     public sealed class AiTune
     {
         public float corner, speed, mistake, drift, rubber, hazardBlind, itemDelayMin, itemDelayMax;
+        // Whole-race assists (only the "junior" level changes them; the defaults leave easy / normal / hard exactly as the web game has them):
+        public float catchUp = 1f;        // share of the rubber band a rival BEHIND the human gets (1 = symmetric)
+        public float kartSpeed = 1f;      // top-speed multiplier for every kart in the race, the player's included
+        public float playerHit = 1f;      // duration multiplier of spins / stuns / slows / slides landing on the human player
+        public float playerOffroad = 0f;  // floor for the human kart's off-road speed multiplier (0 = the kart's own)
+        public float mercy = 0f;          // chance that a rival holding an attack item / ability never uses it while it would hit the human
     }
 
     public static class Cfg
@@ -89,12 +95,16 @@ namespace DriftwoodGP
 
         public static class AI
         {
+            // junior: for young players. Every kart is slower (the player's too, so corners arrive gently), rivals lift off early, wait when they
+            // are ahead, rarely chase item boxes, sit on their items for a long time and mostly refuse to fire at the player; hits on the player are short.
+            public static readonly AiTune junior = new AiTune { corner = 0.68f, speed = 0.80f, mistake = 0.2f, drift = 0.2f, rubber = 0.15f, hazardBlind = 0.2f, itemDelayMin = 5f, itemDelayMax = 11f,
+                catchUp = 0.3f, kartSpeed = 0.8f, playerHit = 0.55f, playerOffroad = 0.8f, mercy = 0.8f };
             public static readonly AiTune easy = new AiTune { corner = 0.84f, speed = 0.82f, mistake = 0.14f, drift = 0.5f, rubber = 0.05f, hazardBlind = 0.16f, itemDelayMin = 2.5f, itemDelayMax = 6f };
             public static readonly AiTune normal = new AiTune { corner = 0.91f, speed = 0.90f, mistake = 0.07f, drift = 0.8f, rubber = 0.045f, hazardBlind = 0.09f, itemDelayMin = 1.5f, itemDelayMax = 4f };
             public static readonly AiTune hard = new AiTune { corner = 1.0f, speed = 0.98f, mistake = 0.02f, drift = 1.0f, rubber = 0.035f, hazardBlind = 0.03f, itemDelayMin = 0.8f, itemDelayMax = 2.5f };
             public static AiTune Get(string difficulty)
             {
-                switch (difficulty) { case "easy": return easy; case "hard": return hard; default: return normal; }
+                switch (difficulty) { case "junior": return junior; case "easy": return easy; case "hard": return hard; default: return normal; }
             }
         }
 
