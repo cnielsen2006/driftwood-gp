@@ -25,7 +25,7 @@ namespace DriftwoodGP
             Quality.SelectTier();
             Application.runInBackground = true;
             QualitySettings.vSyncCount = o.uncapped ? 0 : (Application.isMobilePlatform ? 0 : 1);
-            Application.targetFrameRate = o.uncapped ? -1 : (Application.isMobilePlatform ? 60 : -1);
+            Application.targetFrameRate = TargetFrameRate(Application.isMobilePlatform, o.uncapped);
             Screen.orientation = Application.isMobilePlatform ? ScreenOrientation.AutoRotation : Screen.orientation;
             if (Application.isMobilePlatform) { Screen.autorotateToLandscapeLeft = true; Screen.autorotateToLandscapeRight = true; Screen.autorotateToPortrait = false; Screen.autorotateToPortraitUpsideDown = false; }
             PerfStats.Init();
@@ -35,6 +35,9 @@ namespace DriftwoodGP
             doc.panelSettings = panelSettings != null ? panelSettings : MakePanelSettings();
             doc.sortingOrder = 10;
         }
+
+        /// <summary>Phones: a fixed 60 fps target (vSync off, Swappy frame pacing); desktop: vSync decides.</summary>
+        public static int TargetFrameRate(bool mobile, bool uncapped) { return uncapped ? -1 : (mobile ? 60 : -1); }
 
         static PanelSettings MakePanelSettings()
         {

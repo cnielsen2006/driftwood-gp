@@ -14,6 +14,7 @@
 //   -tiltRoll <deg>             fake device roll for the debug tilt path (screenshots of the tilt HUD)
 //   -click <x,y>                after the first frames, click the screen at pixel (x, y) (origin bottom-left) with an injected mouse event (UI smoke test)
 //   -lineup [s]                 (with -autostart) stand the six karts in a row on the track at lap distance s (default 40) with a front-quarter camera: model / material check
+//   -safeArea l,t,r,b           simulate a screen cut-out: safe-area insets in pixels (HUD / touch controls keep clear of them)
 //   -uncapped                   vsync off (measure frame times)       -mute (no audio, default anyway)
 // Unity's own -screen-width / -screen-height / -batchmode / -logFile work as usual.
 using System;
@@ -30,7 +31,7 @@ namespace DriftwoodGP
         public float lineupS = 40f;
         public string track = "coconut_cove", difficulty = "normal", shotsDir, screen;
         public int laps, shotCount = 3, seed; public float seconds = 20f, simulate, tiltRoll;
-        public float[] place, cam, click;
+        public float[] place, cam, click, safeInsets;
 
         static float[] Floats(string s)
         {
@@ -55,6 +56,7 @@ namespace DriftwoodGP
                     case "-touch": o.touch = true; break;
                     case "-tilt": o.tilt = true; break;
                     case "-uncapped": o.uncapped = true; break;
+                    case "-safeArea": if (arg(i) != null) o.safeInsets = Floats(arg(i)); break;
                     case "-lineup": o.lineup = true; if (i + 1 < args.Length && float.TryParse(args[i + 1], NumberStyles.Float, CultureInfo.InvariantCulture, out o.lineupS)) { } break;
                     case "-track": if (arg(i) != null) o.track = arg(i); break;
                     case "-difficulty": if (arg(i) != null) o.difficulty = arg(i); break;

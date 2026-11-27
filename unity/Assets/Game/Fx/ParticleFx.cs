@@ -124,10 +124,12 @@ namespace DriftwoodGP
 
         public void Clear() { foreach (var L in layers) { Array.Clear(L.life, 0, L.life.Length); L.live = 0; } }
 
+        static void Kill(UnityEngine.Object o) { if (Application.isPlaying) UnityEngine.Object.Destroy(o); else UnityEngine.Object.DestroyImmediate(o); }
+
         public void Dispose()
         {
-            foreach (var L in layers) if (L != null && L.mesh != null) UnityEngine.Object.Destroy(L.mesh);
-            if (root != null) UnityEngine.Object.Destroy(root);
+            foreach (var L in layers) if (L != null && L.mesh != null) Kill(L.mesh);
+            if (root != null) Kill(root);
         }
     }
 }

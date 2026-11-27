@@ -84,7 +84,7 @@ namespace DriftwoodGP
         static void SyncMusic(string screenName) { try { GameAudio.PlayMusic(screenName == "results" ? "results" : "menu"); } catch (Exception) { /* optional */ } }
 
         // ---------------------------------------------------------------- settings / quality
-        public Quality.State QualityState() { return Quality.Resolve(Save.Instance.settings, Application.isMobilePlatform); }
+        public Quality.State QualityState() { return Quality.Resolve(Save.Instance.settings, Application.isMobilePlatform, Mathf.Max(Screen.width, Screen.height)); }
 
         public void ApplySettings()
         {

@@ -45,13 +45,7 @@ namespace DriftwoodGP.UI
             host.RegisterCallback<GeometryChangedEvent>(e => ApplySafeArea());
         }
 
-        void ApplySafeArea()
-        {
-            var sa = Screen.safeArea; float sw = Screen.width, sh = Screen.height; if (sw < 1f || sh < 1f) return;
-            float pw = host.resolvedStyle.width, ph = host.resolvedStyle.height; if (float.IsNaN(pw) || pw < 1f) return;
-            root.style.left = sa.xMin / sw * pw; root.style.right = (sw - sa.xMax) / sw * pw;
-            root.style.top = (sh - sa.yMax) / sh * ph; root.style.bottom = sa.yMin / sh * ph;
-        }
+        void ApplySafeArea() { SafeArea.Apply(host, root); }
 
         void Build()
         {

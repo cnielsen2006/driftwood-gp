@@ -41,10 +41,19 @@ namespace DriftwoodGP
 
         /// <summary>What the settings resolve to right now: level, shadows, shadow size, particle density, render scale.</summary>
         public struct State { public string level; public bool auto, shadows; public int shadowSize; public float particles, renderScale, propDensity; }
-        public static State Resolve(SaveSettings s, bool mobile)
+        /// <summary>Default render-scale cap on phones: at most 85 % of native, and never more than ~1920 px on the long side (a 2400x1080 panel renders 1920x864, a 1280x720 one 1088x612);
+        /// small screens (long side up to 1600 px) render at native. The HUD (UI Toolkit) always draws at native resolution. screenLongSide 0 = unknown.</summary>
+        public static float MobileScaleCap(int screenLongSide)
+        {
+            if (screenLongSide <= 0) return 0.85f;
+            if (screenLongSide <= 1600) return 1f;
+            return Mathf.Min(0.85f, 1920f / screenLongSide);
+        }
+
+        public static State Resolve(SaveSettings s, bool mobile, int screenLongSide = 0)
         {
             string level = LevelOf(s); var p = Preset(level);
-            float cap = mobile ? 0.85f : 1f;       // phones: never render above 85 % of native by default
+            float cap = mobile ? MobileScaleCap(screenLongSide) : 1f;
             int size = mobile ? Mathf.Min(p.shadowSize, 1024) : p.shadowSize;      // the mobile URP tier uses a 1024 map
             float props = level == "low" ? 0.5f : level == "medium" ? 0.75f : 1f;  // scenery density (fewer palms / bushes on weaker GPUs)
             return new State { level = level, auto = s.quality == "auto", shadows = s.shadows && p.shadows, shadowSize = size, particles = p.particles, renderScale = Mathf.Clamp(p.res * s.resScale * cap, 0.5f, 1f), propDensity = props };

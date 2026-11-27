@@ -19,7 +19,7 @@ namespace DriftwoodGP.UI
         {
             this.cam = cam;
             track = new Track(TrackRegistry.Get(trackId));
-            var q = Quality.Resolve(Save.Instance.settings, Application.isMobilePlatform);
+            var q = Quality.Resolve(Save.Instance.settings, Application.isMobilePlatform, Mathf.Max(Screen.width, Screen.height));
             env = SceneEnvironment.Build(track, Themes.Get(track.themeId), null, new EnvOptions { shadows = q.shadows, shadowSize = q.shadowSize });
             env.SetShadows(q.shadows, q.shadowSize);
             cam.fieldOfView = 56f; Place(0f);

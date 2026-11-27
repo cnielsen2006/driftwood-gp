@@ -16,7 +16,7 @@ namespace DriftwoodGP.UI
         sealed class TBtn { public string key; public VisualElement el; public bool down; public bool steering; public Color baseColor; }
 
         readonly GameInput input; readonly VisualElement host; readonly List<TBtn> btns = new List<TBtn>(); TBtn pauseBtn;
-        VisualElement leftCluster, tiltTag; public bool mouseAsTouch; bool visible;
+        VisualElement leftCluster, tiltTag, inner; public bool mouseAsTouch; bool visible;
         public bool Visible { get { return visible; } }
 
         public TouchControlsView(VisualElement panelRoot, GameInput input)
@@ -25,16 +25,18 @@ namespace DriftwoodGP.UI
             host = new VisualElement { name = "touch", pickingMode = PickingMode.Ignore };
             host.style.position = Position.Absolute; host.style.left = 0; host.style.top = 0; host.style.right = 0; host.style.bottom = 0;
             panelRoot.Add(host);
+            inner = new VisualElement { name = "touch-safe", pickingMode = PickingMode.Ignore }; inner.style.position = Position.Absolute; inner.style.left = 0; inner.style.top = 0; inner.style.right = 0; inner.style.bottom = 0;
+            host.Add(inner); host.RegisterCallback<GeometryChangedEvent>(e => SafeArea.Apply(host, inner));      // buttons stay inside the notch / gesture-bar safe area
             leftCluster = new VisualElement { pickingMode = PickingMode.Ignore }; leftCluster.style.position = Position.Absolute; leftCluster.style.left = 0; leftCluster.style.top = 0; leftCluster.style.right = 0; leftCluster.style.bottom = 0;
-            host.Add(leftCluster);
+            inner.Add(leftCluster);
             Add("left", "<", Hex.Srgb(0xfff7e0), 86f, 22f, null, null, 26f, true, leftCluster);
             Add("right", ">", Hex.Srgb(0xfff7e0), 86f, 122f, null, null, 26f, true, leftCluster);
-            Add("ability", "Q", Hex.Srgb(0xffd60a), 86f, null, 24f, 262f, 22f, false, host, "ABILITY");
-            Add("item", "E", Hex.Srgb(0xfff7e0), 86f, null, 124f, 172f, 22f, false, host, "ITEM");
-            Add("drift", "DRIFT", Hex.Srgb(0xff5a4f), 106f, null, 22f, 22f, 20f, false, host);
-            Add("brake", "BRAKE", Hex.Srgb(0x16b8d9), 74f, null, 140f, 20f, 15f, false, host);
-            pauseBtn = Add("pause", "II", Hex.Srgb(0xfff7e0), 58f, null, null, null, 22f, false, host);
-            pauseBtn.el.style.left = new StyleLength(new Length(50f, LengthUnit.Percent)); pauseBtn.el.style.marginLeft = 118f; pauseBtn.el.style.top = 16f; pauseBtn.el.style.bottom = StyleKeyword.Auto; pauseBtn.el.style.right = StyleKeyword.Auto;
+            Add("ability", "Q", Hex.Srgb(0xffd60a), 86f, null, 24f, 262f, 22f, false, inner, "ABILITY");
+            Add("item", "E", Hex.Srgb(0xfff7e0), 86f, null, 124f, 172f, 22f, false, inner, "ITEM");
+            Add("drift", "DRIFT", Hex.Srgb(0xff5a4f), 106f, null, 22f, 22f, 20f, false, inner);
+            Add("brake", "BRAKE", Hex.Srgb(0x16b8d9), 84f, null, 140f, 20f, 15f, false, inner);
+            pauseBtn = Add("pause", "II", Hex.Srgb(0xfff7e0), 70f, null, null, null, 24f, false, inner);
+            pauseBtn.el.style.left = new StyleLength(new Length(50f, LengthUnit.Percent)); pauseBtn.el.style.marginLeft = 112f; pauseBtn.el.style.top = 12f; pauseBtn.el.style.bottom = StyleKeyword.Auto; pauseBtn.el.style.right = StyleKeyword.Auto;
             host.style.display = DisplayStyle.None;
         }
 

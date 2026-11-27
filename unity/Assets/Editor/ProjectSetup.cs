@@ -34,6 +34,7 @@ namespace DriftwoodGP.Editor
             ConfigureGraphics(desktop);
             ConfigureQuality(desktop, mobile);
             ConfigurePlayer();
+            FontSetup.Run();                                  // UI font asset + theme (before the PanelSettings pick the theme up) + start banner
             var panel = CreatePanelSettings();
             CreateScene(panel);
             AssetDatabase.SaveAssets(); AssetDatabase.Refresh();
@@ -163,7 +164,8 @@ namespace DriftwoodGP.Editor
             PlayerSettings.SetGraphicsAPIs(BuildTarget.Android, new[] { GraphicsDeviceType.Vulkan, GraphicsDeviceType.OpenGLES3 });
             PlayerSettings.Android.minSdkVersion = AndroidSdkVersions.AndroidApiLevel26;
             PlayerSettings.Android.targetSdkVersion = AndroidSdkVersions.AndroidApiLevelAuto;
-            PlayerSettings.Android.renderOutsideSafeArea = false;
+            PlayerSettings.Android.renderOutsideSafeArea = true;      // full-bleed 3D under the cut-out; HudView / TouchControlsView / SafeArea keep the UI inside Screen.safeArea
+            PlayerSettings.Android.optimizedFramePacing = true;       // Swappy frame pacing for the 60 fps target
             PlayerSettings.SetManagedStrippingLevel(NamedBuildTarget.Android, ManagedStrippingLevel.Low);
             PlayerSettings.SetIl2CppCompilerConfiguration(NamedBuildTarget.Android, Il2CppCompilerConfiguration.Release);
             EditorUserBuildSettings.buildAppBundle = false;
@@ -172,7 +174,6 @@ namespace DriftwoodGP.Editor
         // ---------------------------------------------------------------- UI Toolkit panel
         static PanelSettings CreatePanelSettings()
         {
-            if (!File.Exists(ThemePath)) { File.WriteAllText(ThemePath, "@import url(\"unity-theme://default\");\n"); AssetDatabase.ImportAsset(ThemePath); }
             var theme = AssetDatabase.LoadAssetAtPath<ThemeStyleSheet>(ThemePath);
             var ps = AssetDatabase.LoadAssetAtPath<PanelSettings>(PanelPath);
             if (ps == null) { ps = ScriptableObject.CreateInstance<PanelSettings>(); AssetDatabase.CreateAsset(ps, PanelPath); }
