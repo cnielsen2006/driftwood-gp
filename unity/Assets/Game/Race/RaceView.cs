@@ -40,6 +40,7 @@ namespace DriftwoodGP
             var theme = Themes.Get(race.track.themeId);
             env = SceneEnvironment.Build(race.track, theme, root, new EnvOptions { shadows = q.shadows, shadowSize = q.shadowSize, propDensity = q.propDensity });
             env.SetShadows(q.shadows, q.shadowSize);
+            if (Quality.Mobile) chase.far = Mathf.Min(chase.far, theme.fog.far * 1.1f + 40f);      // beyond the fog everything is the fog colour already: do not draw it
             particles = new ParticleFx(root, 1600) { density = Mathf.Clamp01(q.particles), enabled = q.particles > 0f };
             foreach (var k in race.karts) kartViews.Add(new KartView(k, root));
             BuildCoins();

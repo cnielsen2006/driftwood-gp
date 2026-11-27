@@ -21,6 +21,10 @@ namespace DriftwoodGP
             new[] { "GLIMMER WHEEL", "#8a6bff", "#3ae8ff" }, new[] { "FRIED DOUGH PALACE", "#ff8a3a", "#ffe066" }, new[] { "LUCKY LANTERN", "#ff5a5a", "#ffd23f" }, new[] { "PIER 9 ARCADE", "#6dff9c", "#3ae8ff" },
         };
 
+        /// <summary>Resources path of the baked sign-text masks (FontSetup writes Assets/Resources/Textures/NeonSignText.png: 1024x512, the 8 sign texts in the UI font, 512x128 tiles, canvas row order).</summary>
+        public const string MaskResource = "Textures/NeonSignText";
+        public static string[] SignTexts() { var o = new string[SIGNS.Length]; for (int i = 0; i < o.Length; i++) o[i] = SIGNS[i][0]; return o; }
+
         static Vector3 V(float x, float y, float z) { return new Vector3(x, y, z); }
         static float Hash(double a, double b = 0, double c = 0) { return DecoKit.Hash(a, b, c); }
         static Vector3 U(Vector3 w) { return new Vector3(-w.x, w.y, w.z); }       // web point -> Unity point
@@ -52,6 +56,7 @@ namespace DriftwoodGP
         static Texture2D SignAtlas()
         {
             const int W = 1024, H = 512, cw = 512, ch = 128;
+            var maskTex = Resources.Load<Texture2D>(MaskResource); Color32[] tmask = maskTex != null && maskTex.isReadable ? maskTex.GetPixels32() : null;
             var px = new Color[W * H]; var bg = Hex.Srgb(0x080b22); for (int i = 0; i < px.Length; i++) px[i] = bg;
             var panel = Hex.Srgb(0x0a0d2c);
             for (int n = 0; n < SIGNS.Length; n++)
@@ -66,26 +71,36 @@ namespace DriftwoodGP
                         if (outer && !inner) frame[y * cw + x] = 1f;
                     }
                 var frameGlow = Blur(frame, cw, ch, 6);
-                // text: the bitmap font has no '&': draw it from here
-                string t = text.Replace('&', ' ');
-                float cells = PixelFont.Cells(text), cell = Mathf.Min(7f, (cw - 60f) / cells);
-                float offX = (cw - cells * cell) / 2f, offY = (ch - 7 * cell) / 2f + 3f;
-                var mask = PixelFont.Mask(t, cw, ch, cell, offX, offY);
-                int amp = text.IndexOf('&');
-                if (amp >= 0)
+                // text: the UI font (Baloo 2), rasterised at edit time by FontSetup (same glyph outlines as the HUD) and shrunk to fit like the web canvas code;
+                // the tiny pixel font is only the fallback when that mask texture is missing
+                float[] mask;
+                if (tmask != null)
                 {
-                    string[] rows = { "01100", "10010", "10100", "01000", "10101", "10010", "01101" };
-                    for (int ry = 0; ry < 7; ry++) for (int rx = 0; rx < 5; rx++)
-                        {
-                            if (rows[ry][rx] != '1') continue;
-                            float x0 = offX + (amp * 6 + rx) * cell, y0 = offY + ry * cell;
-                            for (int y = Mathf.Max(0, Mathf.FloorToInt(y0)); y <= Mathf.Min(ch - 1, Mathf.CeilToInt(y0 + cell)); y++)
-                                for (int x = Mathf.Max(0, Mathf.FloorToInt(x0)); x <= Mathf.Min(cw - 1, Mathf.CeilToInt(x0 + cell)); x++)
-                                {
-                                    float cx = Mathf.Clamp01(Mathf.Min(x + 1, x0 + cell) - Mathf.Max(x, x0)), cy = Mathf.Clamp01(Mathf.Min(y + 1, y0 + cell) - Mathf.Max(y, y0));
-                                    mask[y * cw + x] = Mathf.Max(mask[y * cw + x], cx * cy);
-                                }
-                        }
+                    mask = new float[cw * ch];
+                    for (int y = 0; y < ch; y++) for (int x = 0; x < cw; x++) mask[y * cw + x] = tmask[(H - 1 - (oy + y)) * W + ox + x].r / 255f;
+                }
+                else
+                {
+                    string t = text.Replace('&', ' ');
+                    float cells = PixelFont.Cells(text), cell = Mathf.Min(7f, (cw - 60f) / cells);
+                    float offX = (cw - cells * cell) / 2f, offY = (ch - 7 * cell) / 2f + 3f;
+                    mask = PixelFont.Mask(t, cw, ch, cell, offX, offY);
+                    int amp = text.IndexOf('&');
+                    if (amp >= 0)
+                    {
+                        string[] rows = { "01100", "10010", "10100", "01000", "10101", "10010", "01101" };
+                        for (int ry = 0; ry < 7; ry++) for (int rx = 0; rx < 5; rx++)
+                            {
+                                if (rows[ry][rx] != '1') continue;
+                                float x0 = offX + (amp * 6 + rx) * cell, y0 = offY + ry * cell;
+                                for (int y = Mathf.Max(0, Mathf.FloorToInt(y0)); y <= Mathf.Min(ch - 1, Mathf.CeilToInt(y0 + cell)); y++)
+                                    for (int x = Mathf.Max(0, Mathf.FloorToInt(x0)); x <= Mathf.Min(cw - 1, Mathf.CeilToInt(x0 + cell)); x++)
+                                    {
+                                        float cx = Mathf.Clamp01(Mathf.Min(x + 1, x0 + cell) - Mathf.Max(x, x0)), cy = Mathf.Clamp01(Mathf.Min(y + 1, y0 + cell) - Mathf.Max(y, y0));
+                                        mask[y * cw + x] = Mathf.Max(mask[y * cw + x], cx * cy);
+                                    }
+                            }
+                    }
                 }
                 var soft = Blur(mask, cw, ch, 1);
                 var tglow = Blur(Blur(mask, cw, ch, 7), cw, ch, 5);

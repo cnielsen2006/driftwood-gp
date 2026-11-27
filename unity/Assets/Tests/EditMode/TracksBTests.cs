@@ -11,6 +11,9 @@ namespace DriftwoodGP.Tests
     /// respawn, ice / shallow surface behaviour, hazards hitting a parked kart, and headless 3-lap races (8 AI, items off, seed 11 - the web balance probe).</summary>
     public class TracksBTests
     {
+        /// <summary>Scenery meshes are split into grid chunks named "<name>_<cell>" (MeshChunker): a set piece exists when any of its chunks does.</summary>
+        static List<string> ChunkNames(HashSet<string> all, string prefix) { var l = new List<string>(); foreach (var a in all) if (a.StartsWith(prefix + "_")) l.Add(a); return l; }
+
         static readonly string[] Ids = { "cinder_peak", "glacier_bay", "wreckers_reef" };
 
         static double[][] Samples(string id) { return id == "cinder_peak" ? TracksBWebRef.CinderPeakSamples : id == "glacier_bay" ? TracksBWebRef.GlacierBaySamples : TracksBWebRef.WreckersReefSamples; }
@@ -109,7 +112,7 @@ namespace DriftwoodGP.Tests
                     foreach (var v in m.vertices) { Assert.IsFalse(float.IsNaN(v.x) || float.IsNaN(v.y) || float.IsNaN(v.z) || float.IsInfinity(v.x) || float.IsInfinity(v.y) || float.IsInfinity(v.z), "NaN / inf vertex in mesh '" + m.name + "' (" + mf.gameObject.name + ")"); }
                     var mr = mf.GetComponent<MeshRenderer>(); Assert.NotNull(mr.sharedMaterial, mf.gameObject.name); Assert.IsTrue(mr.sharedMaterial.shader.isSupported, "shader " + mr.sharedMaterial.shader.name + " compiles (" + mf.gameObject.name + ")");
                 }
-                foreach (var n in expected.Split(',')) Assert.IsTrue(names.Contains(n), id + " builds '" + n + "' (has: " + string.Join(",", names) + ")");
+                foreach (var n in expected.Split(',')) Assert.IsTrue(names.Contains(n) || names.Overlaps(ChunkNames(names, n)), id + " builds '" + n + "' (has: " + string.Join(",", names) + ")");
                 Assert.Greater(meshes, 10);
             }
             finally { LogAssert.ignoreFailingMessages = true; env.Dispose(); UnityEngine.Object.DestroyImmediate(env.root); LogAssert.ignoreFailingMessages = false; }

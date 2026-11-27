@@ -259,7 +259,7 @@ namespace DriftwoodGP.Tests
 
         static IEnumerator Measure(Counts c)
         {
-            yield return null; yield return null; yield return Resources.UnloadUnusedAssets();
+            yield return null; yield return null;      // (no UnloadUnusedAssets: leaks must show)
             GC.Collect(); GC.WaitForPendingFinalizers(); GC.Collect();
             c.meshes = Resources.FindObjectsOfTypeAll<Mesh>().Length; c.materials = Resources.FindObjectsOfTypeAll<Material>().Length;
             c.textures = Resources.FindObjectsOfTypeAll<Texture>().Length; c.rts = Resources.FindObjectsOfTypeAll<RenderTexture>().Length;

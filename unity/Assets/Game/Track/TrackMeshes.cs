@@ -9,6 +9,12 @@ namespace DriftwoodGP
 {
     public static class MeshUtil
     {
+        /// <summary>Make + the GameObject owns (destroys) the mesh: use for meshes built for this object only.</summary>
+        public static GameObject MakeOwned(string name, Transform parent, Mesh mesh, Material mat, bool cast = false, bool receive = false)
+        {
+            var go = Make(name, parent, mesh, mat, cast, receive); if (mesh != null) go.AddComponent<ChunkOwner>().mesh = mesh; return go;
+        }
+
         public static GameObject Make(string name, Transform parent, Mesh mesh, Material mat, bool cast = false, bool receive = false)
         {
             var go = new GameObject(name);
@@ -145,10 +151,10 @@ namespace DriftwoodGP
             }
             var visual = new TrackVisual { group = group };
             var litRecv = DWMaterials.Lit(false, true);
-            MeshUtil.Make("road", group.transform, road.Build("road"), litRecv, false, true);
-            MeshUtil.Make("walls", group.transform, walls.Build("walls"), litRecv, true, true);
-            MeshUtil.Make("skirt", group.transform, skirt.Build("skirt"), litRecv, false, true);
-            if (glow.Triangles > 0) MeshUtil.Make("glowKerb", group.transform, glow.Build("glowKerb"), DWMaterials.Unlit(), false, false);
+            MeshChunker.Make("road", group.transform, road.Build("road"), litRecv, false, true);
+            MeshChunker.Make("walls", group.transform, walls.Build("walls"), litRecv, true, true);
+            MeshChunker.Make("skirt", group.transform, skirt.Build("skirt"), litRecv, false, true);
+            if (glow.Triangles > 0) MeshChunker.Make("glowKerb", group.transform, glow.Build("glowKerb"), DWMaterials.Unlit(), false, false);
 
             StartLine(track, group.transform);
             Gantry(track, group.transform);
@@ -181,7 +187,7 @@ namespace DriftwoodGP
                     float l0 = -hw + c * w, l1 = l0 + w; int col = ((r + c) & 1) != 0 ? 0x1a1a22 : 0xffffff;
                     m.Quad(track.PointAt(frs[r], l0, 0.02f), track.PointAt(frs[r], l1, 0.02f), track.PointAt(frs[r + 1], l0, 0.02f), track.PointAt(frs[r + 1], l1, 0.02f), col, up);
                 }
-            MeshUtil.Make("startline", parent, m.Build("startline"), DWMaterials.Lit(false, true, -2f, -2f), false, true);
+            MeshUtil.MakeOwned("startline", parent, m.Build("startline"), DWMaterials.Lit(false, true, -2f, -2f), false, true);
         }
 
         static void Gantry(Track track, Transform parent)
@@ -198,7 +204,7 @@ namespace DriftwoodGP
                 m.Box(1.1f, 0.5f, 1.1f, 0xe63946, new Xf { x = sgn * half, y = 7.9f });
             }
             m.Box(half * 2f + 1.1f, 1.4f, 0.9f, 0x23304a, new Xf { y = 7.6f });
-            MeshUtil.Make("gantryFrame", g.transform, m.Build("gantry"), DWMaterials.Lit(false, true), true, true);
+            MeshUtil.MakeOwned("gantryFrame", g.transform, m.Build("gantry"), DWMaterials.Lit(false, true), true, true);
             var tex = ProcTextures.Banner();
             var mat = DWMaterials.Unlit(tex, true, false, 0f, 0f, "banner");
             float bw = half * 2f - 0.2f, bh = 1.25f;
@@ -210,7 +216,7 @@ namespace DriftwoodGP
                 q.SetUVs(0, new[] { new Vector2(0, 0), new Vector2(1, 0), new Vector2(0, 1), new Vector2(1, 1) });
                 q.SetColors(new[] { Color.white, Color.white, Color.white, Color.white });
                 q.SetTriangles(new[] { 0, 2, 1, 2, 3, 1 }, 0); q.RecalculateNormals(); q.RecalculateBounds();
-                var go = MeshUtil.Make("banner", g.transform, q, mat, false, false);
+                var go = MeshUtil.MakeOwned("banner", g.transform, q, mat, false, false);
                 go.transform.localPosition = new Vector3(0f, 7.6f, dirn * 0.47f);
                 if (dirn > 0) go.transform.localRotation = Quaternion.Euler(0f, 180f, 0f);
             }
@@ -248,7 +254,7 @@ namespace DriftwoodGP
             var mat = new Material(DWMaterials.Find(DWMaterials.UnlitShader)) { name = "padMat", hideFlags = HideFlags.HideAndDontSave };
             mat.SetTexture("_MainTex", ProcTextures.Pad()); mat.SetFloat("_OffsetFactor", -3f); mat.SetFloat("_OffsetUnits", -3f);
             visual.padMat = mat;
-            MeshUtil.Make("pads", parent, mesh, mat, false, false);
+            MeshUtil.MakeOwned("pads", parent, mesh, mat, false, false);
         }
 
         static void Ramps(Track track, Theme theme, Transform parent)
@@ -271,7 +277,7 @@ namespace DriftwoodGP
                 }
                 m.Quad(bot(K, r.l0), bot(K, r.l1), top(K, r.l0), top(K, r.l1), 0x4a3320, fr[K].f);
             }
-            MeshUtil.Make("ramps", parent, m.Build("ramps"), DWMaterials.Lit(false, true), true, true);
+            MeshUtil.MakeOwned("ramps", parent, m.Build("ramps"), DWMaterials.Lit(false, true), true, true);
         }
 
         static void Piles(Track track, Theme theme, Frame[] frames, Transform parent)
@@ -305,7 +311,7 @@ namespace DriftwoodGP
                 }
             }
             if (!any) return;
-            MeshUtil.Make("piles", parent, m.Build("piles"), DWMaterials.Lit(false, false), true, false);
+            MeshChunker.Make("piles", parent, m.Build("piles"), DWMaterials.Lit(false, false), true, false);
         }
     }
 }

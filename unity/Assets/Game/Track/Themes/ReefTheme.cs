@@ -341,7 +341,7 @@ namespace DriftwoodGP
             Action<Mesher, Material, string, bool> add = (m, mat, name, cast) =>
             {
                 var mesh = m.Build(name); if (mesh == null) return; Kit.Own(group, mesh);
-                MeshUtil.Make(name, group, mesh, mat, cast, false);
+                MeshChunker.Make(name, group, mesh, mat, cast, false);
             };
             add(lit, DWMaterials.Lit(true, false), "reef_lit", true);
             add(soft, DWMaterials.Lit(true, false), "reef_soft", false);

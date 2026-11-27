@@ -77,6 +77,48 @@ Other tools in `tools/` (all print page errors and exit non-zero on them):
 In the page, `window.__game.debug` offers `state()`, `startQuickRace()`, `flow.*` (menus' own start functions), `simulate(seconds)`,
 `skipCountdown()`, `setAutopilot()`, `placePlayer(s, lat, speed)`, `giveItem()/useItem()/useAbility()`, `quality.*`, `save.*`, `gpu()`.
 
+## Unity port (Windows + Android)
+
+`unity/` holds a complete port of the game to **Unity 6 (6000.6.4f1)**: the same six tracks, karts, drivers, items, abilities, menus, save schema and tuning numbers as the web
+version (which is its reference and spec), plus tilt steering and touch controls for Android. Everything is code-driven (one generated scene; meshes, UI and audio are built at
+runtime; no art or audio files). Architecture, coordinate conventions and the notes of every agent: [docs/UNITY_PORT.md](docs/UNITY_PORT.md); items: [docs/UNITY_ITEMS.md](docs/UNITY_ITEMS.md).
+
+**Requirements:** Unity 6000.6.4f1 with the Windows build support module (and Android + IL2CPP for the APK); Git Bash, because the helper scripts are bash and call
+`tools/unity.sh` (it expects the editor in `C:/Program Files/Unity/Hub/Editor/6000.6.4f1/Editor/`, override with `UNITY_EXE`); ripgrep (`rg`).
+
+**Open / run in the editor:** open the `unity/` folder in Unity Hub (the first import compiles everything), open `Assets/Scenes/Main.unity`, press Play.
+`bash tools/unity.sh run DriftwoodGP.Editor.ProjectSetup.Run` regenerates the URP assets, quality tiers, UI font, PanelSettings and the scene (idempotent; builds run it first).
+Only one Unity instance can open the project at a time.
+
+**Build** (batch mode; add `-development` for profiler counters in the stats lines):
+
+```
+bash tools/unity.sh run DriftwoodGP.Editor.Build.Windows     # unity/Builds/Windows/DriftwoodGP.exe
+bash tools/unity.sh run DriftwoodGP.Editor.Build.Android     # unity/Builds/Android/DriftwoodGP.apk (IL2CPP, ARM64, Vulkan with GLES3 fallback, landscape)
+adb install -r unity/Builds/Android/DriftwoodGP.apk          # USB debugging on; the app is "Driftwood GP" (com.driftwood.gp)
+```
+
+**Controls:** the table above applies to keyboard and gamepad. Windows: Alt+Enter or F11 toggle fullscreen; Esc on the title asks to quit (there is also a Quit button).
+Android: the default is **tilt to steer** when the phone has a motion sensor (hold it landscape and turn it like a wheel; the throttle is automatic; on-screen buttons for drift,
+item, ability, brake and pause), otherwise touch arrow buttons. Settings -> Controls: scheme (Auto / Tilt / Touch buttons / Keys-pad), tilt sensitivity, invert and Calibrate
+(Calibrate is also in the pause menu: the pose you hold becomes straight ahead). The back button goes back / pauses, the screen stays awake and the sensors run only during races,
+and switching apps pauses the race and saves. Graphics **Auto** drops High -> Medium -> Low when the frame rate stays under 40 fps; phones use a cheaper mobile URP tier
+(1024 shadow map, one cascade, render scale capped near 1920 px, fewer particles, lighter water, scenery culled in 128 m chunks and by fog distance).
+
+**Tests** - one command for everything:
+
+```
+bash tools/unity_test.sh                 # compile + EditMode + PlayMode + Windows build + player smoke runs; exit code 0 only if all of it passes
+bash tools/unity_test.sh --no-build      # reuse the existing Windows build (--skip-play / --skip-smoke trim it further)
+bash tools/unity.sh test editmode|playmode [filter]  &&  bash tools/testsummary.sh editmode|playmode
+bash tools/shots.sh -autostart -track glacier_bay -autopilot -seconds 20 -shotCount 3 -shots unity/Shots/x -quitAfter   # editor screenshots; options: unity/Assets/Game/Core/LaunchOptions.cs
+bash tools/smoke_player.sh               # run the built Windows player and fail on any error log
+```
+
+The suites mirror the `npm test` steps above: EditMode covers the headless sim (tracks, karts, items, save, tilt maths, the trackcheck / respawn / items-x-track-feature checks and AI lap-time
+parity with the web game on all six tracks with and without items); PlayMode drives the real scene through the menus (championships on every difficulty, time trial and quick races on every
+track, pause / quit / finish edge cases, resource-leak counts, tilt end to end, app pause, Auto quality, desktop quit).
+
 ## Project layout
 
 ```

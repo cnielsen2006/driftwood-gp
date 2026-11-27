@@ -29,6 +29,7 @@ namespace DriftwoodGP.Editor
             CreateFontAsset(font);
             WriteTheme();
             BakeBanner(font);
+            BakeSignMasks(font);
             AssetDatabase.SaveAssets(); AssetDatabase.Refresh();
             Debug.Log("[FontSetup] done");
         }
@@ -63,6 +64,39 @@ namespace DriftwoodGP.Editor
             if (!File.Exists(ThemePath) || File.ReadAllText(ThemePath) != tss) { File.WriteAllText(ThemePath, tss); AssetDatabase.ImportAsset(ThemePath, ImportAssetOptions.ForceSynchronousImport); }
         }
 
+        // ---------------------------------------------------------------- neon sign text (Lantern Pier)
+        public const string SignMaskPath = "Assets/Resources/Textures/NeonSignText.png";
+        /// <summary>The 8 neon sign texts in the UI font: 1024x512 atlas of 512x128 tiles (canvas row order, grey = coverage), font size shrunk until the ink fits like the web canvas code
+        /// (64 px down to 20 px in steps of 2 until it is at most 452 px wide), centred on y = 67 (web: middle baseline at ch / 2 + 3).</summary>
+        static void BakeSignMasks(Font font)
+        {
+            const int W = 1024, H = 512, cw = 512, ch = 128;
+            var texts = NightDeco.SignTexts(); var px = new Color32[W * H];
+            for (int n = 0; n < texts.Length; n++)
+            {
+                float[] mask = null;
+                for (int fs = 64; fs >= 20; fs -= 2)
+                {
+                    mask = RasterText(font, texts[n], fs, cw, ch, 67f); if (mask == null) break;
+                    int minX = cw, maxX = -1; for (int y = 0; y < ch; y++) for (int x = 0; x < cw; x++) if (mask[y * cw + x] > 0.04f) { if (x < minX) minX = x; if (x > maxX) maxX = x; }
+                    if (maxX - minX + 1 <= cw - 60) break;
+                }
+                if (mask == null) { Debug.LogError("[FontSetup] sign text '" + texts[n] + "' could not be rasterised"); return; }
+                int ox = (n % 2) * cw, oy = (n / 2) * ch;
+                for (int y = 0; y < ch; y++) for (int x = 0; x < cw; x++) { byte v = (byte)Mathf.RoundToInt(Mathf.Clamp01(mask[y * cw + x]) * 255f); px[(H - 1 - (oy + y)) * W + ox + x] = new Color32(v, v, v, 255); }
+            }
+            var tex = new Texture2D(W, H, TextureFormat.RGBA32, false, true); tex.SetPixels32(px);
+            byte[] png = tex.EncodeToPNG(); Object.DestroyImmediate(tex);
+            if (!File.Exists(SignMaskPath) || !Same(File.ReadAllBytes(SignMaskPath), png)) File.WriteAllBytes(SignMaskPath, png);
+            AssetDatabase.ImportAsset(SignMaskPath, ImportAssetOptions.ForceSynchronousImport);
+            var imp = (TextureImporter)AssetImporter.GetAtPath(SignMaskPath);
+            if (imp != null && (!imp.isReadable || imp.sRGBTexture || imp.mipmapEnabled || imp.textureCompression != TextureImporterCompression.Uncompressed))
+            {
+                imp.textureType = TextureImporterType.Default; imp.sRGBTexture = false; imp.isReadable = true; imp.mipmapEnabled = false; imp.wrapMode = TextureWrapMode.Clamp;
+                imp.textureCompression = TextureImporterCompression.Uncompressed; imp.npotScale = TextureImporterNPOTScale.None; imp.SaveAndReimport();
+            }
+        }
+
         // ---------------------------------------------------------------- start gantry banner
         static void BakeBanner(Font font)
         {
@@ -87,7 +121,7 @@ namespace DriftwoodGP.Editor
 
         /// <summary>Coverage mask (w x h, 0..1, row 0 = TOP) of `text` at `px` pixels per em, centred horizontally and (ink-wise) vertically around y = 70.
         /// Rasterised through a temporary SMOOTH (anti-aliased coverage) FontAsset, so it uses exactly the same glyph outlines as the UI font.</summary>
-        static float[] RasterText(Font font, string text, int px, int w, int h)
+        static float[] RasterText(Font font, string text, int px, int w, int h, float centerY = 70f)
         {
             var tmp = FontAsset.CreateFontAsset(font, px, 4, GlyphRenderMode.SMOOTH, 1024, 512, AtlasPopulationMode.Dynamic, false);
             if (tmp == null) return null;
@@ -113,7 +147,7 @@ namespace DriftwoodGP.Editor
             float left = place[0].Value, right = 0f;
             foreach (var kv in place) right = Mathf.Max(right, kv.Value + kv.Key.metrics.width);
             float ox = (w - (right - left)) / 2f - left;                      // centre the ink horizontally
-            float baseline = 70f + (maxY + minY) / 2f;                          // ink centred on y = 70 (web banner: middle baseline at 70 of 128)
+            float baseline = centerY + (maxY + minY) / 2f;                          // ink centred on y = 70 (web banner: middle baseline at 70 of 128)
             var mask = new float[w * h];
             foreach (var kv in place)
             {

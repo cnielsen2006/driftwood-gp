@@ -37,7 +37,7 @@ namespace DriftwoodGP
             var rng = new Rng((uint)(track.def.scenery.seed * 7919 + 5));
             field = TerrainField.Create(track, theme); Height = field.Height;
             var terrain = field.BuildMesh(theme); terrainMesh = terrain.mesh;
-            MeshUtil.Make("terrain", root.transform, terrainMesh, DWMaterials.Lit(false, true), false, true);
+            MeshChunker.Make("terrain", root.transform, terrainMesh, DWMaterials.Lit(false, true), false, true); terrainMesh = null;
             if (theme.water != null) BuildWater(terrain, rng);
             trackVisual = TrackMeshes.Build(track, theme, field.Height, root.transform);
             var props = ScatterProps(rng); if (props != null) props.transform.SetParent(root.transform, false);
@@ -78,6 +78,7 @@ namespace DriftwoodGP
             var hg = Hex.Linear(L.hemiGround) * (L.hemiIntensity * invPi); Shader.SetGlobalVector("_DW_HemiGround", new Vector4(hg.r, hg.g, hg.b, 1f));
             var fc = Hex.Linear(theme.fog.color); Shader.SetGlobalVector("_DW_FogColor", new Vector4(fc.r, fc.g, fc.b, 1f));
             Shader.SetGlobalVector("_DW_FogParams", new Vector4(theme.fog.near, theme.fog.far, 0f, 0f));
+            Shader.SetGlobalFloat("_DW_Lite", Quality.Mobile ? 1f : 0f);       // cheaper water shading on the mobile tier
             prevSky = RenderSettings.skybox; RenderSettings.skybox = skyMat;
             RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Flat; RenderSettings.ambientLight = Color.black;
             RenderSettings.fog = false;
@@ -222,22 +223,33 @@ namespace DriftwoodGP
             {
                 var list = lists[kind]; var spec = theme.builders[kind];
                 var src = spec.make();
-                var merged = new Mesher(); Mesher mergedGlow = null; Mesher glowSrc = spec.glow != null ? spec.glow() : null; if (glowSrc != null) mergedGlow = new Mesher();
+                Mesher glowSrc = spec.glow != null ? spec.glow() : null;
+                // merged per grid cell (MeshChunker): the camera culls whole cells instead of drawing every palm of the track every frame
+                var cells = new Dictionary<long, Mesher>(); var glowCells = new Dictionary<long, Mesher>(); var cellOrder = new List<long>();
+                float cellSize = MeshChunker.Cell;
                 foreach (var o in list)
                 {
                     var xf = new Xf { x = o.x, y = o.y, z = o.z, rx = o.tilt, ry = o.rot, rz = o.tilt * 0.7f, s = o.scale };
                     var M = xf.Matrix();
                     float v = 0.86f + o.seed * 0.28f; var tint = new Color(v, v * (0.96f + o.seed * 0.08f), v, 1f);
-                    merged.AppendTransformed(src, M, tint);
-                    if (mergedGlow != null) mergedGlow.AppendTransformed(glowSrc, M, tint);
+                    long key = cellSize > 0f ? (long)MeshChunker.CellOf(o.x, cellSize) * 100003L + MeshChunker.CellOf(o.z, cellSize) : 0L;
+                    Mesher m1; if (!cells.TryGetValue(key, out m1)) { cells[key] = m1 = new Mesher(); cellOrder.Add(key); if (glowSrc != null) glowCells[key] = new Mesher(); }
+                    m1.AppendTransformed(src, M, tint);
+                    if (glowSrc != null) glowCells[key].AppendTransformed(glowSrc, M, tint);
                 }
                 Material mat = spec.unlit ? DWMaterials.Unlit(null, true, spec.doubleSided, 0f, 0f, "unlitprop" + (spec.doubleSided ? "D" : "")) : DWMaterials.Lit(spec.doubleSided, false);
-                var mesh = merged.Build("prop_" + kind);
-                if (mesh != null) { MeshUtil.Make("prop_" + kind, group.transform, mesh, mat, spec.unlit ? false : spec.cast, false); owned.Add(mesh); }
-                if (mergedGlow != null)
+                Material gmat = glowSrc != null ? DWMaterials.Unlit(null, true, spec.doubleSided, 0f, 0f, "unlitprop" + (spec.doubleSided ? "D" : "")) : null;
+                int ci = 0;
+                foreach (var key in cellOrder)
                 {
-                    var gm = mergedGlow.Build("prop_" + kind + "_glow");
-                    if (gm != null) { MeshUtil.Make("prop_" + kind + "_glow", group.transform, gm, DWMaterials.Unlit(null, true, spec.doubleSided, 0f, 0f, "unlitprop" + (spec.doubleSided ? "D" : "")), false, false); owned.Add(gm); }
+                    var mesh = cells[key].Build("prop_" + kind);
+                    if (mesh != null) { var go = MeshUtil.Make("prop_" + kind + (cellOrder.Count > 1 ? "_" + ci : ""), group.transform, mesh, mat, spec.unlit ? false : spec.cast, false); go.AddComponent<ChunkOwner>().mesh = mesh; }
+                    if (glowSrc != null)
+                    {
+                        var gm = glowCells[key].Build("prop_" + kind + "_glow");
+                        if (gm != null) { var gg = MeshUtil.Make("prop_" + kind + "_glow" + (cellOrder.Count > 1 ? "_" + ci : ""), group.transform, gm, gmat, false, false); gg.AddComponent<ChunkOwner>().mesh = gm; }
+                    }
+                    ci++;
                 }
             }
             return group;

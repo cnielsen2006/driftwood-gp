@@ -59,7 +59,7 @@ namespace DriftwoodGP
             float cap = mobile ? MobileScaleCap(screenLongSide) : 1f;
             int size = mobile ? Mathf.Min(p.shadowSize, 1024) : p.shadowSize;      // the mobile URP tier uses a 1024 map
             float props = level == "low" ? 0.5f : level == "medium" ? 0.75f : 1f;  // scenery density (fewer palms / bushes on weaker GPUs)
-            return new State { level = level, auto = s.quality == "auto", shadows = s.shadows && p.shadows, shadowSize = size, particles = p.particles, renderScale = Mathf.Clamp(p.res * s.resScale * cap, 0.5f, 1f), propDensity = props };
+            return new State { level = level, auto = s.quality == "auto", shadows = s.shadows && p.shadows, shadowSize = size, particles = mobile ? Mathf.Min(p.particles, 0.6f) : p.particles, renderScale = Mathf.Clamp(p.res * s.resScale * cap, 0.5f, 1f), propDensity = props };
         }
 
         static UniversalRenderPipelineAsset Asset { get { return GraphicsSettings.currentRenderPipeline as UniversalRenderPipelineAsset; } }

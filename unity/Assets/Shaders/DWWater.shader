@@ -35,6 +35,7 @@ Shader "Driftwood/Water"
 
             TEXTURE2D(_DepthTex); SAMPLER(sampler_DepthTex);
             float _DW_WaterTime;      // global: advanced by the race view while the race runs
+            float _DW_Lite;           // global: 1 on the mobile quality tier (fewer wave terms, no sparkle)
             CBUFFER_START(UnityPerMaterial)
                 float4 _Shallow, _Deep, _Foam, _Sky;
                 float4 _Bounds;
@@ -62,7 +63,11 @@ Shader "Driftwood/Water"
                 float2 p = i.world.xz; float t = _DW_WaterTime;
                 // the web shader's wave phases are written in WEB world space (x east = driver's left): mirror x so the pattern drifts the same way
                 p.x = -p.x;
-                float3 N = normalize(float3(
+                float3 N;
+                if (_DW_Lite > 0.5)
+                    N = normalize(float3(0.10 * (sin(p.x * 0.35 + t * 1.1) + 0.6 * sin(p.x * 0.9 - p.y * 0.5 + t * 1.7)), 1.0, 0.10 * (cos(p.y * 0.31 + t * 0.9) + 0.6 * sin(p.y * 0.8 + p.x * 0.4 - t * 1.4))));
+                else
+                    N = normalize(float3(
                     0.10 * (sin(p.x * 0.35 + t * 1.1) + 0.6 * sin(p.x * 0.9 - p.y * 0.5 + t * 1.7) + 0.3 * sin((p.x + p.y) * 1.7 + t * 2.3)),
                     1.0,
                     0.10 * (cos(p.y * 0.31 + t * 0.9) + 0.6 * sin(p.y * 0.8 + p.x * 0.4 - t * 1.4) + 0.3 * cos((p.x - p.y) * 1.5 + t * 2.0))));
@@ -74,8 +79,11 @@ Shader "Driftwood/Water"
                 float3 R = reflect(-V, N);
                 float spec = pow(max(dot(R, normalize(_DW_SunDir.xyz)), 0.0), 120.0);
                 col += float3(1.0, 0.95, 0.8) * spec * 0.9;
-                float sp = sin(p.x * 1.3 + t * 1.9) * sin(p.y * 1.1 - t * 1.5);
-                col += float3(0.5, 0.5, 0.5) * smoothstep(0.82, 1.0, sp) * 0.18;
+                if (_DW_Lite < 0.5)
+                {
+                    float sp = sin(p.x * 1.3 + t * 1.9) * sin(p.y * 1.1 - t * 1.5);
+                    col += float3(0.5, 0.5, 0.5) * smoothstep(0.82, 1.0, sp) * 0.18;
+                }
                 float wave = sin(depth * 3.4 - t * 1.2 + 0.9 * sin(p.x * 0.21 + p.y * 0.17));
                 float foam = (1.0 - smoothstep(0.1, 1.6, depth)) * (0.25 + 0.75 * smoothstep(0.35, 0.95, wave * 0.5 + 0.5));
                 foam += 1.0 - smoothstep(0.0, 0.3, depth);

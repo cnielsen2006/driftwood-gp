@@ -23,6 +23,8 @@
 //   -noCredit                   races credit no coins / records (the web ?nocredit=1)
 //   -script "<step>;<step>"     scripted menu run after boot (see UI/Menus/LaunchScript.cs): key:down;click:play;shot:name;wait:1 ...
 //   -mobileTier                 use the mobile quality tier (cheaper URP asset, phone render-scale cap, 1024 shadows) on desktop: measure phone settings without a phone
+//   -autoQuality                run the Auto quality monitor even in screenshot runs (normally only in interactive sessions)
+//   -chunk <m>                  scenery chunk (grid cell) size in metres for the environment meshes (default 128; 0 = one mesh per kind, the old behaviour)
 //   -lag <ms>                   sleep this long every frame (simulates a slow device; exercises the Auto quality fallback in a real player)
 //   -uncapped                   vsync off (measure frame times)       -mute (no audio, default anyway)
 // Unity's own -screen-width / -screen-height / -batchmode / -logFile work as usual.
@@ -36,10 +38,10 @@ namespace DriftwoodGP
     {
         public static LaunchOptions Current = Parse(Environment.GetCommandLineArgs());
 
-        public bool autostart, autopilot, quitAfter, skipCountdown, touch, tilt, uncapped, hasSeed, hasPlace, hasCam, hasTiltRoll, hasClick, lineup, nohud, noCredit, mobileTier;
+        public bool autostart, autopilot, quitAfter, skipCountdown, touch, tilt, uncapped, hasSeed, hasPlace, hasCam, hasTiltRoll, hasClick, lineup, nohud, noCredit, mobileTier, autoQuality;
         public float lineupS = 40f;
         public string track = "coconut_cove", difficulty = "normal", shotsDir, screen, script;
-        public int laps, shotCount = 3, seed, lagMs; public float seconds = 20f, simulate, tiltRoll;
+        public int laps, shotCount = 3, seed, lagMs; public float chunk = -1f; public float seconds = 20f, simulate, tiltRoll;
         public float[] place, cam, click, safeInsets, placeList; public float[][] camList;
         public System.Collections.Generic.List<float[]> places, cams;
 
@@ -72,6 +74,8 @@ namespace DriftwoodGP
                     case "-lineup": o.lineup = true; if (i + 1 < args.Length && float.TryParse(args[i + 1], NumberStyles.Float, CultureInfo.InvariantCulture, out o.lineupS)) { } break;
                     case "-noCredit": o.noCredit = true; break;
                     case "-mobileTier": o.mobileTier = true; break;
+                    case "-autoQuality": o.autoQuality = true; break;
+                    case "-chunk": float.TryParse(arg(i), NumberStyles.Float, CultureInfo.InvariantCulture, out o.chunk); break;
                     case "-lag": int.TryParse(arg(i), out o.lagMs); break;
                     case "-script": if (arg(i) != null) o.script = arg(i); break;
                     case "-track": if (arg(i) != null) o.track = arg(i); break;

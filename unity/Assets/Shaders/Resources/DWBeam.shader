@@ -2,7 +2,7 @@
 // the viewer, fading along its length. uv.y 0 at the lamp -> 1 at the far end. No fog.
 Shader "Driftwood/Beam"
 {
-    Properties { _Bias ("Background display value", Float) = 0.08 }
+    Properties { _Bias ("Background display value", Float) = 0.14 }
     SubShader
     {
         Tags { "RenderType"="Transparent" "RenderPipeline"="UniversalPipeline" "Queue"="Transparent+3" "IgnoreProjector"="True" }

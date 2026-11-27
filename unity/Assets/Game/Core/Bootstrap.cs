@@ -23,6 +23,7 @@ namespace DriftwoodGP
             var o = LaunchOptions.Current;
             ErrorWatch.Start();
             Quality.SelectTier();
+            if (o.chunk >= 0f) MeshChunker.Cell = o.chunk;
             Application.runInBackground = true;
             QualitySettings.vSyncCount = o.uncapped ? 0 : (Application.isMobilePlatform ? 0 : 1);
             Application.targetFrameRate = TargetFrameRate(Application.isMobilePlatform, o.uncapped);
@@ -65,7 +66,7 @@ namespace DriftwoodGP
             var o = LaunchOptions.Current;
             GameAudio.Init();
             game = new Game(cam, doc.rootVisualElement);
-            game.autoQualityEnabled = !Application.isBatchMode && o.shotsDir == null && !o.autostart;
+            game.autoQualityEnabled = o.autoQuality || (!Application.isBatchMode && o.shotsDir == null && !o.autostart);
             game.ApplySettings();
             if (o.touch) game.input.SetScheme(ControlScheme.Touch);
             if (o.tilt) game.input.SetScheme(ControlScheme.Tilt);
@@ -107,7 +108,13 @@ namespace DriftwoodGP
             var o = LaunchOptions.Current;
             string dir = o.shotsDir; if (dir != null) { try { Directory.CreateDirectory(dir); } catch (Exception e) { Debug.LogError("shots dir: " + e.Message); dir = null; } }
             for (int i = 0; i < 4; i++) yield return null;       // let layout / first frames settle
-            if (o.script != null) { yield return Menus.LaunchScript.Run(host, game, cam, dir); if (o.quitAfter) Quit(ErrorWatch.Count > 0 ? 1 : 0); yield break; }
+            if (o.script != null)
+            {
+                yield return Menus.LaunchScript.Run(host, game, cam, dir);
+                Debug.Log("[SHOTS DONE] script errors=" + ErrorWatch.Count); if (ErrorWatch.Count > 0) Debug.Log("[FAIL] " + ErrorWatch.Count + " error / exception log(s): " + ErrorWatch.Summary());
+                if (o.quitAfter) Quit(ErrorWatch.Count > 0 ? 1 : 0);
+                yield break;
+            }
             var race = game.race;
             if (race != null)
             {
