@@ -155,3 +155,22 @@ All vertex colours are linear (`Hex.Linear`). Projects must keep the shaders in 
 (editor play mode on the real GPU; options in `Core/LaunchOptions.cs`: `-track -laps -difficulty -place s,lat,speed -cam x,y,z,lx,ly,lz -screen paused|results|title -touch -tilt -tiltRoll`),
 `bash tools/unity.sh run DriftwoodGP.Editor.ProjectSetup.Run | Build.Windows | Build.Android` (add `-development` for profiler counters in the stats lines),
 `unity/Builds/Windows/DriftwoodGP.exe -autostart -autopilot -seconds 20 -shots <dir> -quitAfter`. Debug hooks: `DebugHooks` (state / StartQuickRace / SetAutopilot / Simulate / SkipCountdown / PlacePlayer).
+
+## Tempest Cup tracks B notes (Cinder Peak / Glacier Bay / Wrecker's Reef) - read before touching themes, kit or hazards
+
+**Files.** Data `Data/Tracks/{CinderPeak,GlacierBay,WreckersReef}.cs` (generated from the web defs, WEB numbers; free-form blocks are typed classes in `TracksBExtras.cs`: `VolcanoDef`, `RiverDef`, `LavaFlowDef`,
+`HillDef`, `SpanDef`, `ReefFeatures`, stored in `TerrainDef.extra` / `TrackDef.extra`). Themes `Track/Themes/{VolcanoTheme*,IceTheme*,ReefTheme*}.cs` (registered in `Themes`' static constructor); `Track/Kit.cs` (kit.js);
+`Track/Hazards*.cs`. Shaders `Assets/Shaders/DW{Lava,Ripple,Aurora,KitPoints}.shader` + `DWKit.hlsl` (all four are in ProjectSetup's always-included list).
+**Kit.** `Kit.Frames / P / Strip / Shell` (road-aligned geometry in UNITY space; the Track is already mirrored, so the web code runs verbatim), `Kit.LavaMaterial / RippleMaterial / AuroraMaterial`
+(read the global clock `_DW_WaterTime`, so there is no per-material time updater), `Kit.Ambient / Glow / FlatPoints / Bombs` (GPU point clouds: camera-facing quads expanded in `Driftwood/KitPoints`),
+`Kit.Mix / Shade` (three.js colour maths on hex ints), `Kit.Own(group, obj)` (destroyed with the environment root). **Colour space:** the web kit shaders write raw linear-valued colours (no `colorspace_fragment`) and mix fog
+in display space; `DWKit.hlsl` `DWK_Out` reproduces that so the look matches the web exactly - do the same for any new kit-style shader.
+**Set pieces in Unity space.** Frame-derived code (ship, caves, bridge) is the web code verbatim, with two sign rules: roll angles `rz` authored in the web's right-handed frame are negated, yaw offsets `+PI/2*side` flip
+(see inline notes); `Mathf.Pow(Mathf.Sin(th), p)` must clamp the base at 0 (float sin(PI) < 0 gives NaN - `EnvironmentBuildsWithoutNaNs...` guards this). Props are `Mesher.Web()` builders; `ThemePrims` has domes / arcs.
+**Hazards.** `Hazards.Register(type, factory)`; `Race.HazardSpawner` defaults to `Hazards.Spawn` (entities + a collector that fills `race.dangers`). A hazard is an `IRaceEntity` (sim) + optional `IHazard` (danger circles) +
+optional `IRaceEntityView` (meshes; particles are emitted from sim counters / state by the view). Danger `id`s are ints (lava 1xxxxx, cannon 2xxxxx, penguins 3xxxxx).
+**Terrain mesh.** `TerrainField.BuildMesh` now anchors its grid at +X with the web's diagonal pattern, so the mesh is the exact mirror image of the web mesh (heights, facets, lava-ribbon burial).
+**Known deliberate difference.** The web's lava ribbons are back-face culled by a winding bug (they are practically invisible from above); Unity draws them double sided as designed.
+**Screenshots.** `bash tools/shots.sh -autostart -track <id> -nohud -places "s,lat,speed;..." [-cams "x,y,z,lx,ly,lz;..."] [-simulate <s>] -shots <dir> -quitAfter` (one `seq-NN.png` per entry, `ShotSequence.cs`),
+`node tools/lapshots.mjs` for the web, `node tools/trackpoint.mjs <track> "s,lat,up;..."` for web coordinates of road points (negate x for `-cams`), `node tools/sidebyside.mjs <dir> web.png unity.png ...`.
+**Tests.** `TracksBTests` (web reference numbers in `TracksBWebRef.cs`: track samples, terrain heights / colours, lap-time parity, gap respawn, ice / shallow behaviour, hazards vs a parked kart, 3-lap races).

@@ -66,6 +66,22 @@ namespace DriftwoodGP.Tests
             }
         }
 
+        [TestCase("cinder_peak")] [TestCase("glacier_bay")] [TestCase("wreckers_reef")]
+        public void TerrainStaysBelowTheRoadAcrossItsWidth(string id)        // web tools/terraincheck.mjs
+        {
+            var t = new Track(TrackRegistry.Get(id)); var field = TerrainField.Create(t, Themes.Get(t.themeId)); int bad = 0, n = 0; float worst = 0; string where = "";
+            for (float s = 0; s < t.length; s += 2.5f)
+            {
+                var fr = t.FrameAt(s); if (t.IsGap(s)) continue;
+                for (float lat = -fr.hw; lat <= fr.hw + 0.01f; lat += 2f)
+                {
+                    var p = t.PointAt(fr, lat, 0f); float d = field.Height(p.x, p.z) - p.y; n++;
+                    if (d > 0.02f) { bad++; if (d > worst) { worst = d; where = "s=" + s + " lat=" + lat; } }
+                }
+            }
+            Assert.AreEqual(0, bad, id + ": terrain pokes through the road at " + bad + "/" + n + " samples, worst " + worst + " m at " + where);
+        }
+
         [Test] public void SectionsAndSurfacesFollowTheTrackDefs()
         {
             var cp = new Track(TrackRegistry.Get("cinder_peak"));
