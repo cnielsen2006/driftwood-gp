@@ -12,7 +12,7 @@ using UnityEngine;
 
 namespace DriftwoodGP.KartModels
 {
-    public sealed partial class KartMaterials
+    public sealed class KartMaterials
     {
         public Material body, soft, rubber, metal, lights, glass;
 

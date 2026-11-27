@@ -13,6 +13,7 @@
 //   -touch                      show the touch controls on desktop (left mouse button = finger);   -tilt  force the tilt scheme (use [ ] keys to tilt)
 //   -tiltRoll <deg>             fake device roll for the debug tilt path (screenshots of the tilt HUD)
 //   -click <x,y>                after the first frames, click the screen at pixel (x, y) (origin bottom-left) with an injected mouse event (UI smoke test)
+//   -lineup [s]                 (with -autostart) stand the six karts in a row on the track at lap distance s (default 40) with a front-quarter camera: model / material check
 //   -uncapped                   vsync off (measure frame times)       -mute (no audio, default anyway)
 // Unity's own -screen-width / -screen-height / -batchmode / -logFile work as usual.
 using System;
@@ -25,7 +26,8 @@ namespace DriftwoodGP
     {
         public static LaunchOptions Current = Parse(Environment.GetCommandLineArgs());
 
-        public bool autostart, autopilot, quitAfter, skipCountdown, touch, tilt, uncapped, hasSeed, hasPlace, hasCam, hasTiltRoll, hasClick;
+        public bool autostart, autopilot, quitAfter, skipCountdown, touch, tilt, uncapped, hasSeed, hasPlace, hasCam, hasTiltRoll, hasClick, lineup;
+        public float lineupS = 40f;
         public string track = "coconut_cove", difficulty = "normal", shotsDir, screen;
         public int laps, shotCount = 3, seed; public float seconds = 20f, simulate, tiltRoll;
         public float[] place, cam, click;
@@ -53,6 +55,7 @@ namespace DriftwoodGP
                     case "-touch": o.touch = true; break;
                     case "-tilt": o.tilt = true; break;
                     case "-uncapped": o.uncapped = true; break;
+                    case "-lineup": o.lineup = true; if (i + 1 < args.Length && float.TryParse(args[i + 1], NumberStyles.Float, CultureInfo.InvariantCulture, out o.lineupS)) { } break;
                     case "-track": if (arg(i) != null) o.track = arg(i); break;
                     case "-difficulty": if (arg(i) != null) o.difficulty = arg(i); break;
                     case "-shots": if (arg(i) != null) o.shotsDir = arg(i); break;

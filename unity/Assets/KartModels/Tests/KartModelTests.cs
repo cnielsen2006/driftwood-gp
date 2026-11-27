@@ -1,7 +1,8 @@
-// EditMode tests for the kart model builder. They use the preview materials / sample roster (Assets/KartModels/Preview).
+// EditMode tests for the kart model builder. They use the preview materials / sample roster (Assets/KartModels/Editor/Preview).
 using System.Collections.Generic;
 using NUnit.Framework;
 using UnityEngine;
+using DriftwoodGP.KartModels.Editor;
 
 namespace DriftwoodGP.KartModels.Tests
 {
@@ -9,8 +10,8 @@ namespace DriftwoodGP.KartModels.Tests
     {
         KartMaterials mats;
 
-        [OneTimeSetUp] public void Setup() { mats = KartMaterials.CreatePreview(); }
-        [OneTimeTearDown] public void Teardown() { mats.DestroyMaterials(); }
+        [OneTimeSetUp] public void Setup() { mats = KartPreview.Materials(); }
+        [OneTimeTearDown] public void Teardown() { KartPreview.Destroy(mats); }
         [TearDown]
         public void CheckClean()
         {

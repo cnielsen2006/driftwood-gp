@@ -7,7 +7,7 @@
 // Camera into a RenderTexture and writes PNGs to unity/Shots/models-*.png, logging triangle / renderer counts per kart.
 // Camera placement mirrors tools/modelviewer.html so the images can be compared with the web reference renders
 // (tools/out/ref-models-*.png). If the project has no render pipeline assigned, a minimal URP asset + renderer are created
-// under Assets/KartModels/Preview/ and assigned for the duration of the run only (restored afterwards, ProjectSettings not saved).
+// under Assets/KartModels/Editor/Preview/ and assigned for the duration of the run only (restored afterwards, ProjectSettings not saved).
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -21,8 +21,8 @@ namespace DriftwoodGP.KartModels.Editor
     public static class ModelPreview
     {
         const int W = 1280, H = 720;
-        const string PipelinePath = "Assets/KartModels/Preview/KartPreviewURP.asset";
-        const string RendererPath = "Assets/KartModels/Preview/KartPreviewURP_Renderer.asset";
+        const string PipelinePath = "Assets/KartModels/Editor/Preview/KartPreviewURP.asset";
+        const string RendererPath = "Assets/KartModels/Editor/Preview/KartPreviewURP_Renderer.asset";
         static readonly string[] AllShots = { "quarter", "front", "side", "top", "rear", "rearq", "drivers", "heads", "headsback", "closeups", "steer" };
 
         // web viewer's order of drivers for the six-kart row
@@ -52,7 +52,7 @@ namespace DriftwoodGP.KartModels.Editor
 
                 scene = UnityEditor.SceneManagement.EditorSceneManager.NewScene(UnityEditor.SceneManagement.NewSceneSetup.EmptyScene, UnityEditor.SceneManagement.NewSceneMode.Single);
                 Directory.CreateDirectory(ShotsDir());
-                mats = KartMaterials.CreatePreview();
+                mats = KartPreview.Materials();
                 var ground = BuildGround();
                 var sun = BuildSun();
 
@@ -95,7 +95,7 @@ namespace DriftwoodGP.KartModels.Editor
             finally
             {
                 foreach (var m in live) m.Dispose();
-                if (mats != null) mats.DestroyMaterials();
+                if (mats != null) KartPreview.Destroy(mats);
                 if (changedPipeline) GraphicsSettings.defaultRenderPipeline = previous;
                 Debug.Log($"[ModelPreview] cache after dispose: entries={KartModelCache.LiveEntries} refs={KartModelCache.TotalRefs}");
             }

@@ -6,6 +6,7 @@
 //   DebugHooks.SetAutopilot(bool)   DebugHooks.Simulate(seconds)   DebugHooks.SkipCountdown()   DebugHooks.PlacePlayer(s, lat, speed)
 using System;
 using UnityEngine;
+using DriftwoodGP.Data;
 
 namespace DriftwoodGP
 {
@@ -43,6 +44,27 @@ namespace DriftwoodGP
         }
 
         public static void SkipCountdown() { var g = Game; if (g != null && g.race != null && g.race.phase == RacePhase.Countdown) g.race.cdRemaining = 0.001f; }
+
+        static readonly string[] LineupDrivers = { "bibi", "zuzu", "rook", "fathom", "pepper", "koa" };      // tools/modelviewer.html row
+
+        /// <summary>Stand the six kart models (real adapter + materials) in a row across the track at lap distance s; returns a front-quarter camera (x,y,z,lx,ly,lz).</summary>
+        public static float[] Lineup(float s, float spacing = 2.9f)
+        {
+            var g = Game; if (g == null || g.race == null) return null;
+            var tr = g.race.track; var parent = new GameObject("lineup").transform;
+            var mid = tr.PlacementAt(s, 0f);
+            float h = mid.heading; Vector3 fwd = new Vector3(Mathf.Sin(h), 0f, Mathf.Cos(h)), right = new Vector3(Mathf.Cos(h), 0f, -Mathf.Sin(h));
+            for (int i = 0; i < Karts.All.Length; i++)
+            {
+                var m = KartModelSource.Build(Karts.All[i], Drivers.ById(LineupDrivers[i % LineupDrivers.Length]));
+                float lat = (i - (Karts.All.Length - 1) / 2f) * spacing;
+                var pl = tr.PlacementAt(s, lat);
+                m.group.SetParent(parent, false); m.group.position = pl.pos;
+                m.group.rotation = Quaternion.Euler(0f, (pl.heading - 0.55f) * Mathf.Rad2Deg, 0f);
+            }
+            Vector3 c = mid.pos + Vector3.up * 0.7f; Vector3 cam = c + fwd * 8.5f - right * 3.2f + Vector3.up * 2.4f;
+            return new[] { cam.x, cam.y, cam.z, c.x, c.y, c.z };
+        }
 
         /// <summary>Teleport the player's kart to lap distance s (metres), lateral fraction of half-width, with a forward speed.</summary>
         public static bool PlacePlayer(float s, float lat = 0f, float speed = 0f)

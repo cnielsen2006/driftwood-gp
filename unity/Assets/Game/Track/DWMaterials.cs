@@ -4,6 +4,8 @@
 //   DWMaterials.Lit()                  vertex-colour lit, shadow receive, fog
 //   DWMaterials.Lit(doubleSided: true) leaves / planes   Lit(receive: false) props (web props do not receive shadows)
 //   DWMaterials.LitMetal()             chrome-ish (spec + sky reflection) for kart parts
+//   DWMaterials.LitSpec(spec, gloss, metal)  painted / soft / rubber kart parts (no shadow receive: web karts only cast)
+//   DWMaterials.LitGlass(opacity)      transparent lit variant (alpha blend, no depth write, queue Transparent): kart windscreens / canopies
 //   DWMaterials.Unlit()                emissive / flat vertex colour (kerb glow, lamps)   Unlit(tex) textured quads
 //   DWMaterials.UnlitAdditive()        additive glow meshes
 //   DWMaterials.Particle(additive)     billboard sprite material (see ParticleSystemFx)
@@ -42,6 +44,27 @@ namespace DriftwoodGP
         public static Material LitMetal(float metal = 0.6f, float spec = 0.8f, float gloss = 64f)
         {
             return Make("litmetal" + metal + "/" + spec + "/" + gloss, LitShader, m => { m.SetFloat("_Metal", metal); m.SetFloat("_Spec", spec); m.SetFloat("_Gloss", gloss); });
+        }
+
+        /// <summary>Kart paint / soft / rubber / chrome: lit, no shadow receive (the web karts only cast), tunable highlight.</summary>
+        public static Material LitSpec(float spec, float gloss, float metal = 0f, string key = null)
+        {
+            return Make(key ?? ("litspec" + spec + "/" + gloss + "/" + metal), LitShader, m =>
+            {
+                m.SetFloat("_Receive", 0f); m.SetFloat("_Spec", spec); m.SetFloat("_Gloss", gloss); m.SetFloat("_Metal", metal);
+            });
+        }
+
+        /// <summary>Alpha-blended lit material (opacity in the tint's alpha), no depth write, drawn after the opaque pass.</summary>
+        public static Material LitGlass(float opacity = 0.3f, float spec = 1f, float gloss = 120f, float metal = 0.3f)
+        {
+            return Make("litglass" + opacity + "/" + spec + "/" + gloss + "/" + metal, LitShader, m =>
+            {
+                m.SetFloat("_Receive", 0f); m.SetFloat("_Spec", spec); m.SetFloat("_Gloss", gloss); m.SetFloat("_Metal", metal);
+                m.SetVector("_Color", new Vector4(1f, 1f, 1f, opacity));
+                m.SetFloat("_SrcBlend", (float)UnityEngine.Rendering.BlendMode.SrcAlpha); m.SetFloat("_DstBlend", (float)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
+                m.SetFloat("_ZWrite", 0f); m.renderQueue = (int)UnityEngine.Rendering.RenderQueue.Transparent;
+            });
         }
 
         /// <summary>Lit material with a constant linear emission (coins).</summary>

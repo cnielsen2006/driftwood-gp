@@ -21,10 +21,9 @@ namespace DriftwoodGP
         public KartView(Kart kart, Transform parent)
         {
             this.kart = kart;
-            model = KartModels.Build(kart.kartDef, kart.driverDef);
+            model = KartModelSource.Build(kart.kartDef, kart.driverDef);
             root = model.group.gameObject;
             if (parent != null) root.transform.SetParent(parent, false);
-            foreach (var r in model.renderers) { if (r != null) r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.On; }
             Apply();
         }
 

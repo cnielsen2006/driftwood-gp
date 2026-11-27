@@ -3,6 +3,7 @@
     "rootNamespace": "DriftwoodGP.KartModels.Tests",
     "references": [
         "DriftwoodGP.KartModels",
+        "DriftwoodGP.KartModels.Editor",
         "UnityEngine.TestRunner",
         "UnityEditor.TestRunner"
     ],

@@ -1,16 +1,14 @@
-// PREVIEW ONLY: a ready-made KartMaterials built on the hand-written preview shader, plus a small static sample table
-// (the six karts and eight drivers of the web game) used only by the preview harness and the tests. The game passes
-// its own materials and data; delete this Preview folder (and the Editor/Tests that use it) when it does.
+// EDITOR ONLY (this folder is part of the DriftwoodGP.KartModels.Editor assembly, never shipped): a ready-made KartMaterials built on the
+// hand-written preview shader, plus a small static sample table (the six karts and eight drivers of the web game) used by the preview
+// tool (ModelPreview) and the KartModels tests. The game itself passes its own Driftwood/VertexLit materials (KartModelAdapter).
 using UnityEngine;
 
-namespace DriftwoodGP.KartModels
+namespace DriftwoodGP.KartModels.Editor
 {
-    public sealed partial class KartMaterials
+    public static class KartPreview
     {
-        bool ownsMaterials;
-
-        /// <summary>Creates the six materials from the preview shader. Call DestroyMaterials() when done.</summary>
-        public static KartMaterials CreatePreview()
+        /// <summary>Creates the six materials from the preview shader. Call Destroy(mats) when done.</summary>
+        public static KartMaterials Materials()
         {
             Shader sh = Shader.Find("Hidden/DriftwoodGP/KartPreview");
             if (sh == null) throw new System.InvalidOperationException("Preview shader 'Hidden/DriftwoodGP/KartPreview' not found");
@@ -36,20 +34,23 @@ namespace DriftwoodGP.KartModels
                 Mat("rubber", 0.03f, 8f, 0f, 0f),
                 Mat("metal", 1.0f, 60f, 0.85f, 1f),
                 Mat("lights", 0f, 1f, 0f, 0f, unlit: true),
-                Mat("glass", 1.0f, 120f, 0f, 0.6f, alpha: 0.3f)) { ownsMaterials = true };
+                Mat("glass", 1.0f, 120f, 0f, 0.6f, alpha: 0.3f));
         }
 
-        /// <summary>Destroys materials created by CreatePreview().</summary>
-        public void DestroyMaterials()
+        /// <summary>Destroys materials created by Materials().</summary>
+        public static void Destroy(KartMaterials mats)
         {
-            if (!ownsMaterials) return;
-            ownsMaterials = false;
-            foreach (var m in new[] { body, soft, rubber, metal, lights, glass })
+            if (mats == null) return;
+            foreach (var m in new[] { mats.body, mats.soft, mats.rubber, mats.metal, mats.lights, mats.glass })
                 if (m != null) { if (Application.isPlaying) Object.Destroy(m); else Object.DestroyImmediate(m); }
         }
     }
 
-    /// <summary>PREVIEW ONLY: the web game's roster, for the preview harness and tests.</summary>
+}
+
+namespace DriftwoodGP.KartModels
+{
+    /// <summary>The web game's roster, for the preview tool and the tests.</summary>
     public static class KartSamples
     {
         public static readonly KartStyle[] Karts =

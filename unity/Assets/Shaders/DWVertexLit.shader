@@ -1,6 +1,7 @@
 // Vertex-colour lit shader: main light (+ URP shadow receive / cast), hemisphere ambient, fog, optional emission and a metallic-ish
 // specular / fake sky reflection for chrome. Flat or smooth shading depends on the mesh normals (Mesher writes flat normals).
 // _Cull = 2 (back, default) or 0 (double sided; back faces get a flipped normal).
+// Transparent variant (kart glass): _SrcBlend = SrcAlpha, _DstBlend = OneMinusSrcAlpha, _ZWrite = 0, queue 3000; opacity is _Color.a (DWMaterials.LitGlass).
 Shader "Driftwood/VertexLit"
 {
     Properties
@@ -14,6 +15,9 @@ Shader "Driftwood/VertexLit"
         _Receive ("Receive shadows", Float) = 1
         _OffsetFactor ("Depth offset factor", Float) = 0
         _OffsetUnits ("Depth offset units", Float) = 0
+        [Enum(UnityEngine.Rendering.BlendMode)] _SrcBlend ("Src blend", Float) = 1
+        [Enum(UnityEngine.Rendering.BlendMode)] _DstBlend ("Dst blend", Float) = 0
+        [Enum(Off,0,On,1)] _ZWrite ("Z write", Float) = 1
     }
     SubShader
     {
@@ -24,7 +28,8 @@ Shader "Driftwood/VertexLit"
             Name "ForwardLit"
             Tags { "LightMode"="UniversalForward" }
             Cull [_Cull]
-            ZWrite On
+            Blend [_SrcBlend] [_DstBlend]
+            ZWrite [_ZWrite]
             Offset [_OffsetFactor], [_OffsetUnits]
 
             HLSLPROGRAM
@@ -44,6 +49,7 @@ Shader "Driftwood/VertexLit"
                 float _Cull;
                 float _Receive;
                 float _OffsetFactor, _OffsetUnits;
+                float _SrcBlend, _DstBlend, _ZWrite;
             CBUFFER_END
 
             struct Attributes
@@ -92,7 +98,7 @@ Shader "Driftwood/VertexLit"
                 }
                 col += _Emission.rgb;
                 col = DW_ApplyFog(col, DW_ViewDepth(i.positionWS));
-                return half4(col, 1.0);
+                return half4(col, _Color.a);
             }
             ENDHLSL
         }
