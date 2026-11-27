@@ -17,7 +17,7 @@ namespace DriftwoodGP.Tests
         {
             Application.logMessageReceived -= OnLog;
             // Bootstrap is DontDestroyOnLoad: remove it so the next test boots a clean Game
-            foreach (var b in Object.FindObjectsByType<Bootstrap>(FindObjectsSortMode.None)) Object.DestroyImmediate(b.gameObject);
+            foreach (var b in Object.FindObjectsByType<Bootstrap>()) Object.DestroyImmediate(b.gameObject);
         }
 
         IEnumerator Boot()

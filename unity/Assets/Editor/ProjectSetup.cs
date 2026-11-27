@@ -153,7 +153,6 @@ namespace DriftwoodGP.Editor
             PlayerSettings.runInBackground = true;
             PlayerSettings.defaultScreenWidth = 1280; PlayerSettings.defaultScreenHeight = 720;
             PlayerSettings.fullScreenMode = FullScreenMode.Windowed; PlayerSettings.resizableWindow = true;
-            PlayerSettings.useAnimatedAutorotation = true;
             // Windows: DX11 first, DX12 available
             PlayerSettings.SetUseDefaultGraphicsAPIs(BuildTarget.StandaloneWindows64, false);
             PlayerSettings.SetGraphicsAPIs(BuildTarget.StandaloneWindows64, new[] { GraphicsDeviceType.Direct3D11, GraphicsDeviceType.Direct3D12 });
@@ -191,7 +190,7 @@ namespace DriftwoodGP.Editor
             if (File.Exists(ScenePath))
             {
                 var existing = EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
-                var b0 = Object.FindFirstObjectByType<Bootstrap>();
+                var b0 = Object.FindAnyObjectByType<Bootstrap>();
                 if (b0 != null && new SerializedObject(b0).FindProperty("panelSettings").objectReferenceValue == panel)
                 {
                     EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(ScenePath, true) };

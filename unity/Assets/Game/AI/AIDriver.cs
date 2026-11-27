@@ -39,7 +39,7 @@ namespace DriftwoodGP
         public readonly AiTune diff; readonly Rng rng;
         public float skill, lineBias, speedMul = 1f; public bool rubber, enabled = true;
         public float driftAppetite;
-        float avoid, avoidTimer, stuckTimer, reverseTimer, driftCool, driftHold; int driftDir; float exitT; bool exiting;
+        float avoid, avoidTimer, stuckTimer, reverseTimer, driftCool; int driftDir; float exitT; bool exiting;
         float itemTimer, itemDelay, mistakeTimer, mistakeOff, mistakeFor, startPress;
         IItemAI itemAI; bool itemAIResolved;
         struct HzSeen { public bool miss; public float t, last; }
@@ -153,7 +153,6 @@ namespace DriftwoodGP
                 if (driftCool <= 0f && Mathf.Abs(kapAhead) > 0.046f - 0.012f * driftAppetite && speed > 15f && k.grounded && Mathf.Abs(err) < 0.5f)
                 {
                     driftDir = kapAhead < 0f ? 1 : -1;      // right turn has negative curvature
-                    driftHold = 0.2f;
                 }
                 else driftDir = 0;
             }

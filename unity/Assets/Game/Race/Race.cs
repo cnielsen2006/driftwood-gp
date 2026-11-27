@@ -110,7 +110,7 @@ namespace DriftwoodGP
         readonly Dictionary<int, float> bumpCool = new Dictionary<int, float>();
         public Racer humanLeadRef;
 
-        public readonly Track track; readonly bool ownTrack;
+        public readonly Track track;
         public List<ItemBoxState> itemBoxes = new List<ItemBoxState>();
         public List<TrackHazard> hazards;
         public byte[] coinState; public int coinsLeft;
@@ -128,12 +128,12 @@ namespace DriftwoodGP
         {
             opts = o ?? new RaceOptions();
             mode = opts.mode ?? "race"; difficulty = opts.difficulty ?? "normal"; laps = opts.laps;
-            if (opts.track is Track) { track = (Track)opts.track; ownTrack = false; }
+            if (opts.track is Track) { track = (Track)opts.track; }
             else
             {
                 TrackDef def = opts.track as TrackDef;
                 if (def == null) def = TrackRegistry.Get(opts.track as string);
-                track = new Track(def); ownTrack = true;
+                track = new Track(def);
             }
             if (laps <= 0) laps = track.laps > 0 ? track.laps : R.laps;
 
