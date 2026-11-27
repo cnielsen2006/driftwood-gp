@@ -15,7 +15,7 @@ namespace DriftwoodGP
     {
         [SerializeField] PanelSettings panelSettings;
 
-        Game game; Camera cam; UIDocument doc; bool focusSeen;
+        Game game; Menus.Splash splash; Camera cam; UIDocument doc; bool focusSeen;
 
         void Awake()
         {
@@ -76,6 +76,8 @@ namespace DriftwoodGP
             else if (Menus.ScreenCatalog.IsMenuScreen(o.screen)) Menus.MenuDebug.ShowScreen(game, o.screen);
             else game.ShowScreen("title");
             game.ready = true;
+            bool scripted = o.autostart || o.screen != null || shots || Application.isBatchMode;
+            if (o.splash || (!o.noSplash && !scripted)) splash = new Menus.Splash(doc.rootVisualElement);
             Debug.Log("[Driftwood] ready screen=" + game.screen + " platform=" + Application.platform + " gfx=" + SystemInfo.graphicsDeviceType + " res=" + Screen.width + "x" + Screen.height);
             if (shots) StartCoroutine(ShotRunner.Run(this, game, cam));
         }
@@ -86,6 +88,12 @@ namespace DriftwoodGP
             if (LaunchOptions.Current.lagMs > 0) System.Threading.Thread.Sleep(LaunchOptions.Current.lagMs);
             float dt = Time.unscaledDeltaTime;
             PerfStats.Sample(dt);
+            if (splash != null)
+            {
+                splash.Tick(dt);            // the menus underneath stay frozen (and deaf to the skip key press) until the splash has gone
+                if (splash.done) splash = null;
+                return;
+            }
             game.Update(dt);
         }
 

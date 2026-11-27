@@ -22,6 +22,7 @@
 //   -safeArea l,t,r,b           simulate a screen cut-out: safe-area insets in pixels (HUD, touch controls and menus keep clear of them); -notch is an alias
 //   -noCredit                   races credit no coins / records (the web ?nocredit=1)
 //   -script "<step>;<step>"     scripted menu run after boot (see UI/Menus/LaunchScript.cs): key:down;click:play;shot:name;wait:1 ...
+//   -noSplash                   skip the start-up splash screen (it is also skipped in batch mode and for -autostart / -screen / -script / -shots runs); -splash forces it
 //   -mobileTier                 use the mobile quality tier (cheaper URP asset, phone render-scale cap, 1024 shadows) on desktop: measure phone settings without a phone
 //   -autoQuality                run the Auto quality monitor even in screenshot runs (normally only in interactive sessions)
 //   -chunk <m>                  scenery chunk (grid cell) size in metres for the environment meshes (default 128; 0 = one mesh per kind, the old behaviour)
@@ -38,7 +39,7 @@ namespace DriftwoodGP
     {
         public static LaunchOptions Current = Parse(Environment.GetCommandLineArgs());
 
-        public bool autostart, autopilot, quitAfter, skipCountdown, touch, tilt, uncapped, hasSeed, hasPlace, hasCam, hasTiltRoll, hasClick, lineup, nohud, noCredit, mobileTier, autoQuality;
+        public bool autostart, autopilot, quitAfter, skipCountdown, touch, tilt, uncapped, hasSeed, hasPlace, hasCam, hasTiltRoll, hasClick, lineup, nohud, noCredit, mobileTier, autoQuality, noSplash, splash;
         public float lineupS = 40f;
         public string track = "coconut_cove", difficulty = "normal", shotsDir, screen, script;
         public int laps, shotCount = 3, seed, lagMs; public float chunk = -1f; public float seconds = 20f, simulate, tiltRoll;
@@ -73,6 +74,8 @@ namespace DriftwoodGP
                     case "-safeArea": case "-notch": if (arg(i) != null) { var f = Floats(arg(i)); if (f.Length >= 4) o.safeInsets = f; } break;
                     case "-lineup": o.lineup = true; if (i + 1 < args.Length && float.TryParse(args[i + 1], NumberStyles.Float, CultureInfo.InvariantCulture, out o.lineupS)) { } break;
                     case "-noCredit": o.noCredit = true; break;
+                    case "-noSplash": o.noSplash = true; break;
+                    case "-splash": o.splash = true; break;
                     case "-mobileTier": o.mobileTier = true; break;
                     case "-autoQuality": o.autoQuality = true; break;
                     case "-chunk": float.TryParse(arg(i), NumberStyles.Float, CultureInfo.InvariantCulture, out o.chunk); break;

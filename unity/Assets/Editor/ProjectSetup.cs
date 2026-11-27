@@ -163,6 +163,14 @@ namespace DriftwoodGP.Editor
             PlayerSettings.SetApplicationIdentifier(NamedBuildTarget.Android, "com.driftwood.gp");
             PlayerSettings.SetApplicationIdentifier(NamedBuildTarget.Standalone, "com.driftwood.gp");
             PlayerSettings.bundleVersion = "0.1.0";
+            // our own animated splash (Game/UI/Menus/Splash.cs) replaces Unity's start-up splash; the app icon is also the Windows exe icon
+            PlayerSettings.SplashScreen.show = false;
+            PlayerSettings.SplashScreen.showUnityLogo = false;
+            const string IconPath = "Assets/Branding/AppIcon.png";
+            AssetDatabase.ImportAsset(IconPath, ImportAssetOptions.ForceSynchronousImport);
+            var icon = AssetDatabase.LoadAssetAtPath<Texture2D>(IconPath);
+            if (icon != null) PlayerSettings.SetIcons(NamedBuildTarget.Unknown, new[] { icon }, IconKind.Any);
+            else Debug.LogWarning("[ProjectSetup] " + IconPath + " missing: the build keeps Unity's default icon (run python tools/make_icon.py and copy branding/icon-1024.png there)");
             PlayerSettings.defaultInterfaceOrientation = UIOrientation.AutoRotation;
             PlayerSettings.allowedAutorotateToLandscapeLeft = true; PlayerSettings.allowedAutorotateToLandscapeRight = true;
             PlayerSettings.allowedAutorotateToPortrait = false; PlayerSettings.allowedAutorotateToPortraitUpsideDown = false;
