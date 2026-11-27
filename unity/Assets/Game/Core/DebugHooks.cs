@@ -79,5 +79,10 @@ namespace DriftwoodGP
             if (g.raceView != null) { g.raceView.chase.Snap(k); g.raceView.chase.Apply(g.raceView.cam); }
             return true;
         }
+
+        // ---- items (Game/Items): debug equivalents of window.__game.debug.giveItem / useItem / useAbility; item info is part of State() (race.items summary + per-racer extra)
+        public static bool GiveItem(string id, int racerIndex = -1) { var s = ItemSystem.Of(Game != null ? Game.race : null); return s != null && s.DebugGive(id, racerIndex); }
+        public static bool UseItem(int racerIndex = -1) { var s = ItemSystem.Of(Game != null ? Game.race : null); return s != null && s.DebugUse(racerIndex); }
+        public static bool UseAbility(string abilityId = null, int racerIndex = -1) { var s = ItemSystem.Of(Game != null ? Game.race : null); return s != null && s.DebugAbility(racerIndex, abilityId); }
     }
 }
