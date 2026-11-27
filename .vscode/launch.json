@@ -50,24 +50,10 @@
       "webRoot": "${workspaceFolder}"
     },
     {
-      "name": "Chrome: Quick race (pick track)",
-      "type": "chrome",
-      "request": "launch",
-      "url": "http://localhost:5173/?autostart=1&nocredit=1&track=${input:track}&difficulty=${input:difficulty}&laps=${input:laps}",
-      "webRoot": "${workspaceFolder}"
-    },
-    {
       "name": "Chrome: Watch AI race (autopilot, muted)",
       "type": "chrome",
       "request": "launch",
       "url": "http://localhost:5173/?autostart=1&autopilot=1&mute=1&nocredit=1&track=${input:track}&difficulty=${input:difficulty}&laps=${input:laps}",
-      "webRoot": "${workspaceFolder}"
-    },
-    {
-      "name": "Chrome: Low quality, no shadows",
-      "type": "chrome",
-      "request": "launch",
-      "url": "http://localhost:5173/?quality=low&shadows=0",
       "webRoot": "${workspaceFolder}"
     },
     {
@@ -140,22 +126,6 @@
       "cwd": "${workspaceFolder}",
       "command": "unity\\Builds\\Windows\\DriftwoodGP.exe",
       "presentation": { "group": "1-unity-windows", "order": 1 }
-    },
-    {
-      "name": "Unity Windows: Game, windowed 1280x720",
-      "type": "node-terminal",
-      "request": "launch",
-      "cwd": "${workspaceFolder}",
-      "command": "unity\\Builds\\Windows\\DriftwoodGP.exe -screen-fullscreen 0 -screen-width 1280 -screen-height 720",
-      "presentation": { "group": "1-unity-windows", "order": 2 }
-    },
-    {
-      "name": "Unity Windows: Quick race (pick track)",
-      "type": "node-terminal",
-      "request": "launch",
-      "cwd": "${workspaceFolder}",
-      "command": "unity\\Builds\\Windows\\DriftwoodGP.exe -autostart -noCredit -track ${input:track} -difficulty ${input:difficulty} -laps ${input:laps}",
-      "presentation": { "group": "1-unity-windows", "order": 3 }
     },
     {
       "name": "Unity Windows: Watch AI race (autopilot)",
@@ -260,16 +230,10 @@
       "presentation": { "group": "0-play", "order": 2 }
     },
     {
-      "name": "Quick race (server + Chrome, pick track)",
-      "configurations": ["Server (http://localhost:5173)", "Chrome: Quick race (pick track)"],
-      "stopAll": true,
-      "presentation": { "group": "0-play", "order": 3 }
-    },
-    {
       "name": "Watch AI race (server + Chrome)",
       "configurations": ["Server (http://localhost:5173)", "Chrome: Watch AI race (autopilot, muted)"],
       "stopAll": true,
-      "presentation": { "group": "0-play", "order": 4 }
+      "presentation": { "group": "0-play", "order": 3 }
     }
   ]
 }
