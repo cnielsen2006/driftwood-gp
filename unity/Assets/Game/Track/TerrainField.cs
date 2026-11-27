@@ -138,6 +138,13 @@ namespace DriftwoodGP
             return new TerrainField { env = env, Height = height, Sdf = sdf, NearestClearance = clearance, bounds = bounds, cell = cell, grid = grid };
         }
 
+        /// <summary>Append triangle (a, b, c) wound clockwise as seen from above (+Y), i.e. facing up.</summary>
+        static void Tri(int[] idx, ref int q, Vector3[] pos, int a, int b, int c)
+        {
+            float area2 = (pos[b].x - pos[a].x) * (pos[c].z - pos[a].z) - (pos[b].z - pos[a].z) * (pos[c].x - pos[a].x);
+            if (area2 < 0f) { idx[q++] = a; idx[q++] = b; idx[q++] = c; } else { idx[q++] = a; idx[q++] = c; idx[q++] = b; }
+        }
+
         public TerrainMeshInfo BuildMesh(Theme theme)
         {
             var B = bounds; float c = cell;
@@ -147,7 +154,7 @@ namespace DriftwoodGP
             for (int j = 0; j < vz; j++)
                 for (int i = 0; i < vx; i++)
                 {
-                    float x = B.minX + i * c, z = B.minZ + j * c; int k = j * vx + i;
+                    float x = B.maxX - (nx - i) * c, z = B.minZ + j * c; int k = j * vx + i;     // grid anchored at +X so it is the exact mirror image of the web game's grid (anchored at its -X)
                     float h = Height(x, z); hs[k] = h; pos[k] = new Vector3(x, h, z);
                     col[k] = theme.terrain.color(x, h, z, env);
                 }
@@ -155,10 +162,11 @@ namespace DriftwoodGP
             for (int j = 0; j < nz; j++)
                 for (int i = 0; i < nx; i++)
                 {
-                    int a = j * vx + i, b = a + 1, d = a + vx, e = d + 1;
-                    // alternate diagonals for a less regular look
-                    if (((i + j) & 1) == 0) { idx[q++] = a; idx[q++] = d; idx[q++] = b; idx[q++] = b; idx[q++] = d; idx[q++] = e; }
-                    else { idx[q++] = a; idx[q++] = d; idx[q++] = e; idx[q++] = a; idx[q++] = e; idx[q++] = b; }
+                    int L = j * vx + i, R = L + 1, Ld = L + vx, Rd = Ld + 1;
+                    // web cell index i_w = nx - 1 - i; web diagonals: even = b-d (here L-Rd), odd = a-e (here R-Ld). Orientation: Unity front faces are clockwise seen from +Y.
+                    bool even = (((nx - 1 - i) + j) & 1) == 0;
+                    if (even) { Tri(idx, ref q, pos, L, Rd, R); Tri(idx, ref q, pos, L, Ld, Rd); }
+                    else { Tri(idx, ref q, pos, R, Ld, L); Tri(idx, ref q, pos, R, Rd, Ld); }
                 }
             var mesh = new Mesh { name = "terrain", indexFormat = pos.Length > 65000 ? UnityEngine.Rendering.IndexFormat.UInt32 : UnityEngine.Rendering.IndexFormat.UInt16 };
             mesh.SetVertices(pos); mesh.SetColors(col); mesh.SetIndices(idx, MeshTopology.Triangles, 0);

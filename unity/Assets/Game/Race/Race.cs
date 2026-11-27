@@ -93,7 +93,7 @@ namespace DriftwoodGP
     public sealed class Race
     {
         public static Func<Race, IItemSystem> ItemSystemFactory;
-        public static Action<Race> HazardSpawner;
+        public static Action<Race> HazardSpawner = Hazards.Spawn;   // default: Hazards.Spawn (Track/Hazards.cs); other modules register hazard types with Hazards.Register
         public static event Action<Race> Created;
 
         const float SIM = Cfg.Sim.dt;

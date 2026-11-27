@@ -8,6 +8,9 @@
 //   -simulate <s>               fast-forward the sim by <s> seconds (no rendering) before the shots
 //   -skipCountdown              start racing immediately
 //   -place <s,lat,speed>        teleport the player to lap distance s (m), lateral fraction lat, forward speed (m/s)
+//   -places "s,lat,speed;s,lat,speed;..."   shot sequence: one shot per place (player placed, kart held, chase camera) - see ShotSequence.cs
+//   -nohud                      hide the HUD overlay in the shot sequence (clean comparison shots)
+//   -cams "x,y,z,lx,ly,lz;..."   free cameras for the sequence (a place and a cam with the same index share a shot; cam only = overview)
 //   -cam <x,y,z,lx,ly,lz>       free camera at (x,y,z) looking at (lx,ly,lz) - UNITY world coordinates (use for view probes); implies a fixed camera
 //   -screen <title|paused|results>  show a screen for the shots instead of a race
 //   -touch                      show the touch controls on desktop (left mouse button = finger);   -tilt  force the tilt scheme (use [ ] keys to tilt)
@@ -25,10 +28,10 @@ namespace DriftwoodGP
     {
         public static LaunchOptions Current = Parse(Environment.GetCommandLineArgs());
 
-        public bool autostart, autopilot, quitAfter, skipCountdown, touch, tilt, uncapped, hasSeed, hasPlace, hasCam, hasTiltRoll, hasClick;
+        public bool nohud, autostart, autopilot, quitAfter, skipCountdown, touch, tilt, uncapped, hasSeed, hasPlace, hasCam, hasTiltRoll, hasClick;
         public string track = "coconut_cove", difficulty = "normal", shotsDir, screen;
         public int laps, shotCount = 3, seed; public float seconds = 20f, simulate, tiltRoll;
-        public float[] place, cam, click;
+        public float[] place, cam, click; public System.Collections.Generic.List<float[]> places, cams;
 
         static float[] Floats(string s)
         {
@@ -36,6 +39,8 @@ namespace DriftwoodGP
             for (int i = 0; i < p.Length; i++) float.TryParse(p[i], NumberStyles.Float, CultureInfo.InvariantCulture, out r[i]);
             return r;
         }
+
+        static List<float[]> FloatLists(string s) { var l = new List<float[]>(); foreach (var part in s.Split(';')) if (part.Trim().Length > 0) l.Add(Floats(part)); return l; }
 
         public static LaunchOptions Parse(string[] args)
         {
@@ -65,6 +70,9 @@ namespace DriftwoodGP
                     case "-tiltRoll": if (float.TryParse(arg(i), NumberStyles.Float, CultureInfo.InvariantCulture, out o.tiltRoll)) o.hasTiltRoll = true; break;
                     case "-place": if (arg(i) != null) { o.place = Floats(arg(i)); o.hasPlace = o.place.Length >= 1; } break;
                     case "-click": if (arg(i) != null) { o.click = Floats(arg(i)); o.hasClick = o.click.Length >= 2; } break;
+                    case "-nohud": o.nohud = true; break;
+                    case "-places": if (arg(i) != null) o.places = FloatLists(arg(i)); break;
+                    case "-cams": if (arg(i) != null) o.cams = FloatLists(arg(i)); break;
                     case "-cam": if (arg(i) != null) { o.cam = Floats(arg(i)); o.hasCam = o.cam.Length >= 6; } break;
                 }
             }
