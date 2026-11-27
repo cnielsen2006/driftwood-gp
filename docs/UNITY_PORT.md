@@ -168,3 +168,11 @@ All vertex colours are linear (`Hex.Linear`). Projects must keep the shaders in 
   the theme and the baked start banner.
 - **Android:** Mobile URP tier is the Android default quality level; 60 fps target (`Bootstrap.TargetFrameRate`); phone render scale capped at ~1920 px (`Quality.MobileScaleCap`); HUD and touch controls inside
   `SafeArea` (`-safeArea l,t,r,b` simulates a cut-out); `renderOutsideSafeArea` on. Check with `-touch` / `-tilt` and `-resolution 2400x1080`.
+
+## Tracks A notes (Mossy Ruins + Lantern Pier: `jungle` / `night` themes)
+
+- **Files:** `Data/Tracks/{MossyRuins,LanternPier}.cs` (web numbers; the `roundedPath` fillet output is pasted as literal control points), `Themes/{Jungle,Night}Theme.cs` (props, terrain, data-block classes) and `Themes/{Jungle,Night}Deco.cs` (set pieces), `Track/Glow.cs` (port of `glow.js`: additive sprites, sway, fireworks, stars, ambient volume), `Track/DecoKit.cs` (`WFrame` = web-space view of a Frame so web decorate code ports verbatim on `Mesher.Web()`, ribbons, open Catmull-Rom curve, `DecoOwner` cleanup).
+- **Set-piece shaders** live in `Assets/Shaders/Resources/` (found by `Shader.Find` in player builds without touching ProjectSetup): `DWGlow`, `DWFirework`, `DWSwayUnlit`, `DWWaterfall`, `DWRipple`, `DWShaft`, `DWBeam`, `DWAmbient` + `DWFx.hlsl`. They animate on the GPU from the global clock `_DW_WaterTime`. The web ShaderMaterials write colours raw and add in sRGB-encoded space: `DW_Out` / `DW_OutAdd(c, bias)` reproduce that look in the linear framebuffer (`bias` = typical background display value: night 0.08, jungle 0.3).
+- **One real light for night:** `DWVertexLit` has an optional point light (globals `_DW_PtPos` xyz + cutoff, `_DW_PtColor` rgb = colour * intensity / PI; zero = off); `NightDeco` moves it with the camera focus (three.js PointLight decay 2).
+- **Screenshot options added to `LaunchOptions` / `ShotRunner`:** `-placeList s1,s2,..` (one shot per lap distance, uses lat / speed of `-place`) and `-camList "x,y,z,lx,ly,lz;..."` (one free camera per shot, UNITY coordinates: negate web x).
+- **Lap-time check:** the web probe's seed 11 is dominated by single kart-kart collisions on tight tracks (Lantern Pier hard: +2.5 %); the 6-seed mean agrees with the web within 0.5 % (`TracksATests.SeedSweepMatchesTheWebGame`).

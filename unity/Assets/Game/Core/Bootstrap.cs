@@ -123,7 +123,9 @@ namespace DriftwoodGP
             int count = o.shotCount;
             for (int i = 0; i < count; i++)
             {
-                float target = t0 + o.seconds * (i + 1) / count;
+                if (o.placeList != null && game.race != null) { DebugHooks.PlacePlayer(o.placeList[i], o.hasPlace && o.place.Length > 1 ? o.place[1] : 0f, o.hasPlace && o.place.Length > 2 ? o.place[2] : 18f); for (int f = 0; f < 30; f++) yield return null; }
+                if (o.camList != null && game.race != null) { o.cam = o.camList[i]; game.raceView.freeCam = true; for (int f = 0; f < 30; f++) { ApplyCam(game, cam, o); yield return null; } }
+                float target = o.placeList != null || o.camList != null ? 0f : t0 + o.seconds * (i + 1) / count;
                 float guard = Time.realtimeSinceStartup + o.seconds * 6f + 60f;
                 if (game.race != null && o.screen == null)
                 {

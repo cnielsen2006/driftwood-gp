@@ -114,7 +114,7 @@ namespace DriftwoodGP
     public static class Themes
     {
         static readonly Dictionary<string, Theme> map = new Dictionary<string, Theme>();
-        static Themes() { Register(BeachTheme.Create()); }
+        static Themes() { Register(BeachTheme.Create()); Register(JungleTheme.Create()); Register(NightTheme.Create()); }
         public static Theme Register(Theme t) { map[t.id] = t; return t; }
         public static Theme Get(string id) { Theme t; if (id != null && map.TryGetValue(id, out t)) return t; return map["beach"]; }
         public static bool Has(string id) { return id != null && map.ContainsKey(id); }
