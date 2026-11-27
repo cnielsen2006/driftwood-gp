@@ -230,9 +230,15 @@ namespace DriftwoodGP
             return false;
         }
 
-        /// <summary>Best result of a cup at a difficulty, or null when never finished.</summary>
+        /// <summary>The player's driver level (Tiers.Ids); Tiers.Default until one has been picked (TierChosen).</summary>
+        public string Tier { get { return Tiers.IsTier(state.settings.tier) ? state.settings.tier : Tiers.Default; } }
+        public bool TierChosen { get { return Tiers.IsTier(state.settings.tier); } }
+        public void SetTier(string tier) { if (Tiers.IsTier(tier) && tier != state.settings.tier) SetSetting(x => x.tier = tier); }
+
+        /// <summary>Best result of a cup at a tier (novice / amateur / pro, or its record key easy / normal / hard), or null when never finished.</summary>
         public CupRecord CupResult(string cupId, string diff)
         {
+            diff = Tiers.RecordKey(diff);
             Dictionary<string, CupRecord> per; CupRecord r;
             return cupId != null && diff != null && state.cups.TryGetValue(cupId, out per) && per.TryGetValue(diff, out r) ? r : null;
         }
@@ -240,7 +246,7 @@ namespace DriftwoodGP
         /// <summary>Record a finished cup (place 1..8, clamped). Finishing on the podium unlocks the cups that list this cup as their podium requirement.</summary>
         public CupRecordResult RecordCup(string cupId, string diff, int place)
         {
-            place = Math.Max(1, Math.Min(8, place));
+            place = Math.Max(1, Math.Min(8, place)); diff = Tiers.RecordKey(diff);
             Dictionary<string, CupRecord> per;
             if (!state.cups.TryGetValue(cupId, out per)) state.cups[cupId] = per = new Dictionary<string, CupRecord>();
             CupRecord rec;

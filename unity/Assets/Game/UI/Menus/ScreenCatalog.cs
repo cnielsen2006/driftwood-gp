@@ -7,7 +7,7 @@ namespace DriftwoodGP.Menus
 {
     public static class ScreenCatalog
     {
-        public static readonly string[] Names = { "title", "mode", "settings", "tracks", "tt", "select", "garage", "cups", "difficulty", "cupIntro", "cupStandings", "cupPodium" };
+        public static readonly string[] Names = { "title", "mode", "settings", "tracks", "tt", "select", "garage", "cups", "tier", "cupIntro", "cupStandings", "cupPodium" };
 
         public static Dictionary<string, MenuScreen> All(MenuSystem sys)
         {
@@ -15,7 +15,7 @@ namespace DriftwoodGP.Menus
             Action<string, ScreenBuilder> add = (n, b) => d[n] = new MenuScreen(n, b);
             add("title", TitleScreens.Title); add("mode", TitleScreens.Mode); add("settings", SettingsScreen.Build); add("tracks", TracksScreen.Build);
             add("select", (g, a, c) => SelectScreen.Build(g, a, c, false)); add("garage", (g, a, c) => SelectScreen.Build(g, a, c, true));
-            add("cups", ChampionshipScreens.Cups); add("difficulty", ChampionshipScreens.Difficulty); add("cupIntro", ChampionshipScreens.Intro);
+            add("cups", ChampionshipScreens.Cups); add("tier", ChampionshipScreens.Tier); add("cupIntro", ChampionshipScreens.Intro);
             add("cupStandings", ChampionshipScreens.Standings); add("cupPodium", ChampionshipScreens.Podium);
             return d;
         }
@@ -34,7 +34,6 @@ namespace DriftwoodGP.Menus
             {
                 case "tt": meta.draft.mode = "tt"; g.ShowScreen("tracks", new MenuArgs { mode = "tt" }, true); return;
                 case "tracks": meta.draft.mode = "quick"; g.ShowScreen("tracks", new MenuArgs { mode = "quick" }, true); return;
-                case "difficulty": meta.draft.cupId = meta.draft.cupId ?? "sandcastle"; g.ShowScreen("difficulty", null, true); return;
                 case "select": g.ShowScreen("select", new MenuArgs { next = meta.draft.mode == "cup" ? "cup" : meta.draft.mode ?? "quick" }, true); return;
                 case "cupIntro": StartCupDraft(meta, 0); g.ShowScreen("cupIntro", null, true); return;
                 case "cupStandings": StartCupDraft(meta, 1); g.ShowScreen("cupStandings", null, true); return;
@@ -43,8 +42,8 @@ namespace DriftwoodGP.Menus
             }
         }
 
-        /// <summary>Start a Sandcastle cup (normal) and feed it `races` simulated results (all remaining races when races is large). Nothing is credited.</summary>
-        public static Cup StartCupDraft(Meta meta, int races, string cupId = "sandcastle", string difficulty = "normal")
+        /// <summary>Start a Sandcastle cup (at the player's tier) and feed it `races` simulated results (all remaining races when races is large). Nothing is credited.</summary>
+        public static Cup StartCupDraft(Meta meta, int races, string cupId = "sandcastle", string difficulty = null)
         {
             var cup = meta.StartCup(cupId, difficulty); if (cup == null) return null;
             for (int i = 0; i < races && !cup.finished; i++) meta.FeedCupResults(SimulateRace(meta, cup), false);
@@ -54,12 +53,10 @@ namespace DriftwoodGP.Menus
         /// <summary>Run the cup's current race headless (autopilot player, all 8 finish) and return its results.</summary>
         public static RaceResults SimulateRace(Meta meta, Cup cup)
         {
-            var racers = new List<RacerSpec> { Copy(cup.player) }; foreach (var r in cup.rivals) racers.Add(Copy(r));
-            var race = new Race(new RaceOptions { track = cup.currentTrack, racers = racers, difficulty = cup.difficulty, mode = "race", seed = cup.seed + cup.index * 101, laps = 1, autopilot = true });
+            var racers = cup.Racers();
+            var race = new Race(new RaceOptions { track = cup.currentTrack, racers = racers, difficulty = cup.raceDifficulty, mode = "race", seed = cup.seed + cup.index * 101, laps = 1, autopilot = true });
             race.cdRemaining = 0.001f; int guard = 0; while (race.results == null && guard++ < 400) race.Simulate(1f);
             var res = race.results; race.Dispose(); return res;
         }
-
-        static RacerSpec Copy(RacerSpec s) { return new RacerSpec { name = s.name, kartId = s.kartId, driverId = s.driverId, isPlayer = s.isPlayer, upgrades = s.upgrades, aiDifficulty = s.aiDifficulty, aiSkill = s.aiSkill }; }
     }
 }

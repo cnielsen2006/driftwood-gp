@@ -155,7 +155,7 @@ namespace DriftwoodGP.UI
             if (handlers.renderResults != null) { handlers.renderResults(res, results); return; }
             var card = Ui.Sticker(26f, 5f).Pad(18f, 28f, 22f, 28f).Rot(-0.8f); card.style.minWidth = 540f; card.style.borderBottomWidth = 13f;
             var title = Ui.Text(res.trackName, 36f, Ui.Coral, true, 2f, TextAnchor.MiddleLeft); card.Add(title);
-            var sub = Ui.Text(res.laps + (res.laps == 1 ? " lap" : " laps") + "  -  " + res.difficulty, 16f, Ui.Muted, true, 0f, TextAnchor.MiddleLeft); sub.style.marginBottom = 6f; card.Add(sub);
+            var sub = Ui.Text(res.laps + (res.laps == 1 ? " lap" : " laps") + "  -  " + Tiers.Label(res.difficulty), 16f, Ui.Muted, true, 0f, TextAnchor.MiddleLeft); sub.style.marginBottom = 6f; card.Add(sub);
             card.Add(ResultRow(null, "", "Racer", "Time", "Best lap", "Pts", true));
             foreach (var e in res.entries)
                 card.Add(ResultRow(e, e.position.ToString(), e.name + (e.isPlayer ? "  YOU" : ""), e.finished ? Ui.ClockText(e.time) : "DNF", Ui.ClockText(e.bestLap), "+" + e.points, false));

@@ -26,7 +26,7 @@ namespace DriftwoodGP.Menus
             Action back = () =>
             {
                 if (garage) { g.ShowScreen("title"); return; }
-                if (draftMode == "cup") { g.ShowScreen("difficulty"); return; }
+                if (draftMode == "cup") { g.ShowScreen("cups"); return; }
                 g.ShowScreen("tracks", new MenuArgs { mode = draftMode });
             };
 

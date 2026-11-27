@@ -132,7 +132,8 @@ namespace DriftwoodGP.Menus
                     draft.laps = nv; stepper.value.text = nv.ToString(); MK.Sfx("ui_move", 0.5f, 0.9f + nv * 0.08f); renderInfo();
                 }, draft.laps.ToString());
                 stepper.Popp(); opts.Add(stepper); lapsEl = stepper;
-                var pills = MK.Pills("diff", new[] { ("junior", "Junior"), ("easy", "Easy"), ("normal", "Normal"), ("hard", "Hard") }, draft.difficulty, v => { draft.difficulty = v; }, 17.6f, v => v == "junior" ? MK.Sea : v == "easy" ? MK.Leaf : v == "hard" ? MK.Coral : MK.Sun, true);
+                // the driver level: the same profile-wide setting as on the level screen and in Settings
+                var pills = MK.Pills("tier", new[] { (Tiers.Novice, "Novice"), (Tiers.Amateur, "Amateur"), (Tiers.Pro, "Pro") }, save.Tier, v => { save.SetTier(v); }, 17.6f, v => v == Tiers.Novice ? MK.Leaf : v == Tiers.Pro ? MK.Coral : MK.Sun, true);
                 pills.style.marginTop = 12.8f; pills.style.flexShrink = 0f; pills.Popp(); opts.Add(pills);
             }
             nextBtn = MK.Btn("Choose racer", MK.Sun, 30.4f, () =>

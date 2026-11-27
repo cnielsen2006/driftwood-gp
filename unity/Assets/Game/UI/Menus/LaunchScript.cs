@@ -2,11 +2,12 @@
 //   bash tools/shots.sh -script "screen:mode;wait:0.8;shot:mode;key:down;key:accept;wait:1;shot:next" -shots unity/Shots/x -quitAfter
 // Steps:
 //   wait:<s>               real seconds (frames keep rendering)           shot:<name>   PNG into the -shots directory (+ a [SHOT] log line)
-//   screen:<name>          show a menu screen with believable state (title mode tracks tt select garage settings cups difficulty cupIntro cupStandings cupPodium)
+//   screen:<name>          show a menu screen with believable state (title mode tracks tt select garage settings cups tier cupIntro cupStandings cupPodium)
 //   key:<action>           menu navigation press: up down left right accept back tabL tabR tab x y start
 //   click:<key>            activate the control with that data key (play, garage, cup-sandcastle, diff-normal, go, start, continue, buy, up-speed ...)
 //   focus:<key>            move focus there                                 settab: (none)    unlock | reset | coins:<n> | own  (save helpers)
-//   quick | tt | cup:<cupId>:<difficulty>   start a race through the Meta flow (cup = start + intro, then click:start)      trackpick:<id>  laps:<n>  diff:<d>  (draft)
+//   quick | tt | cup:<cupId>[:<tier>]   start a race through the Meta flow (cup = start + intro, then click:start)      trackpick:<id>  laps:<n>  (draft)
+//   tier:<novice|amateur|pro>   set the driver level         diff:<tier or easy|normal|hard>   override it for the next quick race
 //   auto                   autopilot on     skip   skip the countdown    sim:<s>  simulate s seconds    results  simulate until the results are up
 //   pause | resume | endrace:<screen>        tilt:<deg>   fake device roll (debug tilt)
 //   notch:<l>,<t>,<r>,<b>  change the simulated safe area                 log:<text>     fullscreen   toggle fullscreen <-> window (what Alt+Enter does) and log the result
@@ -52,10 +53,11 @@ namespace DriftwoodGP.Menus
                     case "own": foreach (var k in Karts.All) if (!Save.Instance.state.ownedKarts.Contains(k.id)) Save.Instance.state.ownedKarts.Add(k.id); foreach (var d in Drivers.All) if (!Save.Instance.state.ownedDrivers.Contains(d.id)) Save.Instance.state.ownedDrivers.Add(d.id); Save.Instance.Persist(); break;
                     case "trackpick": meta.draft.track = arg; break;
                     case "laps": meta.draft.laps = Mathf.RoundToInt(f); break;
-                    case "diff": meta.draft.difficulty = arg; break;
+                    case "diff": meta.draft.difficulty = arg.Length > 0 ? arg : null; break;
+                    case "tier": Save.Instance.SetTier(arg); break;
                     case "quick": meta.draft.mode = "quick"; meta.StartQuick(); yield return null; break;
                     case "tt": meta.draft.mode = "tt"; meta.StartTimeTrial(); yield return null; break;
-                    case "cup": { var p = arg.Split(':'); meta.draft.cupId = p[0]; meta.StartCup(p[0], p.Length > 1 ? p[1] : "normal"); game.ShowScreen("cupIntro", null, true); yield return null; break; }
+                    case "cup": { var p = arg.Split(':'); meta.draft.cupId = p[0]; meta.StartCup(p[0], p.Length > 1 ? p[1] : null); game.ShowScreen("cupIntro", null, true); yield return null; break; }
                     case "auto": DebugHooks.SetAutopilot(true); break;
                     case "skip": DebugHooks.SkipCountdown(); break;
                     case "sim": DebugHooks.Simulate(f); yield return null; break;

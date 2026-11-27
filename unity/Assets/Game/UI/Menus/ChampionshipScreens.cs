@@ -1,4 +1,4 @@
-// Championship screens: cup select, difficulty, pre-race intro card, standings between races, final podium ceremony (port of src/ui/menus/championship.js).
+// Championship screens: cup select, driver level (tier), pre-race intro card, standings between races, final podium ceremony (port of src/ui/menus/championship.js).
 // Cups cope with tracks that are not available yet: a cup with no available track shows "Coming soon", a cup with fewer tracks than its definition just has
 // fewer races (the unavailable ones are greyed in the track strip).
 using System;
@@ -39,10 +39,10 @@ namespace DriftwoodGP.Menus
                 c.Add(strip);
                 var tr = MK.Row(0, Align.Center); tr.style.marginTop = 12.8f * F; tr.style.backgroundColor = new Color(1, 1, 1, 0.7f); tr.Border(2.1f, MK.Ink, 12.8f); tr.Pad(4.8f, 12.8f, 4.8f, 12.8f);
                 var tl = MK.Txt("Trophies", 16f * F, MK.Ink2, 0f, TextAnchor.MiddleLeft); tl.style.flexGrow = 1f; tr.Add(tl);
-                foreach (var d in Meta.Difficulties)
+                foreach (var d in Tiers.Ids)         // one trophy per level; the level being played is the dark label
                 {
-                    var r = save.CupResult(cup.id, d); var col = MK.Col(0, Align.Center); col.style.marginLeft = 14.4f * F;
-                    col.Add(Parts.Trophy(r != null ? r.trophy : null, 40f * F)); col.Add(MK.Txt(Meta.Diff(d).name, 12.8f * F, r != null && r.trophy != null ? MK.Ink : MK.Ink2, 0f, TextAnchor.MiddleCenter, false, true)); tr.Add(col);
+                    var r = save.CupResult(cup.id, d); var col = MK.Col(0, Align.Center); col.style.marginLeft = 14.4f * F; if (d != save.Tier) col.style.opacity = 0.62f;
+                    col.Add(Parts.Trophy(r != null ? r.trophy : null, 40f * F)); col.Add(MK.Txt(Tiers.Name(d), 12.8f * F, d == save.Tier ? MK.Ink : MK.Ink2, 0f, TextAnchor.MiddleCenter, false, true)); tr.Add(col);
                 }
                 c.Add(tr);
                 if (!playable)
@@ -55,7 +55,7 @@ namespace DriftwoodGP.Menus
                 ni.action = () =>
                 {
                     if (!play) { MK.Sfx("ui_error"); Anim.Shake(c); MenuSystem.Toast(unlocked ? "No tracks available yet" : "Win a podium in the " + (reqCup != null ? reqCup.name : "previous cup") + " to unlock", "warn"); return; }
-                    MK.Sfx("ui_select"); meta.draft.cupId = cupL.id; meta.draft.mode = "cup"; g.ShowScreen("difficulty");
+                    MK.Sfx("ui_select"); meta.draft.cupId = cupL.id; meta.draft.mode = "cup"; g.ShowScreen("select", new MenuArgs { next = "cup" });
                 };
                 c.clicked += () => ni.Fire();
                 cards.Add(c); ci++;
@@ -63,36 +63,40 @@ namespace DriftwoodGP.Menus
             cards[0].Default();
             var grid = MK.Row(0, Align.Center); grid.style.flexGrow = 1f; grid.style.minHeight = 0f; grid.style.paddingLeft = 10f; grid.style.paddingRight = 10f;
             for (int i = 0; i < cards.Count; i++) { var c = cards[i]; c.style.flexGrow = 1f; c.style.flexBasis = 0f; c.style.minWidth = 0f; if (i > 0) c.style.marginLeft = 28.8f; grid.Add(c); }
-            var el = MK.Div(); el.Add(Parts.Header(ctx, "Championship", back, "Pick a cup")); el.Add(grid); el.Add(Parts.Hints(ctx, "move", "select", "back"));
+            var el = MK.Div(); el.Add(Parts.Header(ctx, "Championship", back, Tiers.Name(save.Tier) + " level  •  Pick a cup")); el.Add(grid); el.Add(Parts.Hints(ctx, "move", "select", "back"));
             return new ScreenInst { el = el, onBack = back, backdrop = BackdropCfg.Plain };
         }
 
-        // ------------------------------------------------------------------ difficulty
-        public static ScreenInst Difficulty(Game g, MenuArgs args, ScreenCtx ctx)
+        // ------------------------------------------------------------------ driver level (tier)
+        /// <summary>Novice / Amateur / Pro: one profile-wide choice (Tiers.cs). Shown once before the first race (from the title) and from the mode screen;
+        /// Settings and the quick-race screen have the same choice as pills.</summary>
+        public static ScreenInst Tier(Game g, MenuArgs args, ScreenCtx ctx)
         {
-            var meta = MenuSystem.Instance.meta; var save = Save.Instance; var cup = DriftwoodGP.Data.Cups.ById(meta.draft.cupId ?? "sandcastle"); Action back = () => g.ShowScreen("cups");
+            var save = Save.Instance; bool first = !save.TierChosen; string from = args.from ?? (first ? "title" : "mode");
+            Action back = () => g.ShowScreen(from);
             var cards = new List<VisualElement>(); int i = 0;
-            foreach (var d in Meta.Difficulties)
+            foreach (var d in Tiers.Ids)
             {
-                var info = Meta.Diff(d); string dd = d; var r = save.CupResult(cup.id, d);
-                Color bg = d == "junior" ? Hex.Srgb(0xd3effa) : d == "easy" ? Hex.Srgb(0xcdf5df) : d == "hard" ? Hex.Srgb(0xffd9d4) : Hex.Srgb(0xfff0a6); Color col = d == "junior" ? MK.Sea : d == "easy" ? MK.Leaf : d == "hard" ? MK.Coral : MK.Sun;
-                var c = MK.Card("diff-" + d, () => { meta.draft.difficulty = dd; g.ShowScreen("select", new MenuArgs { next = "cup" }); }, 16f, 17.6f, "diff-card"); c.style.backgroundColor = bg; c.style.alignItems = Align.Center; c.style.minHeight = 240f; c.Popp();
-                if (i == 0) c.Tilt(-1f); else if (i == Meta.Difficulties.Length - 1) c.Tilt(1f);
+                var info = Meta.Diff(d); string dd = d;
+                Color bg = d == Tiers.Novice ? Hex.Srgb(0xcdf5df) : d == Tiers.Pro ? Hex.Srgb(0xffd9d4) : Hex.Srgb(0xfff0a6); Color col = d == Tiers.Novice ? MK.Leaf : d == Tiers.Pro ? MK.Coral : MK.Sun;
+                var c = MK.Card("tier-" + d, () => { save.SetTier(dd); g.ShowScreen("mode"); }, 16f, 17.6f, "diff-card"); c.style.backgroundColor = bg; c.style.alignItems = Align.Center; c.style.minHeight = 296f; c.Popp();
+                if (i == 0) c.Tilt(-1f); else if (i == Tiers.Ids.Length - 1) c.Tilt(1f);
                 var bars = MK.Row(); bars.style.marginBottom = 9.6f;
-                for (int k = 0; k < Meta.Difficulties.Length; k++) { var b = MK.Div(); b.style.width = 19.2f; b.style.height = 32f; b.style.marginLeft = 3.2f; b.style.marginRight = 3.2f; b.style.backgroundColor = k <= i ? col : Color.white; b.Border(2.1f, MK.Ink, 5.6f); bars.Add(b); }
+                for (int k = 0; k < Tiers.Ids.Length; k++) { var b = MK.Div(); b.style.width = 19.2f; b.style.height = 32f; b.style.marginLeft = 3.2f; b.style.marginRight = 3.2f; b.style.backgroundColor = k <= i ? col : Color.white; b.Border(2.1f, MK.Ink, 5.6f); bars.Add(b); }
                 c.Add(bars);
                 var h = MK.Title(info.name, 35.2f, Color.white, 0.1f, 0.07f); h.style.marginBottom = 9.6f; c.Add(h);
-                var p = MK.Txt(info.blurb, 17.6f, MK.Ink2, 0f, TextAnchor.MiddleCenter, true); p.style.maxWidth = 224f; c.Add(p);
+                var p = MK.Txt(info.blurb, 17.6f, MK.Ink2, 0f, TextAnchor.MiddleCenter, true); p.style.maxWidth = 240f; p.style.marginBottom = 12.8f; c.Add(p);
+                int won = 0, cups = 0; foreach (var cup in DriftwoodGP.Data.Cups.All) { cups++; var r = save.CupResult(cup.id, d); if (r != null && r.trophy != null) won++; }
                 var tp = MK.Row(0, Align.Center, Justify.Center); tp.style.marginTop = StyleKeyword.Auto; tp.style.backgroundColor = Color.white; tp.Border(2.1f, MK.Ink, 40f); tp.Pad(1.6f, 14.4f, 1.6f, 6.4f);
-                var ic = Parts.Trophy(r != null ? r.trophy : null, 32f); ic.style.marginRight = 8f; tp.Add(ic);
-                tp.Add(MK.Txt(r != null ? (r.trophy != null ? TrophyName(r.trophy) : "Best: " + (r.best >= 1 && r.best <= 8 ? Fmt.OrdOf(r.best) : r.best.ToString())) : "Not played", 15.2f, MK.Ink, 0f, TextAnchor.MiddleLeft, false, false));
+                var ic = Parts.Trophy(won > 0 ? "gold" : null, 32f); ic.style.marginRight = 8f; tp.Add(ic);
+                tp.Add(MK.Txt(!first && d == save.Tier ? "Your level  •  " + won + " / " + cups : won + " / " + cups + " trophies", 15.2f, MK.Ink, 0f, TextAnchor.MiddleLeft, false, false));
                 c.Add(tp);
-                if (d == (meta.draft.difficulty ?? "normal")) c.Default();
+                if (d == save.Tier) c.Default();
                 cards.Add(c); i++;
             }
             var grid = MK.Row(0, Align.Center); grid.style.flexGrow = 1f; grid.style.minHeight = 0f; grid.style.paddingLeft = 32f; grid.style.paddingRight = 32f;
             for (int k = 0; k < cards.Count; k++) { var c = cards[k]; c.style.flexGrow = 1f; c.style.flexBasis = 0f; c.style.minWidth = 0f; if (k > 0) c.style.marginLeft = 28.8f; grid.Add(c); }
-            var el = MK.Div(); el.Add(Parts.Header(ctx, "Difficulty", back, cup.name)); el.Add(grid); el.Add(Parts.Hints(ctx, "move", "select", "back"));
+            var el = MK.Div(); el.Add(Parts.Header(ctx, "Driver level", back, first ? "Pick the one that fits you. You can change it any time." : "Every race and cup is set up for your level")); el.Add(grid); el.Add(Parts.Hints(ctx, "move", "select", "back"));
             return new ScreenInst { el = el, onBack = back, backdrop = BackdropCfg.Plain };
         }
 

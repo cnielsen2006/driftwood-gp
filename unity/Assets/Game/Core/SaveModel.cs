@@ -1,10 +1,10 @@
 // Typed save model + codec. Mirrors the web profile in src/core/save.js key for key, so a web save loads here and vice versa:
 //
 //   { v, coins, owned:{karts[],drivers[]}, selected:{kart,driver}, upgrades:{kartId:{speed,accel,handling}},
-//     cups:{cupId:{junior|easy|normal|hard:{best,trophy,plays}}}, unlockedCups[],
+//     cups:{cupId:{easy|normal|hard:{best,trophy,plays}}}, unlockedCups[],      (the Novice / Amateur / Pro tiers record under easy / normal / hard)
 //     records:{trackId:{race:{bestLap,times:{"1".."9":s}}, tt:{bestLap,time,laps}}},
 //     ghosts:{trackId:{v,time,laps,lapTimes[],kart,driver,hz,n,data}},
-//     settings:{master,music,sfx,shadows,resScale,quality,autoLevel [+ Unity-only: controlScheme,tiltSensitivity,tiltInvert]},
+//     settings:{master,music,sfx,shadows,resScale,quality,autoLevel [+ Unity-only: controlScheme,tiltSensitivity,tiltInvert,tier]},
 //     stats:{races,wins,coinsEarned,cups}, created (ms since the Unix epoch) }
 //
 // SaveCodec.Sanitize(parsedJson) is the port of the web `sanitize`: any parsed value becomes a valid SaveState (unknown ids dropped,
@@ -25,6 +25,8 @@ namespace DriftwoodGP
         public string controlScheme = "auto";          // auto | tilt | touch | gamepad
         public float tiltSensitivity = 28f;             // device roll (degrees) for full lock
         public bool tiltInvert = false;
+        // driver level (Unity only): "" until the player has picked one (the menus ask once), then novice | amateur | pro (Tiers.cs)
+        public string tier = "";
     }
 
     /// <summary>Purchased upgrade levels (0..Karts.UpgradeMaxLevel each) of one kart.</summary>
@@ -95,7 +97,8 @@ namespace DriftwoodGP
     {
         public const int Version = 1;
         public const int MaxTrackIdLength = 40;
-        public static readonly string[] Difficulties = { "junior", "easy", "normal", "hard" };   // "junior" is Unity-only; the web game ignores the extra key
+        public static readonly string[] Difficulties = { "easy", "normal", "hard" };   // record keys of the Novice / Amateur / Pro tiers (Tiers.RecordKey)
+        static readonly string[] LoadKeys = { "easy", "normal", "hard", "junior" };
         public static readonly string[] Trophies = { "gold", "silver", "bronze" };
         static readonly string[] QualityIds = { "auto", "high", "medium", "low" }, LevelIds = { "high", "medium", "low" }, SchemeIds = { "auto", "tilt", "touch", "gamepad" };
 
@@ -160,6 +163,7 @@ namespace DriftwoodGP
             if (Array.IndexOf(LevelIds, s.autoLevel) < 0) s.autoLevel = "high";
             if (Array.IndexOf(SchemeIds, s.controlScheme) < 0) s.controlScheme = "auto";
             s.tiltSensitivity = F(s.tiltSensitivity, d.tiltSensitivity, 10f, 60f);
+            if (!Tiers.IsTier(s.tier)) s.tier = "";
             return s;
         }
 
@@ -198,13 +202,16 @@ namespace DriftwoodGP
                 {
                     var c = Obj(kv.Value);
                     if (c == null || !IsCupId(kv.Key)) continue;
-                    foreach (var diff in Difficulties)
+                    foreach (var diff in LoadKeys)      // "junior" (the short-lived fourth level) folds into the Novice record
                     {
                         var r = Obj(Get(c, diff)); if (r == null) continue;
                         int best = Int(Get(r, "best"), 0, 1, 8); if (best == 0) continue;
                         Dictionary<string, CupRecord> perCup;
                         if (!s.cups.TryGetValue(kv.Key, out perCup)) s.cups[kv.Key] = perCup = new Dictionary<string, CupRecord>();
-                        perCup[diff] = new CupRecord { best = best, trophy = TrophyFor(best), plays = Int(Get(r, "plays"), 1, 0, 1e6) };
+                        string key = Tiers.RecordKey(diff); int plays = Int(Get(r, "plays"), 1, 0, 1e6);
+                        CupRecord old;
+                        if (perCup.TryGetValue(key, out old)) { best = Math.Min(best, old.best); plays = (int)Math.Min(1e6, (double)plays + old.plays); }
+                        perCup[key] = new CupRecord { best = best, trophy = TrophyFor(best), plays = plays };
                     }
                 }
             AddIds(s.unlockedCups, Get(raw, "unlockedCups"), IsCupId);
@@ -249,6 +256,7 @@ namespace DriftwoodGP
                 d.controlScheme = Get(st, "controlScheme") as string ?? d.controlScheme;
                 d.tiltSensitivity = (float)Num(Get(st, "tiltSensitivity"), d.tiltSensitivity, 10, 60);
                 d.tiltInvert = Get(st, "tiltInvert") is bool && (bool)Get(st, "tiltInvert");
+                d.tier = Get(st, "tier") as string ?? d.tier;
                 SanitizeSettings(d);
             }
 
@@ -348,7 +356,7 @@ namespace DriftwoodGP
             {
                 { "master", st.master }, { "music", st.music }, { "sfx", st.sfx }, { "shadows", st.shadows }, { "resScale", st.resScale },
                 { "quality", st.quality }, { "autoLevel", st.autoLevel },
-                { "controlScheme", st.controlScheme }, { "tiltSensitivity", st.tiltSensitivity }, { "tiltInvert", st.tiltInvert },
+                { "controlScheme", st.controlScheme }, { "tiltSensitivity", st.tiltSensitivity }, { "tiltInvert", st.tiltInvert }, { "tier", st.tier },
             };
             root["stats"] = new Dictionary<string, object> { { "races", s.stats.races }, { "wins", s.stats.wins }, { "coinsEarned", s.stats.coinsEarned }, { "cups", s.stats.cups } };
             root["created"] = s.created;

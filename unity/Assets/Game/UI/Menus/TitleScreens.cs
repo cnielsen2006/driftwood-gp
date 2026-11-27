@@ -53,7 +53,7 @@ namespace DriftwoodGP.Menus
             var logo = BuildLogo(); logo.style.marginBottom = 25.6f; main.Add(logo);
 
             var btns = MK.Col(0, Align.Stretch); btns.style.minWidth = 272f; btns.style.alignSelf = Align.FlexStart; btns.style.marginBottom = 25.6f;
-            var play = MK.Btn("Play", MK.Sun, 43.2f, () => g.ShowScreen("mode"), "play", Parts.Icon(Icons.Play, 43.2f), "ui_select"); play.Default().Popp(); play.style.marginBottom = 14.4f;
+            var play = MK.Btn("Play", MK.Sun, 43.2f, () => { if (save.TierChosen) g.ShowScreen("mode"); else g.ShowScreen("tier", new MenuArgs { from = "title" }); }, "play", Parts.Icon(Icons.Play, 43.2f), "ui_select"); play.Default().Popp(); play.style.marginBottom = 14.4f;
             btns.Add(play);
             var row = MK.Row(0, Align.Stretch);
             var garage = MK.Btn("Garage", MK.Sea, 24.8f, () => g.ShowScreen("garage"), "garage", Parts.Icon(Icons.Garage, 24.8f)); garage.Popp(); garage.style.width = 160f; garage.style.flexShrink = 0f; garage.style.paddingLeft = 8f; garage.style.paddingRight = 8f; garage.style.marginRight = 12.8f;
@@ -101,15 +101,18 @@ namespace DriftwoodGP.Menus
             };
             int records = 0; foreach (var t in TrackRegistry.List) if (save.Records(t.id).tt.time.HasValue) records++;
             var cup = mk("cup", Hex.Srgb(0xffe1db), Icons.Trophy("gold"), "Championship", "Race a full cup against seven rivals and fight for the trophy.", trophies.ToString(), " / " + maxTrophies + " trophies", () => { meta.draft.mode = "cup"; g.ShowScreen("cups"); }, -1.2f);
-            var quick = mk("quick", Hex.Srgb(0xd9f4fb), Icons.Flag, "Quick Race", "Pick any unlocked track, set the laps and difficulty, and go.", null, "Any track • 1–5 laps", () => { meta.draft.mode = "quick"; g.ShowScreen("tracks", new MenuArgs { mode = "quick" }); }, 0.8f);
+            var quick = mk("quick", Hex.Srgb(0xd9f4fb), Icons.Flag, "Quick Race", "Pick any unlocked track, set the laps, and go.", null, "Any track • 1–5 laps", () => { meta.draft.mode = "quick"; g.ShowScreen("tracks", new MenuArgs { mode = "quick" }); }, 0.8f);
             var tt = mk("tt", Hex.Srgb(0xfff0a6), Icons.Stopwatch, "Time Trial", "Solo against the clock with three chilis. Beat your own ghost.", records.ToString(), " records set", () => { meta.draft.mode = "tt"; g.ShowScreen("tracks", new MenuArgs { mode = "tt" }); }, -0.6f);
             cup.Default();
             cards.Add(cup); cards.Add(quick); cards.Add(tt);
             var grid = MK.Row(0, Align.Center); grid.style.flexGrow = 1f; grid.style.minHeight = 0f; grid.style.paddingLeft = 32f; grid.style.paddingRight = 32f;
             for (int i = 0; i < 3; i++) { var c = cards[i]; c.style.flexGrow = 1f; c.style.flexBasis = 0f; c.style.minWidth = 0f; if (i > 0) c.style.marginLeft = 25.6f; grid.Add(c); }
             Action back = () => g.ShowScreen("title");
+            // the driver level every race is set up for, and the way to change it
+            var lvl = MK.Btn("Level: " + Tiers.Name(save.Tier), save.Tier == Tiers.Novice ? MK.Leaf : save.Tier == Tiers.Pro ? MK.Coral : MK.Sun, 20f, () => g.ShowScreen("tier", new MenuArgs { from = "mode" }), "tier", Parts.Icon(Icons.Gear, 20f));
+            lvl.style.alignSelf = Align.Center; lvl.style.flexShrink = 0f; lvl.style.marginBottom = 6.4f; lvl.Popp();
             var el = MK.Div();
-            el.Add(Parts.Header(ctx, "Choose a mode", back)); el.Add(grid); el.Add(Parts.Hints(ctx, "move", "select", "back"));
+            el.Add(Parts.Header(ctx, "Choose a mode", back)); el.Add(grid); el.Add(lvl); el.Add(Parts.Hints(ctx, "move", "select", "back"));
             return new ScreenInst { el = el, onBack = back, backdrop = BackdropCfg.Plain };
         }
     }

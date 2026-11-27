@@ -53,6 +53,15 @@ namespace DriftwoodGP.Menus
             if (focusKey == null) { var cur = nav.Current(); var ni = cur != null ? cur.userData as NavInfo : null; if (ni != null && IsMine(cur)) focusKey = ni.key; }
             Clear();
             var left = MK.Col(0, Align.Stretch); left.style.flexGrow = 1f; left.style.flexBasis = 0f; left.style.minWidth = 0f; if (compact) { left.style.alignSelf = Align.Stretch; left.style.flexBasis = StyleKeyword.Auto; left.style.flexShrink = 0f; left.style.flexGrow = 0f; }
+            // driver level (not in the pause menu: a race in progress keeps the level it started with)
+            if (!compact)
+            {
+                var lv = Card("Driver level", 0.4f); lv.Popp(); lv.style.marginBottom = 17.6f;
+                Label lvNote = null;
+                lv.Add(SetRow("Level", MK.Pills("tier", new[] { (Tiers.Novice, "Novice"), (Tiers.Amateur, "Amateur"), (Tiers.Pro, "Pro") }, save.Tier, v => { save.SetTier(v); lvNote.text = Tiers.Blurb(v); }, 17.6f, v => v == Tiers.Novice ? MK.Leaf : v == Tiers.Pro ? MK.Coral : MK.Sun)));
+                lvNote = MK.Txt(Tiers.Blurb(save.Tier), 13.6f, MK.Ink2, 0f, TextAnchor.MiddleLeft, true, false); lvNote.style.marginTop = 6.4f; lv.Add(lvNote);
+                left.Add(lv);
+            }
             // sound
             var audio = Card("Sound", -0.5f); audio.Popp();
             foreach (var (k, label) in new[] { ("master", "Master"), ("music", "Music"), ("sfx", "Effects") })

@@ -11,12 +11,28 @@ namespace DriftwoodGP
     public sealed class AiTune
     {
         public float corner, speed, mistake, drift, rubber, hazardBlind, itemDelayMin, itemDelayMax;
-        // Whole-race assists (only the "junior" level changes them; the defaults leave easy / normal / hard exactly as the web game has them):
+        // Whole-race assists (only "junior" and the Novice tier change them; the defaults leave easy / normal / hard exactly as the web game has them):
         public float catchUp = 1f;        // share of the rubber band a rival BEHIND the human gets (1 = symmetric)
         public float kartSpeed = 1f;      // top-speed multiplier for every kart in the race, the player's included
         public float playerHit = 1f;      // duration multiplier of spins / stuns / slows / slides landing on the human player
         public float playerOffroad = 0f;  // floor for the human kart's off-road speed multiplier (0 = the kart's own)
         public float mercy = 0f;          // chance that a rival holding an attack item / ability never uses it while it would hit the human
+        // Item play (ItemAI): how readily a rival fires, how often it notices boxes / traps, and how wide (m) it will still take a shot
+        public float aggr = 0.75f, aware = 0.55f, aim = 2.5f;
+        public string name = "normal";
+
+        /// <summary>Every field blended from a (t = 0) to b (t = 1): the rungs of a tier's ladder (Tiers.cs).</summary>
+        public static AiTune Lerp(AiTune a, AiTune b, float t)
+        {
+            System.Func<float, float, float> L = (x, y) => x + (y - x) * t;
+            return new AiTune
+            {
+                corner = L(a.corner, b.corner), speed = L(a.speed, b.speed), mistake = L(a.mistake, b.mistake), drift = L(a.drift, b.drift), rubber = L(a.rubber, b.rubber),
+                hazardBlind = L(a.hazardBlind, b.hazardBlind), itemDelayMin = L(a.itemDelayMin, b.itemDelayMin), itemDelayMax = L(a.itemDelayMax, b.itemDelayMax),
+                catchUp = L(a.catchUp, b.catchUp), kartSpeed = L(a.kartSpeed, b.kartSpeed), playerHit = L(a.playerHit, b.playerHit), playerOffroad = L(a.playerOffroad, b.playerOffroad),
+                mercy = L(a.mercy, b.mercy), aggr = L(a.aggr, b.aggr), aware = L(a.aware, b.aware), aim = L(a.aim, b.aim), name = t < 0.5f ? a.name : b.name,
+            };
+        }
     }
 
     public static class Cfg
@@ -98,12 +114,17 @@ namespace DriftwoodGP
             // junior: for young players. Every kart is slower (the player's too, so corners arrive gently), rivals lift off early, wait when they
             // are ahead, rarely chase item boxes, sit on their items for a long time and mostly refuse to fire at the player; hits on the player are short.
             public static readonly AiTune junior = new AiTune { corner = 0.68f, speed = 0.80f, mistake = 0.2f, drift = 0.2f, rubber = 0.15f, hazardBlind = 0.2f, itemDelayMin = 5f, itemDelayMax = 11f,
-                catchUp = 0.3f, kartSpeed = 0.8f, playerHit = 0.55f, playerOffroad = 0.8f, mercy = 0.8f };
-            public static readonly AiTune easy = new AiTune { corner = 0.84f, speed = 0.82f, mistake = 0.14f, drift = 0.5f, rubber = 0.05f, hazardBlind = 0.16f, itemDelayMin = 2.5f, itemDelayMax = 6f };
-            public static readonly AiTune normal = new AiTune { corner = 0.91f, speed = 0.90f, mistake = 0.07f, drift = 0.8f, rubber = 0.045f, hazardBlind = 0.09f, itemDelayMin = 1.5f, itemDelayMax = 4f };
-            public static readonly AiTune hard = new AiTune { corner = 1.0f, speed = 0.98f, mistake = 0.02f, drift = 1.0f, rubber = 0.035f, hazardBlind = 0.03f, itemDelayMin = 0.8f, itemDelayMax = 2.5f };
+                catchUp = 0.3f, kartSpeed = 0.8f, playerHit = 0.55f, playerOffroad = 0.8f, mercy = 0.8f, aggr = 0.25f, aware = 0.06f, aim = 3.2f, name = "junior" };
+            // noviceTop: where the Novice tier ends up by the last cup (Tiers.cs): still below "easy", with karts at 90% and rivals that spare the player about half the time.
+            public static readonly AiTune noviceTop = new AiTune { corner = 0.78f, speed = 0.82f, mistake = 0.16f, drift = 0.4f, rubber = 0.09f, hazardBlind = 0.17f, itemDelayMin = 3.5f, itemDelayMax = 8f,
+                catchUp = 0.6f, kartSpeed = 0.9f, playerHit = 0.75f, playerOffroad = 0.68f, mercy = 0.45f, aggr = 0.38f, aware = 0.1f, aim = 3.05f, name = "noviceTop" };
+            public static readonly AiTune easy = new AiTune { corner = 0.84f, speed = 0.82f, mistake = 0.14f, drift = 0.5f, rubber = 0.05f, hazardBlind = 0.16f, itemDelayMin = 2.5f, itemDelayMax = 6f, aggr = 0.45f, aware = 0.12f, aim = 3.0f, name = "easy" };
+            public static readonly AiTune normal = new AiTune { corner = 0.91f, speed = 0.90f, mistake = 0.07f, drift = 0.8f, rubber = 0.045f, hazardBlind = 0.09f, itemDelayMin = 1.5f, itemDelayMax = 4f, aggr = 0.75f, aware = 0.55f, aim = 2.5f, name = "normal" };
+            public static readonly AiTune hard = new AiTune { corner = 1.0f, speed = 0.98f, mistake = 0.02f, drift = 1.0f, rubber = 0.035f, hazardBlind = 0.03f, itemDelayMin = 0.8f, itemDelayMax = 2.5f, aggr = 1.0f, aware = 0.92f, aim = 2.1f, name = "hard" };
+            /// <summary>A plain level name, or a tier ladder key such as "pro@0.60" (Tiers.cs). Unknown names give normal.</summary>
             public static AiTune Get(string difficulty)
             {
+                if (difficulty != null && difficulty.IndexOf('@') > 0) { var t = Tiers.TuneOfKey(difficulty); if (t != null) return t; }
                 switch (difficulty) { case "junior": return junior; case "easy": return easy; case "hard": return hard; default: return normal; }
             }
         }

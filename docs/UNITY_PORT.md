@@ -200,7 +200,7 @@ optional `IRaceEntityView` (meshes; particles are emitted from sim counters / st
 - **Flow**: `MenuSystem.Instance.meta` (= web `game.meta`): `StartQuick / StartTimeTrial / StartCup / StartNextCupRace / QuitCup`, `Meta.ResultsOf(results)`. Coins / records / trophies are credited from the `results` event, once per race (`-noCredit` disables).
 - **Time trial**: `Race/Ghost.cs` (recorder, codec = web sample layout in web coordinates), `Race/GhostPlayer.cs`, `UI/Menus/TimeTrialHud.cs`. The items agent only has to pass `mode = "timetrial"` (3-chili start).
 - **3D**: `MenuBackdrop` (diorama + podium, kart models from `KartModelSource`), `Portraits` (card images; assigning `KartModelSource.Factory` clears them).
-- **Launch options**: `-screen <title|mode|tracks|tt|select|garage|settings|cups|difficulty|cupIntro|cupStandings|cupPodium|paused|results>`, `-script "step;step"` (see `UI/Menus/LaunchScript.cs`: key / click / shot / quick / tt / cup / pause / sim / results ...), `-notch l,t,r,b`, `-noCredit`, `-resolution WxH` (PlayRun).
+- **Launch options**: `-screen <title|mode|tracks|tt|select|garage|settings|cups|tier|cupIntro|cupStandings|cupPodium|paused|results>`, `-script "step;step"` (see `UI/Menus/LaunchScript.cs`: key / click / shot / quick / tt / cup / pause / sim / results ...), `-notch l,t,r,b`, `-noCredit`, `-resolution WxH` (PlayRun).
 
 ## Integration and QA notes (final)
 
@@ -240,7 +240,7 @@ possibly negative base (fixed with `max`). VertexLit compiles 4 variants per API
 Android back button and cut-out handling on a real device, GPU compile hitches on first use on phones (no shader variant collection warm-up exists), audio crackle on the real audio thread of a phone,
 Alt+Enter on a real keyboard (the toggle itself is verified in the player through `-script fullscreen`), gamepad feel, anything about how the game sounds.
 
-## Enhanced look and Junior difficulty (Unity-only; the web game is unchanged)
+## Enhanced look and the Junior level (Unity-only; the web game is unchanged)
 
 **Why it diverges.** The port's rule was "match the web look". These two features deliberately leave it: the web game stays the reference for tracks, physics and the
 easy / normal / hard balance (the parity tests still compare those), and has neither feature.
@@ -268,6 +268,27 @@ change and race start). `-classicGfx` (or quality Low) gives the old rendering b
 
 **Junior difficulty** - `Cfg.AI.junior` (`AiTune` gained `catchUp, kartSpeed, playerHit, playerOffroad, mercy`; the defaults leave the other levels bit-identical, including
 their random sequences: the mercy rolls only happen when `mercy > 0`). `Race.CreateRacers` applies `kartSpeed` to every kart and `playerHit` / `playerOffroad` to the human;
-`Kart.hitScale` shortens hits; `AIDriver.Rubber` uses `catchUp` for rivals behind the human; `ItemAI` has a `Junior` level and the mercy rule (`HumanAtRisk`). Menus: `Meta.Difficulties`
-(four cards / pills / trophy columns), save: `SaveCodec.Difficulties`. Clean AI laps are ~28 % slower than easy on every track; over four item races the autopiloted player
-is spun / stunned 1 % of the time (easy: 6.6 %) and rivals use under half as many items (`JuniorTests`).
+`Kart.hitScale` shortens hits; `AIDriver.Rubber` uses `catchUp` for rivals behind the human; `ItemAI` has the mercy rule (`HumanAtRisk`). Clean AI laps are ~28 % slower than easy on every track; over four item races the autopiloted player
+is spun / stunned 1 % of the time (easy: 6.6 %) and rivals use under half as many items (`JuniorTests`). The menus no longer offer it by name: it is the first
+rung of the Novice level (next section).
+
+## Driver levels: Novice / Amateur / Pro (Unity-only)
+
+`Core/Tiers.cs`. The level is `SaveSettings.tier` ("" until picked; `Save.Tier` gives the default `amateur` meanwhile, `Save.TierChosen` tells the menus to ask). It replaces
+the difficulty a player used to pick per cup / quick race.
+
+- **Ladders.** `Tiers.Stage(trackId)` is the track's place in the cup order (0 .. 1 over the six tracks). `Tiers.Tune(tier, stage)` blends two `AiTune`s with
+  `AiTune.Lerp`: novice `junior -> noviceTop`, amateur `easy -> normal`, pro `normal -> hard`. The item play of a level (aggression / awareness / aim, formerly a table in
+  `ItemAI`) moved into `AiTune` so it blends too; the four plain levels keep their exact numbers and random sequences (the balance-parity tests against the web game still pass).
+- **Difficulty keys.** A race at a tier has `difficulty = "pro@0.60"` (`Tiers.Difficulty`). `Cfg.AI.Get` resolves such keys (cached) wherever it resolves `"easy"`, so `Race`,
+  `AIDriver`, `ItemAI` and the kart assists in `Race.CreateRacers` needed no other change. `Tiers.Label` turns a key into the name shown on the results card.
+- **Rivals' karts.** `Meta.Field(player, rivals, tier, track)` builds the field of one race: rivals get the key of this track and `Tiers.RivalUpgradeLevel` on every stat
+  (novice 0; amateur 0,0,0,1,1,1 over the six tracks; pro 0,0,1,1,2,2). A cup keeps its tier and its seven rivals for all its races (`Cup.Racers()`, `Cup.raceDifficulty`).
+- **Records and money.** `Save.CupResult / RecordCup` accept a tier and map it with `Tiers.RecordKey` to the web keys (novice -> easy, amateur -> normal, pro -> hard); a
+  stored `junior` record is folded into `easy` on load. `Tiers.CupBonus` = 0.8 / 1 / 1.3. Unlocks, coins, karts and upgrades are shared by all levels. Time trials always run
+  at full kart speed.
+- **Menus.** `ChampionshipScreens.Tier` (screen `tier`, three cards; from the title's Play button while no level is chosen, and from the level button on the mode screen);
+  `tier-*` pills on the quick-race screen and in Settings (not in the pause menu: a running race or cup keeps the level it started with). Cups go straight from the cup
+  card to the racer select; the cup cards show one trophy per level.
+- **Tools.** `-tier <id>` for `-autostart` races, launch-script steps `tier:<id>` and `cup:<cupId>[:<tier>]`. `MetaDraft.difficulty`, `Meta.StartQuick(track, laps, level)` and
+  `Meta.StartCup(cup, level)` still take a plain level name to pin a difficulty (tests).

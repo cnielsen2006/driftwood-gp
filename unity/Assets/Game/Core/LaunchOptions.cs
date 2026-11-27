@@ -1,6 +1,7 @@
 // Command-line options for the built player AND for editor play-mode runs (tools/unity.sh passes them through).
 //   -autostart                  jump straight into a race
-//   -track <id>                 coconut_cove (default)       -laps <n>      -difficulty junior|easy|normal|hard     -seed <n>
+//   -track <id>                 coconut_cove (default)       -laps <n>      -seed <n>
+//   -tier novice|amateur|pro    driver level of the -autostart race (its ladder rung for the track)    -difficulty junior|easy|normal|hard   a fixed level instead
 //   -autopilot                  the AI drives the player's kart
 //   -seconds <n>                RACE seconds (sim time) over which the screenshots are spread (default 20)
 //   -shots <dir>                write PNG screenshots + a stats line per shot into <dir>; -shotCount <n> (default 3)
@@ -42,7 +43,7 @@ namespace DriftwoodGP
 
         public bool autostart, autopilot, quitAfter, skipCountdown, touch, tilt, uncapped, hasSeed, hasPlace, hasCam, hasTiltRoll, hasClick, lineup, nohud, noCredit, mobileTier, classicGfx, autoQuality, noSplash, splash;
         public float lineupS = 40f;
-        public string track = "coconut_cove", difficulty = "normal", shotsDir, screen, script;
+        public string track = "coconut_cove", difficulty = "normal", tier, shotsDir, screen, script;
         public int laps, shotCount = 3, seed, lagMs; public float chunk = -1f; public float seconds = 20f, simulate, tiltRoll;
         public float[] place, cam, click, safeInsets, placeList; public float[][] camList;
         public System.Collections.Generic.List<float[]> places, cams;
@@ -85,6 +86,7 @@ namespace DriftwoodGP
                     case "-script": if (arg(i) != null) o.script = arg(i); break;
                     case "-track": if (arg(i) != null) o.track = arg(i); break;
                     case "-difficulty": if (arg(i) != null) o.difficulty = arg(i); break;
+                    case "-tier": if (Tiers.IsTier(arg(i))) o.tier = arg(i); break;
                     case "-shots": if (arg(i) != null) o.shotsDir = arg(i); break;
                     case "-screen": if (arg(i) != null) o.screen = arg(i); break;
                     case "-laps": int.TryParse(arg(i), out o.laps); break;

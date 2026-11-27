@@ -2,9 +2,10 @@
 // records / trophies exactly once, the championship state, and the time-trial extras (ghost recorder + player + HUD).
 //
 //   var meta = MenuSystem.Instance.meta
-//   meta.draft                                      menu selections in progress { mode "quick" | "tt" | "cup", track, laps, difficulty, cupId }
+//   meta.draft                                      menu selections in progress { mode "quick" | "tt" | "cup", track, laps, cupId }
+//   meta.Tier                                       the player's driver level (novice | amateur | pro, Tiers.cs): every race and cup is set up from it
 //   meta.cup                                        the championship in progress (or null)
-//   meta.StartQuick() / StartTimeTrial() / StartCup(cupId, difficulty) / StartNextCupRace() / QuitCup()
+//   meta.StartQuick() / StartTimeTrial() / StartCup(cupId) / StartNextCupRace() / QuitCup()
 //   meta.TrackInfo(id) -> MetaTrack { id, name, theme, cup, available, locked, selectable }     meta.CupTracks(cupId)     meta.TrackLaps(id)
 //   meta.PlayerSpec() / BuildRivals(...)            roster helpers (rivals are stable for a whole cup)
 //   Meta.ResultsOf(results) -> ResultsMeta          what the meta layer computed for a race result (coins awarded, records, ghost, cup progress)
@@ -21,7 +22,8 @@ namespace DriftwoodGP.Menus
 {
     public sealed class RaceMeta { public string kind = "quick"; public string cupId; public int raceIndex; }
 
-    public sealed class MetaDraft { public string mode = "quick", track, difficulty = "normal", cupId; public int laps = 3; }
+    /// <summary>difficulty: null = the player's tier (the game); a tier id or a plain level name ("easy" ...) overrides it (tests, launch scripts).</summary>
+    public sealed class MetaDraft { public string mode = "quick", track, difficulty, cupId; public int laps = 3; }
 
     public sealed class MetaTrack { public string id, name, theme, cup; public bool available, locked, selectable; }
 
@@ -42,6 +44,7 @@ namespace DriftwoodGP.Menus
 
     public sealed class Cup
     {
+        /// <summary>difficulty: the tier the cup is raced at (novice | amateur | pro), or a plain level name for a fixed difficulty (tests, tools).</summary>
         public readonly string cupId, difficulty; public readonly List<string> tracks; public readonly List<RacerSpec> rivals; public readonly RacerSpec player;
         public int index, coins, seed; public CupFinal final;
         public readonly List<RaceResults> history = new List<RaceResults>();
@@ -60,6 +63,11 @@ namespace DriftwoodGP.Menus
         public string currentTrack { get { return tracks[Mathf.Min(index, tracks.Count - 1)]; } }
         public int racesDone { get { return history.Count; } }
         public bool finished { get { return history.Count >= tracks.Count; } }
+
+        /// <summary>Difficulty key of the current race: a tier climbs its ladder track by track (Tiers.cs).</summary>
+        public string raceDifficulty { get { return Meta.RaceDifficulty(difficulty, currentTrack); } }
+        /// <summary>The field of the current race: the player and the cup's seven rivals, set up for this race's rung of the ladder.</summary>
+        public List<RacerSpec> Racers() { return Meta.Field(player, rivals, difficulty, currentTrack); }
 
         public void AddRace(RaceResults results)
         {
@@ -109,17 +117,37 @@ namespace DriftwoodGP.Menus
     {
         public const string Sandcastle = "sandcastle";
         public static readonly int[] CupBonus = { 300, 180, 110 };      // coins for 1st / 2nd / 3rd overall
-        public static float CupBonusDiff(string d) { return d == "junior" ? 0.6f : d == "easy" ? 0.8f : d == "hard" ? 1.3f : 1f; }
-        public static readonly string[] Difficulties = { "junior", "easy", "normal", "hard" };
+        public static float CupBonusDiff(string d) { return Tiers.IsTier(d) ? Tiers.CupBonus(d) : d == "junior" ? 0.6f : d == "easy" ? 0.8f : d == "hard" ? 1.3f : 1f; }
+        /// <summary>Name, blurb and colour of a tier (or of a plain level name, which only tests and tools race at).</summary>
         public static DiffInfo Diff(string d)
         {
-            switch (d)
+            if (Tiers.IsTier(d)) return new DiffInfo { id = d, name = Tiers.Name(d), blurb = Tiers.Blurb(d), color = d == Tiers.Novice ? "leaf" : d == Tiers.Pro ? "coral" : "sun" };
+            return new DiffInfo { id = d, name = Tiers.Label(d), blurb = "", color = "sun" };
+        }
+
+        /// <summary>The player's driver level; every race and cup started from the menus uses it.</summary>
+        public string Tier { get { return Save.Instance.Tier; } }
+
+        /// <summary>Difficulty key of a race on that track: a tier gives its ladder rung for the track, a plain level name stays as it is.</summary>
+        public static string RaceDifficulty(string tierOrLevel, string trackId)
+        {
+            return Tiers.IsTier(tierOrLevel) ? Tiers.Difficulty(tierOrLevel, trackId) : (tierOrLevel ?? "normal");
+        }
+
+        /// <summary>Player + rivals for one race (copies). At a tier the rivals drive at this track's rung of the ladder and their karts carry the
+        /// upgrade level that goes with it; at a plain level name they are left as built.</summary>
+        public static List<RacerSpec> Field(RacerSpec player, List<RacerSpec> rivals, string tierOrLevel, string trackId)
+        {
+            var racers = new List<RacerSpec> { Copy(player) };
+            bool tier = Tiers.IsTier(tierOrLevel); string key = RaceDifficulty(tierOrLevel, trackId);
+            int lvl = tier ? Tiers.RivalUpgradeLevel(tierOrLevel, Tiers.Stage(trackId)) : 0;
+            foreach (var r in rivals)
             {
-                case "junior": return new DiffInfo { id = d, name = "Junior", blurb = "Slower karts and gentle rivals. For young racers.", color = "sea" };
-                case "easy": return new DiffInfo { id = d, name = "Easy", blurb = "Relaxed rivals. Great for learning the shortcuts.", color = "leaf" };
-                case "hard": return new DiffInfo { id = d, name = "Hard", blurb = "Sharp rivals who rarely make mistakes.", color = "coral" };
-                default: return new DiffInfo { id = "normal", name = "Normal", blurb = "Fair fight. Rivals drift and use items.", color = "sun" };
+                var c = Copy(r);
+                if (tier) { c.aiDifficulty = key; c.upgrades = new KartUpgrades { speed = lvl, accel = lvl, handling = lvl }; }
+                racers.Add(c);
             }
+            return racers;
         }
 
         public static Meta Current { get { return MenuSystem.Instance != null ? MenuSystem.Instance.meta : null; } }
@@ -190,12 +218,13 @@ namespace DriftwoodGP.Menus
         }
 
         public Race StartQuick() { return StartQuick(draft.track, draft.laps, draft.difficulty); }
-        public Race StartQuick(string track, int laps, string difficulty)
+        /// <summary>difficulty: null = the player's tier; a tier id or a plain level name overrides it.</summary>
+        public Race StartQuick(string track, int laps, string difficulty = null)
         {
-            var p = PlayerSpec(); int seed = NewSeed();
-            var rivals = BuildRivals(p.kartId, p.driverId, difficulty, seed);
-            var racers = new List<RacerSpec> { p }; racers.AddRange(rivals);
-            return Begin(new StartRaceOptions { track = track, laps = laps, difficulty = difficulty, mode = "race", racers = racers, seed = seed, hasSeed = true, playerKartId = p.kartId, playerDriverId = p.driverId, upgrades = p.upgrades }, new RaceMeta { kind = "quick" });
+            difficulty = difficulty ?? Tier;
+            var p = PlayerSpec(); int seed = NewSeed(); string key = RaceDifficulty(difficulty, track);
+            var racers = Field(p, BuildRivals(p.kartId, p.driverId, key, seed), difficulty, track);
+            return Begin(new StartRaceOptions { track = track, laps = laps, difficulty = key, mode = "race", racers = racers, seed = seed, hasSeed = true, playerKartId = p.kartId, playerDriverId = p.driverId, upgrades = p.upgrades }, new RaceMeta { kind = "quick" });
         }
 
         public Race StartTimeTrial() { return StartTimeTrial(draft.track); }
@@ -205,11 +234,13 @@ namespace DriftwoodGP.Menus
             return Begin(new StartRaceOptions { track = track, laps = TrackLaps(track), difficulty = "normal", mode = "timetrial", racers = new List<RacerSpec> { p }, playerKartId = p.kartId, playerDriverId = p.driverId, upgrades = p.upgrades }, new RaceMeta { kind = "tt" });
         }
 
-        public Cup StartCup(string cupId, string difficulty)
+        /// <summary>difficulty: null = the player's tier; a tier id or a plain level name overrides it. The cup keeps it for all its races.</summary>
+        public Cup StartCup(string cupId, string difficulty = null)
         {
+            difficulty = difficulty ?? Tier;
             var tracks = CupTracks(cupId); if (tracks.Count == 0) return null;
             var p = PlayerSpec(); int seed = NewSeed();
-            var rivals = BuildRivals(p.kartId, p.driverId, difficulty, seed);
+            var rivals = BuildRivals(p.kartId, p.driverId, RaceDifficulty(difficulty, tracks[0]), seed);
             cup = new Cup(cupId, difficulty, tracks, rivals, p) { seed = seed };
             return cup;
         }
@@ -217,12 +248,12 @@ namespace DriftwoodGP.Menus
         public Race StartNextCupRace()
         {
             var c = cup; if (c == null || c.finished) return null;
-            var racers = new List<RacerSpec> { Copy(c.player) }; foreach (var r in c.rivals) racers.Add(Copy(r));
-            return Begin(new StartRaceOptions { track = c.currentTrack, difficulty = c.difficulty, mode = "race", racers = racers, seed = c.seed + c.index * 101, hasSeed = true, playerKartId = c.player.kartId, playerDriverId = c.player.driverId, upgrades = c.player.upgrades },
+            var racers = c.Racers();
+            return Begin(new StartRaceOptions { track = c.currentTrack, difficulty = c.raceDifficulty, mode = "race", racers = racers, seed = c.seed + c.index * 101, hasSeed = true, playerKartId = c.player.kartId, playerDriverId = c.player.driverId, upgrades = c.player.upgrades },
                 new RaceMeta { kind = "cup", cupId = c.cupId, raceIndex = c.index });
         }
 
-        static RacerSpec Copy(RacerSpec s) { return new RacerSpec { name = s.name, kartId = s.kartId, driverId = s.driverId, isPlayer = s.isPlayer, upgrades = s.upgrades, aiDifficulty = s.aiDifficulty, aiSkill = s.aiSkill }; }
+        internal static RacerSpec Copy(RacerSpec s) { return new RacerSpec { name = s.name, kartId = s.kartId, driverId = s.driverId, isPlayer = s.isPlayer, upgrades = s.upgrades, aiDifficulty = s.aiDifficulty, aiSkill = s.aiSkill }; }
 
         public void QuitCup() { cup = null; }
 

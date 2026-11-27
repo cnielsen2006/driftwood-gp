@@ -33,7 +33,7 @@ for a rocket start. Slipstream behind a rival for a small boost.
 ## Modes
 
 * **Championship** - Sandcastle Cup (Coconut Cove, Mossy Ruins, Lantern Pier) then, after a podium finish, the Tempest Cup (Cinder Peak,
-  Glacier Bay, Wrecker's Reef). Easy / Normal / Hard (the Unity port adds Junior below Easy). Points 15-12-10-8-6-4-2-1, standings between races, trophy ceremony, cup bonus coins.
+  Glacier Bay, Wrecker's Reef). Easy / Normal / Hard (the Unity port has driver levels instead: Novice / Amateur / Pro, see below). Points 15-12-10-8-6-4-2-1, standings between races, trophy ceremony, cup bonus coins.
 * **Quick Race** - any unlocked track, 1-5 laps, any difficulty.
 * **Time Trial** - solo, no item boxes, three chilis to spend, best lap / time saved per track, ghost of your best run.
 * **Garage** - spend coins on karts (six, each with different speed / acceleration / handling / weight) and drivers (eight, each with an
@@ -100,10 +100,19 @@ adb install -r unity/Builds/Android/DriftwoodGP.apk          # USB debugging on;
 
 **Unity-only additions** (the web game does not have them):
 
-* **Junior difficulty** (below Easy, for young players; in the championship difficulty screen and the quick-race options). Every kart's top speed is 80 % (the player's
-  too, so corners arrive gently), rivals lift off early, wait up when they are ahead, rarely chase item boxes, hold items for 5-11 s and four times out of five refuse to
-  fire an attack item or ability that would hit the player; spins / stuns / slows on the player last 55 % as long and driving off the road costs less speed. The numbers are
-  `Cfg.AI.junior` in `Assets/Game/Core/Config.cs`; `JuniorTests` checks them. Cup trophies are stored per difficulty as before (`junior` is one more key in the save).
+* **Driver levels: Novice / Amateur / Pro** (`Assets/Game/Core/Tiers.cs`) replace the per-race difficulty choice. The level is one setting of the profile: a new
+  profile is asked once before its first race, and it can be changed on the mode screen, on the quick-race screen and in Settings. Each level is a ladder that the
+  campaign climbs race by race (Coconut Cove is the first rung, Wrecker's Reef the last), and the ladders meet end to end:
+  * *Novice* - for young and first-time players. Starts with every kart at 80 % top speed (the player's too, so corners arrive gently), rivals that lift off early, wait
+    up when they are ahead, hold items for 5-11 s and four times out of five refuse to fire at the player; hits on the player last 55 % as long and leaving the road costs
+    less. By the last cup: karts at 90 %, rivals just below the old Easy, sparing the player about half the time.
+  * *Amateur* - from the old Easy to the old Normal; in the second cup the rivals' karts have one upgrade level.
+  * *Pro* - from the old Normal to the old Hard, and the rivals' karts gain up to two upgrade levels, so the garage upgrades matter.
+
+  Cup trophies are kept per level and the cup prize money is x0.8 / x1 / x1.3. Saves stay interchangeable with the web game: the levels record under its `easy` /
+  `normal` / `hard` keys, so trophies won before the levels existed carry over (Easy and Junior -> Novice, Normal -> Amateur, Hard -> Pro). Time trials are not affected.
+  The plain level names (`junior`, `easy`, `normal`, `hard`) still exist for tests and tools (`-difficulty`); `-tier novice|amateur|pro` starts a race on a ladder.
+  `TierTests` and `JuniorTests` check the numbers.
 * **Enhanced look** (`Assets/Game/Core/Gfx.cs`; still no art assets): smooth shading and rounder meshes instead of flat facets, procedural surface grain and fine bumps on
   every lit surface, soft sun highlights and sky reflections, a cloud layer drawn by the sky shader, rippled reflective water, shadows on karts and props, and on desktop
   ambient occlusion, HDR bloom and tone mapping. Graphics **High** has all of it, **Medium** drops ambient occlusion and the extra roundness (and post-processing on

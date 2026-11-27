@@ -15,7 +15,6 @@ namespace DriftwoodGP
     public sealed class ItemAI : IItemAI
     {
         struct Level { public float aggr, aware, aim; public Level(float a, float w, float m) { aggr = a; aware = w; aim = m; } }
-        static readonly Level Junior = new Level(0.25f, 0.06f, 3.2f), Easy = new Level(0.45f, 0.12f, 3.0f), Normal = new Level(0.75f, 0.55f, 2.5f), Hard = new Level(1.0f, 0.92f, 2.1f);
         struct RowSeen { public bool go; public int pass; }
 
         readonly ItemSystem sys; readonly Kart kart; readonly AIDriver driver; readonly Level L; public readonly string name;
@@ -29,8 +28,7 @@ namespace DriftwoodGP
         public ItemAI(ItemSystem sys, Kart kart, AIDriver driver)
         {
             this.sys = sys; this.kart = kart; this.driver = driver; diff = driver != null ? driver.diff : Cfg.AI.normal;
-            name = diff == Cfg.AI.junior ? "junior" : diff == Cfg.AI.easy ? "easy" : diff == Cfg.AI.hard ? "hard" : "normal";
-            L = name == "junior" ? Junior : name == "easy" ? Easy : name == "hard" ? Hard : Normal;
+            name = diff.name; L = new Level(diff.aggr, diff.aware, diff.aim);       // (levels and tier ladders carry their item play in the tune)
             rng = new Rng(kart.index * 7907 + 31);
             noise = (float)(rng.Next() * 6);
             // (the extra roll happens only on levels with mercy, so the other levels keep the web game's random sequence)

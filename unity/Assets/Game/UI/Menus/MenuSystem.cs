@@ -4,7 +4,7 @@
 //   MenuSystem.Tick(game, dt)           called by Game.Update every frame; returns true when a menu layer (pause menu, results panel, ...) owns the keys
 //   MenuSystem.Instance.meta            the Meta flow object (game.meta in the web game): startQuick / startTimeTrial / startCup / startNextCupRace / quitCup
 //   MenuSystem.Toast(text, kind) / MenuSystem.Confirm(...)
-// Screens: title, mode, settings, tracks (quick + time trial), select, garage, cups, difficulty, cupIntro, cupStandings, cupPodium, paused.
+// Screens: title, mode, settings, tracks (quick + time trial), select, garage, cups, tier, cupIntro, cupStandings, cupPodium, paused.
 using System;
 using System.Collections.Generic;
 using UnityEngine;

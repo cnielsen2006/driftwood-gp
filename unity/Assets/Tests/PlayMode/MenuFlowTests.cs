@@ -115,14 +115,15 @@ namespace DriftwoodGP.Tests
             Save.Instance.Reset();
             var expectedTracks = M.CupTracks("sandcastle"); Assert.Greater(expectedTracks.Count, 0, "at least one Sandcastle track is available");
             int attempts = 0; Cup cup = null; bool podium = false;
+            Save.Instance.SetTier("novice");     // (its cup records live under the web game's "easy" key)
             while (attempts++ < 4 && !podium)
             {
                 G.ShowScreen("mode", null, true); yield return Frames(4);
                 Click("cup"); yield return WaitScreen("cups");
-                Click("cup-sandcastle"); yield return WaitScreen("difficulty");
-                Click("diff-easy"); yield return WaitScreen("select");
+                Click("cup-sandcastle"); yield return WaitScreen("select");
+                Assert.AreEqual("novice", Save.Instance.Tier);
                 Click("go"); yield return WaitScreen("cupIntro");
-                cup = M.cup; Assert.IsNotNull(cup); Assert.AreEqual(expectedTracks.Count, cup.raceCount, "cup has one race per available track");
+                cup = M.cup; Assert.IsNotNull(cup); Assert.AreEqual(expectedTracks.Count, cup.raceCount, "cup has one race per available track"); Assert.AreEqual("novice", cup.difficulty, "the cup is raced at the player's level");
                 int coinsBefore = Save.Instance.coins; int raceCoins = 0;
                 var coinLog = new List<string>(); var offCoins = Events.Bus.On("coins", d => coinLog.Add(d.name + ":" + d.n));
                 for (int i = 0; i < cup.raceCount; i++)
@@ -158,7 +159,7 @@ namespace DriftwoodGP.Tests
                 Assert.AreEqual(snapshot, SaveCodec.ToJson(Save.Instance.state, false), "save persisted across a simulated restart");
                 Assert.AreEqual(podium, Save.Instance.CupUnlocked("tempest"));
             }
-            Assert.IsTrue(podium, "the autopilot reached the podium on easy within 4 attempts");
+            Assert.IsTrue(podium, "the autopilot reached the podium at the novice level within 4 attempts");
             // the Tempest cup is open but has no available track in this branch: it must say so instead of starting
             G.ShowScreen("cups", null, true); yield return Frames(6);
             var tempestAvail = M.CupTracks("tempest");
@@ -261,7 +262,12 @@ namespace DriftwoodGP.Tests
             kb = Keyboard.current ?? InputSystem.AddDevice<Keyboard>();
             Func<bool> focused = () => Sys.nav.Current() != null;
             yield return WaitScreen("title"); Assert.IsTrue(focused(), "title has a focused control");
-            yield return KeyTap(Key.Enter); yield return WaitScreen("mode");                 // Play
+            yield return KeyTap(Key.Enter); yield return WaitScreen("tier");                 // Play: a new profile picks its driver level first
+            Assert.IsTrue(focused(), "the level screen has a focused control"); Assert.IsFalse(Save.Instance.TierChosen);
+            yield return KeyTap(Key.Escape); yield return WaitScreen("title");
+            yield return KeyTap(Key.Enter); yield return WaitScreen("tier");
+            yield return KeyTap(Key.LeftArrow); yield return KeyTap(Key.Enter); yield return WaitScreen("mode");     // Amateur has the focus: one left = Novice
+            Assert.IsTrue(Save.Instance.TierChosen); Assert.AreEqual("novice", Save.Instance.Tier);
             Assert.IsTrue(focused());
             yield return KeyTap(Key.RightArrow); yield return KeyTap(Key.Enter); yield return WaitScreen("tracks");      // Quick Race
             Assert.IsTrue(focused(), "tracks has a focused control");
@@ -272,13 +278,13 @@ namespace DriftwoodGP.Tests
             Assert.AreEqual("tt", M.draft.mode);
             yield return KeyTap(Key.Escape); yield return WaitScreen("mode");
             yield return KeyTap(Key.LeftArrow); yield return KeyTap(Key.LeftArrow); yield return KeyTap(Key.Enter); yield return WaitScreen("cups");
-            yield return KeyTap(Key.Enter); yield return WaitScreen("difficulty");
             yield return KeyTap(Key.Enter); yield return WaitScreen("select");
             Assert.IsTrue(focused(), "select has a focused control");
             yield return KeyTap(Key.E); yield return KeyTap(Key.DownArrow); yield return KeyTap(Key.Q);              // switch tab and back
-            yield return KeyTap(Key.Escape); yield return WaitScreen("difficulty");
             yield return KeyTap(Key.Escape); yield return WaitScreen("cups");
             yield return KeyTap(Key.Escape); yield return WaitScreen("mode");
+            yield return KeyTap(Key.Escape); yield return WaitScreen("title");
+            yield return KeyTap(Key.Enter); yield return WaitScreen("mode");                 // Play again: the level is chosen, no more question
             yield return KeyTap(Key.Escape); yield return WaitScreen("title");
             yield return KeyTap(Key.DownArrow);
             yield return KeyTap(Key.Enter); yield return WaitScreen("garage");  // Garage
@@ -325,24 +331,25 @@ namespace DriftwoodGP.Tests
             yield return Boot();
             Save.Instance.Reset(); Save.Instance.AddCoins(2000, "test");
             yield return WaitScreen("title");
-            yield return MouseClickOn("play"); yield return WaitScreen("mode");
+            yield return MouseClickOn("play"); yield return WaitScreen("tier");
+            yield return MouseClickOn("tier-amateur"); yield return WaitScreen("mode"); Assert.AreEqual("amateur", Save.Instance.settings.tier);
+            yield return MouseClickOn("tier"); yield return WaitScreen("tier");                 // the level button on the mode screen
+            yield return MouseClickOn("back"); yield return WaitScreen("mode"); Assert.AreEqual("amateur", Save.Instance.Tier, "backing out changes nothing");
             yield return MouseClickOn("quick"); yield return WaitScreen("tracks");
             yield return MouseClickOn("track-coconut_cove"); yield return Frames(4);
             Assert.AreEqual("coconut_cove", M.draft.track, "clicking a track selects it");
-            yield return MouseClickOn("diff-hard"); yield return Frames(2); Assert.AreEqual("hard", M.draft.difficulty);
-            yield return MouseClickOn("diff-normal");
+            yield return MouseClickOn("tier-pro"); yield return Frames(2); Assert.AreEqual("pro", Save.Instance.Tier, "the level pills set the profile's level");
+            yield return MouseClickOn("tier-amateur"); Assert.AreEqual("amateur", Save.Instance.Tier);
             yield return MouseClickOn("next"); yield return WaitScreen("select");
             yield return MouseClickOn("tab-drivers"); yield return Frames(6);
             yield return MouseClickOn("tab-karts"); yield return Frames(6);
             yield return MouseClickOn("back"); yield return WaitScreen("tracks");
             yield return MouseClickOn("back"); yield return WaitScreen("mode");
             yield return MouseClickOn("cup"); yield return WaitScreen("cups");
-            yield return MouseClickOn("cup-sandcastle"); yield return WaitScreen("difficulty");
-            yield return MouseClickOn("diff-normal"); yield return WaitScreen("select");
+            yield return MouseClickOn("cup-sandcastle"); yield return WaitScreen("select");
             yield return MouseClickOn("go"); yield return WaitScreen("cupIntro");
             yield return MouseClickOn("back"); yield return WaitScreen("select");        // 0 races done: leaving the intro needs no confirmation
             Assert.IsNull(M.cup);
-            yield return MouseClickOn("back"); yield return WaitScreen("difficulty");
             yield return MouseClickOn("back"); yield return WaitScreen("cups");
             yield return MouseClickOn("back"); yield return WaitScreen("mode");
             yield return MouseClickOn("back"); yield return WaitScreen("title");

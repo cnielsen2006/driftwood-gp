@@ -13,7 +13,7 @@ namespace DriftwoodGP.Tests
 {
     /// <summary>
     /// Whole-game QA at parity with the web version's `npm test` scenario files (tools/scen/cupfull.mjs, modes.mjs, robust.mjs), through the real menu flow of the
-    /// real boot scene, items ON everywhere: full Sandcastle and Tempest championships at every difficulty, time trial and quick races (1 and 5 laps) on all six
+    /// real boot scene, items ON everywhere: full Sandcastle and Tempest championships at every driver level, time trial and quick races (1 and 5 laps) on all six
     /// tracks, pause / resume / restart / quit in every phase, finish edge cases, rapid restarts without growth in meshes / materials / textures / GameObjects / memory.
     /// </summary>
     public class QaFlowTests
@@ -74,10 +74,10 @@ namespace DriftwoodGP.Tests
 
         // ------------------------------------------------------------------ championships
         [UnityTest, Timeout(1500000)]
-        public IEnumerator FullChampionship([Values("sandcastle", "tempest")] string cupId, [Values("junior", "easy", "normal", "hard")] string diff)
+        public IEnumerator FullChampionship([Values("sandcastle", "tempest")] string cupId, [Values("novice", "amateur", "pro")] string diff)
         {
             yield return Boot();
-            Save.Instance.Reset();
+            Save.Instance.Reset(); Save.Instance.SetTier(diff);
             int[] pts = Cfg.Race.points; int perRace = 0; foreach (var p in pts) perRace += p;
             G.ShowScreen("mode", null, true); yield return Frames(4);
             Click("cup"); yield return WaitScreen("cups");
@@ -88,8 +88,7 @@ namespace DriftwoodGP.Tests
                 Save.Instance.state.unlockedCups.Add("tempest"); Save.Instance.Persist();    // as a Sandcastle podium does (that path is covered by MenuFlowTests / the sandcastle cases)
                 G.ShowScreen("cups", null, true); yield return Frames(6);
             }
-            Click("cup-" + cupId); yield return WaitScreen("difficulty");
-            Click("diff-" + diff); yield return WaitScreen("select");
+            Click("cup-" + cupId); yield return WaitScreen("select");
             Click("go"); yield return WaitScreen("cupIntro");
             var cup = M.cup; Assert.IsNotNull(cup); Assert.AreEqual(3, cup.raceCount, "cups are three races long");
             CollectionAssert.AreEqual(Cups.ById(cupId).tracks, cup.tracks, "the cup's own tracks, in order");
@@ -99,7 +98,9 @@ namespace DriftwoodGP.Tests
                 Click("start"); yield return Frames(3);
                 Assert.AreEqual("race", G.screen); var race = G.race; Assert.AreEqual(cup.tracks[i], race.track.id);
                 var sys = ItemSystem.Of(race); Assert.IsNotNull(sys, "item system exists"); Assert.IsTrue(sys.enabled, "items are ON in a championship race"); Assert.Greater(race.itemBoxes.Count, 6, "item boxes on " + race.track.id);
-                Assert.AreEqual(8, race.racers.Count); Assert.AreEqual(diff, race.difficulty);
+                Assert.AreEqual(8, race.racers.Count); Assert.AreEqual(Tiers.Difficulty(diff, cup.tracks[i]), race.difficulty, "the race sits on its rung of the level's ladder");
+                int lvl = Tiers.RivalUpgradeLevel(diff, Tiers.Stage(cup.tracks[i]));
+                foreach (var r in race.racers) if (!r.isPlayer) { Assert.AreEqual(lvl, r.spec.upgrades.speed, "rival upgrade level"); Assert.AreEqual(race.difficulty, r.spec.aiDifficulty); }
                 DebugHooks.SetAutopilot(true); DebugHooks.SkipCountdown(); yield return Frames(2);
                 string[] ids = { "coconut", "jelly", "storm", "gull" };
                 for (int k = 0; k < 4; k++) { DebugHooks.Simulate(20f); DebugHooks.GiveItem(ids[k]); DebugHooks.UseItem(); yield return null; }

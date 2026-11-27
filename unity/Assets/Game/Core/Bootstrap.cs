@@ -21,6 +21,8 @@ namespace DriftwoodGP
         {
             DontDestroyOnLoad(gameObject);
             var o = LaunchOptions.Current;
+            // scripted / screenshot runs (tools, smoke tests; their scripts reset the save, hand out coins ...) work on a scratch profile, never on the player's own
+            if (o.script != null || o.shotsDir != null) Save.UseFile(Path.Combine(Application.temporaryCachePath, "driftwood-gp-scripted-save.json"));
             ErrorWatch.Start();
             Quality.SelectTier();
             Gfx.ConfigureMeshes();
@@ -75,7 +77,7 @@ namespace DriftwoodGP
             if (o.tilt) game.input.SetScheme(ControlScheme.Tilt);
             bool shots = o.shotsDir != null || o.quitAfter || o.script != null;
             if (o.autostart || o.screen == "paused" || o.screen == "results")
-                game.StartRace(new StartRaceOptions { track = o.track, laps = o.laps, difficulty = o.difficulty, autopilot = o.autopilot || o.screen == "results", seed = o.seed, hasSeed = o.hasSeed });
+                game.StartRace(new StartRaceOptions { track = o.track, laps = o.laps, difficulty = o.tier != null ? Tiers.Difficulty(o.tier, o.track) : o.difficulty, autopilot = o.autopilot || o.screen == "results", seed = o.seed, hasSeed = o.hasSeed });
             else if (Menus.ScreenCatalog.IsMenuScreen(o.screen)) Menus.MenuDebug.ShowScreen(game, o.screen);
             else game.ShowScreen("title");
             game.ready = true;
