@@ -40,12 +40,14 @@ namespace DriftwoodGP
         }
 
         /// <summary>What the settings resolve to right now: level, shadows, shadow size, particle density, render scale.</summary>
-        public struct State { public string level; public bool auto, shadows; public int shadowSize; public float particles, renderScale; }
+        public struct State { public string level; public bool auto, shadows; public int shadowSize; public float particles, renderScale, propDensity; }
         public static State Resolve(SaveSettings s, bool mobile)
         {
             string level = LevelOf(s); var p = Preset(level);
             float cap = mobile ? 0.85f : 1f;       // phones: never render above 85 % of native by default
-            return new State { level = level, auto = s.quality == "auto", shadows = s.shadows && p.shadows, shadowSize = p.shadowSize, particles = p.particles, renderScale = Mathf.Clamp(p.res * s.resScale * cap, 0.5f, 1f) };
+            int size = mobile ? Mathf.Min(p.shadowSize, 1024) : p.shadowSize;      // the mobile URP tier uses a 1024 map
+            float props = level == "low" ? 0.5f : level == "medium" ? 0.75f : 1f;  // scenery density (fewer palms / bushes on weaker GPUs)
+            return new State { level = level, auto = s.quality == "auto", shadows = s.shadows && p.shadows, shadowSize = size, particles = p.particles, renderScale = Mathf.Clamp(p.res * s.resScale * cap, 0.5f, 1f), propDensity = props };
         }
 
         static UniversalRenderPipelineAsset Asset { get { return GraphicsSettings.currentRenderPipeline as UniversalRenderPipelineAsset; } }

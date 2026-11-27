@@ -29,7 +29,7 @@ namespace DriftwoodGP.UI
         MinimapView minimap; bool compact;
         // animations
         float countT = -1f, toastT = -1f, coinPop = 1f, posPop = 1f, fadeTarget; float fadeCur; float bannerT = -1f;
-        int lastPos; string lastItem; string toastKind = "";
+        int lastPos, lastLap = -1, lastCentis = -1, lastCount = -1, lastKmh = -1; float lastBar = -1f; string lastItem; string toastKind = "";
         float resultsShownAt = -1f;
 
         public HudView(VisualElement panelRoot, HudHandlers handlers)
@@ -192,12 +192,14 @@ namespace DriftwoodGP.UI
         {
             if (race == null || race.player == null) return;
             var p = race.player; var k = p.kart;
-            lapL.text = "LAP " + Mathf.Min(race.laps, p.lapsDone + 1) + "/" + race.laps;
-            timeL.text = Ui.ClockText(race.phase == RacePhase.Countdown ? 0f : (p.finished ? p.finishTime : race.time));
+            // text is only rebuilt when the value changes (no per-frame string garbage on phones)
+            int lapNow = Mathf.Min(race.laps, p.lapsDone + 1); if (lapNow != lastLap) { lastLap = lapNow; lapL.text = "LAP " + lapNow + "/" + race.laps; }
+            float tShow = race.phase == RacePhase.Countdown ? 0f : (p.finished ? p.finishTime : race.time);
+            int centis = Mathf.FloorToInt(tShow * 100f); if (centis != lastCentis) { lastCentis = centis; timeL.text = Ui.ClockText(tShow); }
             if (p.position != lastPos) { lastPos = p.position; posN.text = Ui.OrdText(p.position); posPop = 0f; }
-            posOf.text = "/ " + race.racers.Count;
-            speedN.text = Mathf.RoundToInt(Mathf.Abs(k.vF) * 3.6f).ToString();
-            speedBar.style.width = new StyleLength(new Length(Mathf.Min(100f, Mathf.Abs(k.vF) / 40f * 100f), LengthUnit.Percent));
+            if (race.racers.Count != lastCount) { lastCount = race.racers.Count; posOf.text = "/ " + lastCount; }
+            int kmh = Mathf.RoundToInt(Mathf.Abs(k.vF) * 3.6f); if (kmh != lastKmh) { lastKmh = kmh; speedN.text = kmh.ToString(); }
+            float barPct = Mathf.Round(Mathf.Min(100f, Mathf.Abs(k.vF) / 40f * 100f)); if (barPct != lastBar) { lastBar = barPct; speedBar.style.width = new StyleLength(new Length(barPct, LengthUnit.Percent)); float u = barPct / 100f; speedBar.style.backgroundColor = u < 0.5f ? Color.Lerp(Hex.Srgb(0x35d07f), Ui.Sun, u * 2f) : Color.Lerp(Ui.Sun, Ui.Coral, (u - 0.5f) * 2f); }
             string id = k.heldItem != null ? k.heldItem.id : null;
             if (id != lastItem)
             {

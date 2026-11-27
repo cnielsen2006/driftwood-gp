@@ -87,6 +87,8 @@ namespace DriftwoodGP
             if (game != null && focusSeen && !Application.isBatchMode && LaunchOptions.Current.shotsDir == null) game.OnFocusLost();
         }
 
+        void OnDestroy() { if (game != null) { game.ready = false; Game.ClearInstance(game); } }
+
         void OnApplicationPause(bool paused) { if (paused && game != null && !Application.isBatchMode) game.OnFocusLost(); }
     }
 
@@ -109,6 +111,7 @@ namespace DriftwoodGP
                 if (o.screen == "paused") game.Pause();
                 if (o.screen == "results") { race.Simulate(400f); game.raceView.Tick(1f / 60f); }
             }
+            if (o.hasClick) yield return ClickAt(o.click[0], o.click[1]);
             PerfStats.Take();
             float t0 = race != null ? race.time : 0f; float startedAt = Time.realtimeSinceStartup;
             int count = o.shotCount;
@@ -138,6 +141,21 @@ namespace DriftwoodGP
             if (game.race != null) Debug.Log("[STATE] " + DebugHooks.State().Replace("\n", " "));
             Debug.Log("[SHOTS DONE] realSeconds=" + (Time.realtimeSinceStartup - startedAt).ToString("F1", CultureInfo.InvariantCulture));
             if (o.quitAfter) Quit();
+        }
+
+        /// <summary>Inject a left mouse click at a screen pixel (origin bottom-left) through the Input System.</summary>
+        static IEnumerator ClickAt(float x, float y)
+        {
+            var mouse = UnityEngine.InputSystem.Mouse.current;
+            if (mouse == null) { mouse = UnityEngine.InputSystem.InputSystem.AddDevice<UnityEngine.InputSystem.Mouse>(); }
+            var pos = new Vector2(x, y);
+            UnityEngine.InputSystem.InputSystem.QueueStateEvent(mouse, new UnityEngine.InputSystem.LowLevel.MouseState { position = pos });
+            for (int i = 0; i < 3; i++) yield return null;
+            UnityEngine.InputSystem.InputSystem.QueueStateEvent(mouse, new UnityEngine.InputSystem.LowLevel.MouseState { position = pos, buttons = 1 });
+            for (int i = 0; i < 3; i++) yield return null;
+            UnityEngine.InputSystem.InputSystem.QueueStateEvent(mouse, new UnityEngine.InputSystem.LowLevel.MouseState { position = pos, buttons = 0 });
+            for (int i = 0; i < 20; i++) yield return null;
+            Debug.Log("[CLICK] at " + x + "," + y + " -> screen=" + (Game.Instance != null ? Game.Instance.screen : "?"));
         }
 
         static void ApplyCam(Game game, Camera cam, LaunchOptions o)

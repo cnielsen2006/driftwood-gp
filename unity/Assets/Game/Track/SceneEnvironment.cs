@@ -14,7 +14,7 @@ using DriftwoodGP.Data;
 
 namespace DriftwoodGP
 {
-    public sealed class EnvOptions { public bool shadows = true; public int shadowSize = 2048; }
+    public sealed class EnvOptions { public bool shadows = true; public int shadowSize = 2048; public float propDensity = 1f; }
 
     public sealed class SceneEnvironment : IDisposable
     {
@@ -23,7 +23,7 @@ namespace DriftwoodGP
         Material skyMat, waterMat; GameObject water, clouds; TrackVisual trackVisual; Texture2D depthTex; Mesh terrainMesh;
         readonly List<EnvUpdater> updaters = new List<EnvUpdater>();
         readonly List<UnityEngine.Object> owned = new List<UnityEngine.Object>();
-        float time; Material prevSky; bool prevFog;
+        float time; Material prevSky; bool prevFog; float propDensity = 1f;
 
         public static SceneEnvironment Build(Track track, Theme theme, Transform parent, EnvOptions opts = null)
         {
@@ -32,7 +32,7 @@ namespace DriftwoodGP
 
         void Init(Track track, Theme theme, Transform parent, EnvOptions opts)
         {
-            this.track = track; this.theme = theme;
+            this.track = track; this.theme = theme; propDensity = opts.propDensity;
             root = new GameObject("environment"); if (parent != null) root.transform.SetParent(parent, false);
             var rng = new Rng((uint)(track.def.scenery.seed * 7919 + 5));
             field = TerrainField.Create(track, theme); Height = field.Height;
@@ -155,7 +155,7 @@ namespace DriftwoodGP
         GameObject ScatterProps(Rng rng)
         {
             var group = new GameObject("props");
-            var sc = track.def.scenery; float density = sc.density; float L = track.length;
+            var sc = track.def.scenery; float density = sc.density * propDensity; float L = track.length;
             var lists = new Dictionary<string, List<Inst>>(); var order = new List<string>();
             Action<string, Inst> push = (kind, o) => { List<Inst> a; if (!lists.TryGetValue(kind, out a)) { lists[kind] = a = new List<Inst>(); order.Add(kind); } a.Add(o); };
             foreach (var rule in theme.props)

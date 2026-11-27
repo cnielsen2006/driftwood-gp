@@ -37,6 +37,7 @@ namespace DriftwoodGP
     public sealed class Game
     {
         public static Game Instance { get; private set; }
+        public static void ClearInstance(Game g) { if (Instance == g) Instance = null; }
 
         public readonly Camera camera; public readonly VisualElement ui; public readonly GameInput input = new GameInput();
         public Race race; public RaceView raceView; public HudView hud; public TouchControlsView touch; public MenuBackdrop backdrop;
@@ -103,6 +104,8 @@ namespace DriftwoodGP
 
         ControlScheme ResolveScheme()
         {
+            if (LaunchOptions.Current.tilt) return ControlScheme.Tilt;          // command-line overrides (debug: -touch / -tilt)
+            if (LaunchOptions.Current.touch) return ControlScheme.Touch;
             return GameInput.Resolve(Save.Instance.settings.controlScheme, TiltInput.SensorsAvailable, GameInput.IsTouchDevice);
         }
 
@@ -131,7 +134,7 @@ namespace DriftwoodGP
             race = new Race(new RaceOptions { track = opts.track, racers = racers, laps = opts.laps, difficulty = opts.difficulty, mode = opts.mode, autopilot = opts.autopilot, seed = opts.seed, items = opts.items && opts.mode != "timetrial" });
             var qs = QualityState();
             Quality.ApplyRenderScale(qs.renderScale);
-            raceView = RaceView.Create(race, camera, new RaceViewOptions { shadows = qs.shadows, shadowSize = qs.shadowSize, particles = qs.particles });
+            raceView = RaceView.Create(race, camera, new RaceViewOptions { shadows = qs.shadows, shadowSize = qs.shadowSize, particles = qs.particles, propDensity = qs.propDensity });
             hud = new HudView(ui, new HudHandlers { onAgain = () => RestartRace(), onMenu = () => EndRace("title") });
             hud.Attach(race);
             var scheme = ResolveScheme();
@@ -217,7 +220,7 @@ namespace DriftwoodGP
                     race.Update(dt, control, input.Consume("reset"));
                     raceView.Tick(dt);
                     hud.Update(dt);
-                    if (input.scheme == ControlScheme.Tilt || input.tilt.debugActive) { hud.ShowTilt(true); hud.SetTiltValue(control.steer); }
+                    if (input.scheme == ControlScheme.Tilt || input.tilt.debugActive) { hud.ShowTilt(true); hud.SetTiltValue(input.tilt.steer); }
                 }
                 else if (paused) { input.Consume("reset"); }
             }

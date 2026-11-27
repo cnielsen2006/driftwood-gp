@@ -12,7 +12,7 @@ using UnityEngine;
 
 namespace DriftwoodGP
 {
-    public sealed class RaceViewOptions { public bool shadows = true; public int shadowSize = 2048; public float particles = 1f; }
+    public sealed class RaceViewOptions { public bool shadows = true; public int shadowSize = 2048; public float particles = 1f, propDensity = 1f; }
 
     public sealed class RaceView : MonoBehaviour
     {
@@ -38,7 +38,7 @@ namespace DriftwoodGP
         {
             this.race = race; this.cam = cam; root = transform; shadowsOn = q.shadows;
             var theme = Themes.Get(race.track.themeId);
-            env = SceneEnvironment.Build(race.track, theme, root, new EnvOptions { shadows = q.shadows, shadowSize = q.shadowSize });
+            env = SceneEnvironment.Build(race.track, theme, root, new EnvOptions { shadows = q.shadows, shadowSize = q.shadowSize, propDensity = q.propDensity });
             env.SetShadows(q.shadows, q.shadowSize);
             particles = new ParticleFx(root, 1600) { density = Mathf.Clamp01(q.particles), enabled = q.particles > 0f };
             foreach (var k in race.karts) kartViews.Add(new KartView(k, root));

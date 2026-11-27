@@ -1,0 +1,12 @@
+# ninja log v5
+21	134	8174487917302762	FramePacing/CMakeFiles/swappywrapper.dir/UnitySwappyWrapper.cpp.o	6e94e5104d0b24d8
+137	284	8174487918431016	C:/projects/BeachBuggyRacing/unity/Library/Bee/Android/Prj/IL2CPP/Gradle/unityLibrary/build/intermediates/cxx/RelWithDebInfo/1y96w695/obj/arm64-v8a/libswappywrapper.so	40ec0ffd1148f16a
+11	965	8174487925557471	GameActivity/CMakeFiles/game.dir/UGAInputKeyEvent.cpp.o	8afcde1257d0712b
+16	991	8174487925828480	GameActivity/CMakeFiles/game.dir/UGAInputMotionEvent.cpp.o	ea79b1f244a9005e
+4	998	8174487925868950	GameActivity/CMakeFiles/game.dir/UGAConfiguration.cpp.o	503ea3dd9ee80d24
+13	999	8174487925889031	GameActivity/CMakeFiles/game.dir/UGAEntry.cpp.o	389985cb2d962aab
+1	1043	8174487926330599	GameActivity/CMakeFiles/game.dir/UGADebug.cpp.o	f81c6eb0da4e53d4
+18	1171	8174487927597281	GameActivity/CMakeFiles/game.dir/UGASoftKeyboard.cpp.o	f1003b8975453d2c
+9	1279	8174487928681982	GameActivity/CMakeFiles/game.dir/UGAInput.cpp.o	d873aeaa7e0c2b4f
+6	1376	8174487929619885	GameActivity/CMakeFiles/game.dir/UGAApplication.cpp.o	7731622312838220
+1376	1463	8174487930523736	C:/projects/BeachBuggyRacing/unity/Library/Bee/Android/Prj/IL2CPP/Gradle/unityLibrary/build/intermediates/cxx/RelWithDebInfo/1y96w695/obj/arm64-v8a/libgame.so	a73d49104d9689e1

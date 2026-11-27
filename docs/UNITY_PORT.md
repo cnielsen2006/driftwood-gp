@@ -109,3 +109,49 @@ Required harness (lives in `Assets/Editor` + `Assets/Tests`):
 2. **Kart models** and **audio synth** (parallel with 1, separate assemblies).
 3. **Items & abilities**, **five more tracks + themes + hazards**, **menus / save / championship / time trial / garage**.
 4. **Integration & QA** — parity with the web game, performance on mobile settings, builds, README.
+
+## Milestone 1 notes (as built) - read before extending
+
+**Layout actually used:** `unity/Assets/Game` (asmdef `DriftwoodGP`, flat namespace `DriftwoodGP`, `DriftwoodGP.Data`, `DriftwoodGP.UI`), `Assets/Editor`
+(`DriftwoodGP.Editor`: `ProjectSetup`, `Build`, `PlayRun`), `Assets/Tests/EditMode`, `Assets/Shaders`. The placeholder asmdefs for Audio / KartModels were NOT created
+(nothing needed them to compile); when those branches merge, add them to `DriftwoodGP.asmdef` references and write the two small adapters (see below).
+
+**Sim / view split.** `Race`, `Kart`, `AIDriver`, `Track` are plain C# and run headless (`new Race(opts)`, `race.Simulate(s)`, `race.Step(dt, control)`).
+Views read them: `RaceView` (MonoBehaviour; environment, `KartView`s, `ParticleFx`, coins, chase camera, audio voices), `HudView`, `MinimapView`.
+`Game` (state machine, `Game.Instance`) is created by `Bootstrap` (the one object in `Main.unity`). `Kart.UpdateVisual` computes the smoothed visual state (lean, bounce...)
+in plain C#; `KartView` only applies it.
+
+**Coordinate mirroring - decisions and one correction to this spec.**
+- The whole sim runs in Unity space. Track data files (`Data/Tracks/*.cs`) are written with the WEB numbers verbatim and converted once in `Track` / `TerrainField` /
+  `SceneEnvironment` (x -> -x, island e/w swapped, placements/clearZones mirrored). Free-form extras (`TrackDef.extra`, `TerrainDef.extra`, `HazardDef`) stay in web coordinates:
+  call `Coord.X / Coord.P` when you read positions out of them.
+- Heading `h`: forward `(sin h, 0, cos h)`, right `(cos h, 0, -sin h)`, h INCREASES to the right (h_unity = -h_web). Semantic values are unchanged: `lat` + = right,
+  bank + = leans right, `vS` + = right, `driftDir` + = right, steer + = right, `Track.curv` + = LEFT turn. The AI therefore only changes where it uses raw angles
+  (`steer = +err * 2.4`, reversing `-d * 2`). `Kart.yawRate` is `-yawRate_web`.
+- Euler angles applied to MODEL parts (body roll, driver lean, front wheel steer, drift slide) are negated relative to the web (the model frame is mirrored): `Kart.UpdateVisual`
+  already produces Unity-signed values. Camera roll is a local rotation and keeps its screen meaning (positive = head tilts left); `ChaseCamera` computes it.
+- **Winding: the statement above ("index order ports unchanged if vertices are mirrored") is WRONG.** Mirroring flips a triangle's apparent winding AND Unity's front face rule
+  is the same "cross(b-a, c-a) points at the viewer" rule as three's, so mirrored triangles must have two indices swapped. `Mesher` handles it at one boundary:
+  `new Mesher()` = Unity space (inputs are Unity coordinates, orient quads with a normal); `Mesher.Web()` = WEB space (copy web builder code verbatim; x is mirrored and winding
+  flipped on the way in). `MesherTests` verifies outward-facing triangles in both modes.
+- Theme terrain functions: `env.Noise/Fbm` are WEB-space - write `float wx = -x;` and use `wx` where the web formula used `x` (offsets like `+ 3` must apply to the web x).
+  `TrackTests.TerrainFieldIsTheMirrorImageOfTheWebTerrain` checks heights / sdf against numbers computed by the web game.
+
+**Shaders** (`Assets/Shaders`, hand-written URP HLSL; colour properties are `Vector`s holding LINEAR values - a `Color` property double-converts): `Driftwood/VertexLit`
+(sun + hemisphere + URP main-light shadows + fog, `_Spec/_Metal` chrome, `_Emission`, double-sided, shadow receive off), `Unlit` (textured / blend modes / fog),
+`Particle` (billboards, additive or alpha), `Water`, `Sky` (RenderSettings.skybox). Lighting globals `_DW_*` are set by `SceneEnvironment`; materials come from `DWMaterials`.
+All vertex colours are linear (`Hex.Linear`). Projects must keep the shaders in Always Included Shaders (`ProjectSetup` does).
+
+**How to extend**
+- *Theme*: build a `Theme` (see `BeachTheme.cs`, header of `Theme.cs`) and `Themes.Register(t)`; prop builders return `Mesher.Web()` meshes; set `decorate` for set pieces (add `EnvUpdater`s).
+- *Track*: `Data/Tracks/<Name>.cs` with `static TrackDef Create()` (web numbers), `TrackRegistry.Register(def)` in `TrackRegistry`'s static constructor.
+- *Entity*: implement `IRaceEntity` (sim, `Update(dt, race)`), optionally `IRaceEntityView` (`Attach(RaceView)`, `UpdateVisual`, `Dispose`); `race.AddEntity(e)`.
+  Items / hazards plug in through `Race.ItemSystemFactory` (`IItemSystem`, `IItemAI` for the AI hooks) and `Race.HazardSpawner`; `race.dangers` feeds `AIDriver`.
+- *HUD module*: `hud.AddModule(IHudModule)`; the item slot is `hud.itemSlot` / `hud.itemRenderer`; `hud.root` is the safe-area overlay.
+- *Screen*: `IGameScreen` (+ `IUpdatableScreen`), `game.RegisterScreen(name, s)`, `game.ShowScreen(name)`.
+- *Kart models*: `KartModels.Factory = new MyAdapter()` (`IKartModelFactory`, contract in `Kart/KartModel.cs`). *Audio*: `GameAudio.Current = new MyAdapter()` (`IGameAudio`, `Core/GameAudio.cs`).
+
+**Harness:** `bash tools/unity.sh test editmode` (46 tests), `bash tools/shots.sh -autostart -autopilot -seconds 20 -shotCount 3 -shots unity/Shots/x -quitAfter`
+(editor play mode on the real GPU; options in `Core/LaunchOptions.cs`: `-track -laps -difficulty -place s,lat,speed -cam x,y,z,lx,ly,lz -screen paused|results|title -touch -tilt -tiltRoll`),
+`bash tools/unity.sh run DriftwoodGP.Editor.ProjectSetup.Run | Build.Windows | Build.Android` (add `-development` for profiler counters in the stats lines),
+`unity/Builds/Windows/DriftwoodGP.exe -autostart -autopilot -seconds 20 -shots <dir> -quitAfter`. Debug hooks: `DebugHooks` (state / StartQuickRace / SetAutopilot / Simulate / SkipCountdown / PlacePlayer).
