@@ -54,6 +54,33 @@ namespace DriftwoodGP.Tests
         }
 
         [UnityTest]
+        public IEnumerator AudioIsLiveWithOneListenerAndFollowsTheGameState()
+        {
+            yield return Boot();
+            var g = DebugHooks.Game; var A = DriftwoodGP.Audio.GameAudio.Instance;
+            Assert.IsInstanceOf<SynthAudio>(GameAudio.Current, "the synth is registered in play mode");
+            Assert.AreEqual(1, Object.FindObjectsByType<AudioListener>().Length, "exactly one AudioListener (the game camera's)");
+            Assert.IsTrue(A.DebugState().Initialized, "audio initialised at boot");
+            for (int i = 0; i < 10; i++) yield return null;
+            Assert.AreEqual("menu", A.DebugState().Music, "title music");
+            DebugHooks.StartQuickRace("coconut_cove", 2, "easy", autopilot: true, seed: 3);
+            DebugHooks.SkipCountdown();
+            for (int i = 0; i < 30; i++) yield return null;
+            var st = A.DebugState();
+            Assert.AreEqual("race_beach", st.Music, "Coconut Cove plays the beach tune");
+            Assert.GreaterOrEqual(st.Engines, 2, "player + nearby rivals have engine voices"); Assert.LessOrEqual(st.Engines, 4, "engine voices are capped (player + 3 nearest)");
+            Assert.AreEqual(4, st.Loops, "skid / offroad / boost / wind loops");
+            g.Pause(); Assert.AreEqual("paused", A.DebugState().ContextState, "pausing silences everything");
+            g.Resume(); Assert.AreEqual("running", A.DebugState().ContextState);
+            DebugHooks.Simulate(120f); yield return null;
+            Assert.IsTrue(g.hud.ResultsShowing); Assert.AreEqual("results", A.DebugState().Music, "results tune");
+            g.EndRace("title"); yield return null; yield return null;
+            Assert.AreEqual("menu", A.DebugState().Music, "back to the menu tune"); Assert.AreEqual(0, A.DebugState().Engines, "engines stopped with the race");
+            Assert.AreEqual(1, Object.FindObjectsByType<AudioListener>().Length, "still exactly one AudioListener");
+            Assert.AreEqual(0, errors, "no errors / exceptions logged");
+        }
+
+        [UnityTest]
         public IEnumerator RaceCanBeRestartedAndFinishesWithResults()
         {
             yield return Boot();

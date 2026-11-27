@@ -3,6 +3,7 @@
     "rootNamespace": "DriftwoodGP.Tests",
     "references": [
         "DriftwoodGP",
+        "DriftwoodGP.Audio",
         "UnityEngine.TestRunner",
         "UnityEditor.TestRunner"
     ],

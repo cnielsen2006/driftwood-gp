@@ -76,8 +76,12 @@ namespace DriftwoodGP
             IGameScreen old; if (prev != null && screens.TryGetValue(prev, out old)) old.Hide(this);
             screen = name;
             IGameScreen s; if (screens.TryGetValue(name, out s)) s.Show(this, data);
+            if (race == null) SyncMusic(name);
             Events.Bus.Emit("screen", new EvData { name = name, type = prev });
         }
+
+        /// <summary>Menu music (web main.js syncMusic): the "results" screen has its own tune, everything else plays "menu".</summary>
+        static void SyncMusic(string screenName) { try { GameAudio.PlayMusic(screenName == "results" ? "results" : "menu"); } catch (Exception) { /* optional */ } }
 
         // ---------------------------------------------------------------- settings / quality
         public Quality.State QualityState() { return Quality.Resolve(Save.Instance.settings, Application.isMobilePlatform); }

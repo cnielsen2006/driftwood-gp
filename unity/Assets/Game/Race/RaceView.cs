@@ -74,6 +74,7 @@ namespace DriftwoodGP
                 }
             }));
             unsubs.Add(on("spinout", d => { if (d.kart == race.cameraTarget) chase.Shake(0.4f); }));
+            unsubs.Add(on("results", d => GameAudio.PlayMusic("results")));      // web flow.js: the results tune replaces the race music
             unsubs.Add(on("bump", d =>
             {
                 var rf = race.cameraTarget; if (d.a == rf || d.b == rf) chase.Shake(Mathf.Min(0.4f, d.strength * 0.04f));

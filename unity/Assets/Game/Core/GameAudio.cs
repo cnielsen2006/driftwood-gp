@@ -1,8 +1,6 @@
-// Thin audio facade matching the web audio.js contract. The synth is built by another agent (assembly DriftwoodGP.Audio); until it is
-// wired in, GameAudio.Current is a silent implementation, so every call site in the game can already call it.
-//
-// Wiring the real synth (integration step): implement IGameAudio in a small adapter over the Audio assembly's engine and assign
-//   GameAudio.Current = new MyAdapter();   // e.g. from a [RuntimeInitializeOnLoadMethod] in the main assembly
+// Thin audio facade matching the web audio.js contract. GameAudio.Current is the real synth (SynthAudio, assembly DriftwoodGP.Audio) in players and
+// PlayMode runs, and SilentAudio otherwise (EditMode tests, headless sims), so every call site in the game can call it unconditionally.
+// (The synth's own facade is DriftwoodGP.Audio.GameAudio; only SynthAudio talks to it.)
 //
 // Contract (all calls are safe before Init and never throw):
 //   Init()                         create audio (call from a user gesture on platforms that need one); idempotent
