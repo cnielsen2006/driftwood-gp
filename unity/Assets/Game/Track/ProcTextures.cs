@@ -1,65 +1,11 @@
-// Procedural textures (no assets): the boost-pad chevron, the start-gantry banner and a tiny bitmap font used to draw text into them.
+// Procedural textures: the boost-pad chevron and the start-gantry banner. The banner is composed by ComposeBanner (navy, chequered end flags, outlined
+// yellow-orange lettering) from a text coverage mask; the editor script FontSetup rasterises "DRIFTWOOD GP" in the UI font (Baloo 2 ExtraBold) into that
+// mask and bakes the result to Resources/Textures/DriftwoodBanner.png, which Banner() loads. Without the baked file the banner has no lettering.
 using System;
 using UnityEngine;
 
 namespace DriftwoodGP
 {
-    /// <summary>5x7 bitmap font (A-Z, 0-9, a few symbols) used to rasterise text into procedural textures.</summary>
-    public static class PixelFont
-    {
-        const string Glyphs =
-            "A:01110,10001,10001,11111,10001,10001,10001|B:11110,10001,10001,11110,10001,10001,11110|C:01110,10001,10000,10000,10000,10001,01110|" +
-            "D:11110,10001,10001,10001,10001,10001,11110|E:11111,10000,10000,11110,10000,10000,11111|F:11111,10000,10000,11110,10000,10000,10000|" +
-            "G:01110,10001,10000,10111,10001,10001,01111|H:10001,10001,10001,11111,10001,10001,10001|I:01110,00100,00100,00100,00100,00100,01110|" +
-            "J:00111,00010,00010,00010,00010,10010,01100|K:10001,10010,10100,11000,10100,10010,10001|L:10000,10000,10000,10000,10000,10000,11111|" +
-            "M:10001,11011,10101,10101,10001,10001,10001|N:10001,11001,10101,10011,10001,10001,10001|O:01110,10001,10001,10001,10001,10001,01110|" +
-            "P:11110,10001,10001,11110,10000,10000,10000|Q:01110,10001,10001,10001,10101,10010,01101|R:11110,10001,10001,11110,10100,10010,10001|" +
-            "S:01111,10000,10000,01110,00001,00001,11110|T:11111,00100,00100,00100,00100,00100,00100|U:10001,10001,10001,10001,10001,10001,01110|" +
-            "V:10001,10001,10001,10001,10001,01010,00100|W:10001,10001,10001,10101,10101,11011,10001|X:10001,10001,01010,00100,01010,10001,10001|" +
-            "Y:10001,10001,01010,00100,00100,00100,00100|Z:11111,00001,00010,00100,01000,10000,11111|" +
-            "0:01110,10001,10011,10101,11001,10001,01110|1:00100,01100,00100,00100,00100,00100,01110|2:01110,10001,00001,00010,00100,01000,11111|" +
-            "3:11110,00001,00001,01110,00001,00001,11110|4:00010,00110,01010,10010,11111,00010,00010|5:11111,10000,11110,00001,00001,10001,01110|" +
-            "6:00110,01000,10000,11110,10001,10001,01110|7:11111,00001,00010,00100,01000,01000,01000|8:01110,10001,10001,01110,10001,10001,01110|" +
-            "9:01110,10001,10001,01111,00001,00010,01100|!:00100,00100,00100,00100,00100,00000,00100|-:00000,00000,00000,11111,00000,00000,00000|" +
-            ".:00000,00000,00000,00000,00000,01100,01100|?:01110,10001,00001,00010,00100,00000,00100";
-
-        static System.Collections.Generic.Dictionary<char, string[]> map;
-
-        static void Init()
-        {
-            if (map != null) return;
-            map = new System.Collections.Generic.Dictionary<char, string[]>();
-            foreach (var g in Glyphs.Split('|')) map[g[0]] = g.Substring(2).Split(',');
-        }
-
-        /// <summary>Width in glyph cells of `text` (5 per glyph + 1 gap).</summary>
-        public static int Cells(string text) { return text.Length * 6 - 1; }
-
-        /// <summary>Coverage mask (w x h bytes, 0..255, row 0 = TOP) of `text` rendered with cell size `px` pixels, soft edges.</summary>
-        public static float[] Mask(string text, int w, int h, float px, float offX, float offY)
-        {
-            Init();
-            var m = new float[w * h];
-            for (int ci = 0; ci < text.Length; ci++)
-            {
-                string[] rows; if (!map.TryGetValue(char.ToUpperInvariant(text[ci]), out rows)) continue;
-                for (int ry = 0; ry < 7; ry++) for (int rx = 0; rx < 5; rx++)
-                    {
-                        if (rows[ry][rx] != '1') continue;
-                        float x0 = offX + (ci * 6 + rx) * px, y0 = offY + ry * px;
-                        int ix0 = Mathf.Max(0, Mathf.FloorToInt(x0 - 1)), ix1 = Mathf.Min(w - 1, Mathf.CeilToInt(x0 + px + 1));
-                        int iy0 = Mathf.Max(0, Mathf.FloorToInt(y0 - 1)), iy1 = Mathf.Min(h - 1, Mathf.CeilToInt(y0 + px + 1));
-                        for (int y = iy0; y <= iy1; y++) for (int x = ix0; x <= ix1; x++)
-                            {
-                                float cx = Mathf.Clamp01(Mathf.Min(x + 1, x0 + px) - Mathf.Max(x, x0)), cy = Mathf.Clamp01(Mathf.Min(y + 1, y0 + px) - Mathf.Max(y, y0));
-                                m[y * w + x] = Mathf.Max(m[y * w + x], cx * cy);
-                            }
-                    }
-            }
-            return m;
-        }
-    }
-
     public static class ProcTextures
     {
         static Texture2D pad, banner;
@@ -95,20 +41,30 @@ namespace DriftwoodGP
             return pad;
         }
 
-        /// <summary>Start gantry banner (1024x128): navy with chequered end flags and "DRIFTWOOD GP" in outlined yellow-orange letters.</summary>
+        public const string BannerResource = "Textures/DriftwoodBanner";
+        public const int BannerW = 1024, BannerH = 128;
+
+        /// <summary>Start gantry banner (1024x128), baked by FontSetup (see the header); falls back to the flags-only composition when the bake is missing.</summary>
         public static Texture2D Banner()
         {
             if (banner != null) return banner;
-            const int W = 1024, H = 128;
+            var baked = Resources.Load<Texture2D>(BannerResource);
+            if (baked != null) { banner = baked; return banner; }
+            Debug.LogWarning("[ProcTextures] " + BannerResource + " missing (run DriftwoodGP.Editor.ProjectSetup.Run): start banner has no lettering");
+            banner = new Texture2D(BannerW, BannerH, TextureFormat.RGBA32, true, false) { name = "banner", wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear, anisoLevel = 4 };
+            banner.SetPixels32(ComposeBanner(null)); banner.Apply(true); banner.hideFlags = HideFlags.HideAndDontSave;
+            return banner;
+        }
+
+        /// <summary>Banner pixels (row 0 = BOTTOM, as Texture2D wants). mask = text coverage 0..1, BannerW x BannerH, row 0 = TOP; null = no lettering.
+        /// Soft glyph edges, a 5 px dark outline (web: 10 px stroke centred on the edge) and a yellow-to-orange vertical gradient fill, like Track.js bannerTexture().</summary>
+        public static Color32[] ComposeBanner(float[] mask)
+        {
+            const int W = BannerW, H = BannerH;
             var px = new Color32[W * H];
             Color navy = new Color(0x23 / 255f, 0x30 / 255f, 0x4a / 255f);
-            string text = "DRIFTWOOD GP";
-            float cell = 10f;                                  // glyph cell size in pixels
-            float tw = PixelFont.Cells(text) * cell, th = 7 * cell;
-            var mask = PixelFont.Mask(text, W, H, cell, (W - tw) / 2f, (H - th) / 2f + 2f);
-            // blur the mask slightly for soft glyph edges, then dilate for the outline
-            var soft = Blur(mask, W, H, 1);
-            var outline = Dilate(soft, W, H, 6);
+            float[] soft = null, outline = null;
+            if (mask != null) { soft = Blur(mask, W, H, 1); outline = Dilate(soft, W, H, 5); }
             for (int y = 0; y < H; y++)
                 for (int x = 0; x < W; x++)
                 {
@@ -119,16 +75,17 @@ namespace DriftwoodGP
                         int fx = x - (i != 0 ? W - flagCols * 21 : 0);
                         if (fx >= 0 && fx < flagCols * 21) { int cxk = fx / 21, ry = y / 32; c = ((ry + cxk) & 1) != 0 ? Color.white : new Color(0x11 / 255f, 0x11 / 255f, 0x19 / 255f); }
                     }
-                    float o = outline[y * W + x], a = soft[y * W + x];
-                    c = Color.Lerp(c, new Color(0x0a / 255f, 0x0f / 255f, 0x1c / 255f), Mathf.Clamp01(o * 1.4f));
-                    float gy = Mathf.Clamp01((y - 20f) / 90f);
-                    Color fill = Color.Lerp(new Color(1f, 0xe0 / 255f, 0x66 / 255f), new Color(1f, 0x7a / 255f, 0x1a / 255f), gy);
-                    c = Color.Lerp(c, fill, a);
+                    if (soft != null)
+                    {
+                        float o = outline[y * W + x], a = soft[y * W + x];
+                        c = Color.Lerp(c, new Color(0x0a / 255f, 0x0f / 255f, 0x1c / 255f), Mathf.Clamp01(o * 1.4f));
+                        float gy = Mathf.Clamp01((y - 20f) / 90f);
+                        Color fill = Color.Lerp(new Color(1f, 0xe0 / 255f, 0x66 / 255f), new Color(1f, 0x7a / 255f, 0x1a / 255f), gy);
+                        c = Color.Lerp(c, fill, a);
+                    }
                     px[(H - 1 - y) * W + x] = c;
                 }
-            banner = new Texture2D(W, H, TextureFormat.RGBA32, true, false) { name = "banner", wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear, anisoLevel = 4 };
-            banner.SetPixels32(px); banner.Apply(true); banner.hideFlags = HideFlags.HideAndDontSave;
-            return banner;
+            return px;
         }
 
         static float[] Blur(float[] src, int w, int h, int r)
@@ -155,7 +112,9 @@ namespace DriftwoodGP
 
         public static void Release()
         {
-            if (pad != null) UnityEngine.Object.Destroy(pad); if (banner != null) UnityEngine.Object.Destroy(banner); pad = banner = null;
+            if (pad != null) UnityEngine.Object.Destroy(pad); pad = null;
+            if (banner != null && (banner.hideFlags & HideFlags.HideAndDontSave) != 0) UnityEngine.Object.Destroy(banner);       // the baked asset stays loaded
+            banner = null;
         }
     }
 }

@@ -1,1 +1,4 @@
 @import url("unity-theme://default");
+
+/* Baloo 2 ExtraBold everywhere (text properties inherit; the explicit rule beats the default theme's per-control fonts). See Assets/Fonts/README.txt. */
+* { -unity-font-definition: url("/Assets/Fonts/Baloo2-ExtraBold SDF.asset"); -unity-font-style: normal; }

@@ -1,4 +1,6 @@
 // UI Toolkit helpers: the sticker look of styles/ui.css (paper cards, thick ink borders, bold outlined text) built in code.
+// Font: every element inherits Baloo 2 ExtraBold (the web's rounded heavy display face) from Assets/Settings/DriftwoodTheme.tss, so the text helpers keep the
+// regular font STYLE (no synthetic bold on top of an already heavy face).
 // Panel units are CSS-like px at the 1280x720 reference resolution (PanelSettings scales with the screen).
 using UnityEngine;
 using UnityEngine.UIElements;
@@ -56,7 +58,7 @@ namespace DriftwoodGP.UI
         {
             var l = new Label(text) { pickingMode = PickingMode.Ignore };
             l.style.fontSize = size; l.style.color = color; l.style.unityTextAlign = align;
-            l.style.unityFontStyleAndWeight = bold ? FontStyle.Bold : FontStyle.Normal;
+            l.style.unityFontStyleAndWeight = FontStyle.Normal;        // `bold` is kept for API compatibility: the theme font is already ExtraBold
             l.style.whiteSpace = WhiteSpace.NoWrap; l.style.marginTop = 0; l.style.marginBottom = 0; l.style.marginLeft = 0; l.style.marginRight = 0;
             l.style.paddingTop = 0; l.style.paddingBottom = 0; l.style.paddingLeft = 0; l.style.paddingRight = 0;
             if (outline > 0f) { l.style.unityTextOutlineWidth = outline; l.style.unityTextOutlineColor = Ink; }
@@ -66,8 +68,8 @@ namespace DriftwoodGP.UI
         /// <summary>Chunky rounded button (clickable; also reachable with keyboard / gamepad through the screens).</summary>
         public static Button Btn(string text, Color bg, float size = 24f, System.Action onClick = null)
         {
-            var b = new Button(onClick) { text = text };
-            b.style.backgroundColor = bg; b.style.color = Color.white; b.style.fontSize = size; b.style.unityFontStyleAndWeight = FontStyle.Bold;
+            var b = new Button(() => { GameAudio.Sfx("ui_select", 0.8f, 0f, 1f); if (onClick != null) onClick(); }) { text = text };
+            b.style.backgroundColor = bg; b.style.color = Color.white; b.style.fontSize = size; b.style.unityFontStyleAndWeight = FontStyle.Normal;
             b.Border(4f, Ink, 16f); b.style.borderBottomWidth = 10f;
             b.Pad(4f, 26f, 8f, 26f); b.style.marginTop = 6f; b.style.marginBottom = 6f; b.style.marginLeft = 0; b.style.marginRight = 0;
             b.style.unityTextOutlineWidth = 1.5f; b.style.unityTextOutlineColor = Ink;
