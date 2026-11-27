@@ -80,7 +80,7 @@ Shader "Driftwood/VertexLit"
                 float shadow = lerp(1.0, MainLightRealtimeShadow(sc), _Receive);
                 float3 L = normalize(_DW_SunDir.xyz);
                 float nl = saturate(dot(n, L));
-                float3 col = albedo * (_DW_SunColor.rgb * (nl * shadow) + DW_Hemi(n));
+                float3 col = albedo * (_DW_SunColor.rgb * (nl * shadow) + DW_Hemi(n) + DW_PointLight(i.positionWS, n));
                 if (_Spec > 0.001 || _Metal > 0.001)
                 {
                     float3 V = normalize(_WorldSpaceCameraPos - i.positionWS);

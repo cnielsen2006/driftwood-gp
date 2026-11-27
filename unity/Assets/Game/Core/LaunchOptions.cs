@@ -8,6 +8,8 @@
 //   -simulate <s>               fast-forward the sim by <s> seconds (no rendering) before the shots
 //   -skipCountdown              start racing immediately
 //   -place <s,lat,speed>        teleport the player to lap distance s (m), lateral fraction lat, forward speed (m/s)
+//   -placeList <s1,s2,..>       one screenshot per lap distance (uses lat / speed of -place, default 0 / 18); sets -shotCount
+//   -camList <cam;cam;..>       one screenshot per free camera (each x,y,z,lx,ly,lz, UNITY world coordinates); sets -shotCount
 //   -cam <x,y,z,lx,ly,lz>       free camera at (x,y,z) looking at (lx,ly,lz) - UNITY world coordinates (use for view probes); implies a fixed camera
 //   -screen <title|paused|results>  show a screen for the shots instead of a race
 //   -touch                      show the touch controls on desktop (left mouse button = finger);   -tilt  force the tilt scheme (use [ ] keys to tilt)
@@ -28,7 +30,7 @@ namespace DriftwoodGP
         public bool autostart, autopilot, quitAfter, skipCountdown, touch, tilt, uncapped, hasSeed, hasPlace, hasCam, hasTiltRoll, hasClick;
         public string track = "coconut_cove", difficulty = "normal", shotsDir, screen;
         public int laps, shotCount = 3, seed; public float seconds = 20f, simulate, tiltRoll;
-        public float[] place, cam, click;
+        public float[] place, cam, click, placeList; public float[][] camList;
 
         static float[] Floats(string s)
         {
@@ -63,11 +65,15 @@ namespace DriftwoodGP
                     case "-seconds": float.TryParse(arg(i), NumberStyles.Float, CultureInfo.InvariantCulture, out o.seconds); break;
                     case "-simulate": float.TryParse(arg(i), NumberStyles.Float, CultureInfo.InvariantCulture, out o.simulate); break;
                     case "-tiltRoll": if (float.TryParse(arg(i), NumberStyles.Float, CultureInfo.InvariantCulture, out o.tiltRoll)) o.hasTiltRoll = true; break;
+                    case "-camList": if (arg(i) != null) { var parts = arg(i).Split(';'); o.camList = new float[parts.Length][]; for (int k = 0; k < parts.Length; k++) o.camList[k] = Floats(parts[k]); } break;
+                    case "-placeList": if (arg(i) != null) o.placeList = Floats(arg(i)); break;
                     case "-place": if (arg(i) != null) { o.place = Floats(arg(i)); o.hasPlace = o.place.Length >= 1; } break;
                     case "-click": if (arg(i) != null) { o.click = Floats(arg(i)); o.hasClick = o.click.Length >= 2; } break;
                     case "-cam": if (arg(i) != null) { o.cam = Floats(arg(i)); o.hasCam = o.cam.Length >= 6; } break;
                 }
             }
+            if (o.placeList != null) o.shotCount = o.placeList.Length;
+            if (o.camList != null) { o.shotCount = o.camList.Length; o.hasCam = true; o.cam = o.camList[0]; }
             if (o.shotCount < 1) o.shotCount = 1;
             return o;
         }

@@ -28,8 +28,10 @@ namespace DriftwoodGP.Data
         static TrackRegistry()
         {
             Register(CoconutCove.Create());
-            // The other five tracks are registered as unavailable (List above, available stays false) until their data + theme are ported:
-            //   Register(MossyRuins.Create());  Register(LanternPier.Create());  Register(CinderPeak.Create());  Register(GlacierBay.Create());  Register(WreckersReef.Create());
+            Register(MossyRuins.Create());
+            Register(LanternPier.Create());
+            // The other three tracks are registered as unavailable (List above, available stays false) until their data + theme are ported:
+            //   Register(CinderPeak.Create());  Register(GlacierBay.Create());  Register(WreckersReef.Create());
         }
 
         public static void Register(TrackDef def)
