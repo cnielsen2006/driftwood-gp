@@ -10,12 +10,12 @@ namespace DriftwoodGP.Menus
     public static class MK2
     {
         /// <summary>Keep height = width / ratio (CSS aspect-ratio). The element must have a definite width from layout.</summary>
-        public static T Aspect<T>(this T e, float ratio) where T : VisualElement
+        public static T Aspect<T>(this T e, float ratio, float maxHeight = 0f) where T : VisualElement
         {
             e.RegisterCallback<GeometryChangedEvent>(ev =>
             {
                 float w = ev.newRect.width; if (w < 1f) return;
-                float h = w / ratio; if (Mathf.Abs(e.resolvedStyle.height - h) > 0.5f) e.style.height = h;
+                float h = w / ratio; if (maxHeight > 0f) h = Mathf.Min(h, maxHeight); if (Mathf.Abs(e.resolvedStyle.height - h) > 0.5f) e.style.height = h;
             });
             return e;
         }

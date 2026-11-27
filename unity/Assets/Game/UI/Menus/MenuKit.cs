@@ -273,13 +273,13 @@ namespace DriftwoodGP.Menus
             public PillRow(string keyPrefix, (string val, string label)[] items, string current, Action<string> onPick, float font, Func<string, Color?> selColor, bool equalWidth = false)
             {
                 this.selColor = selColor; this.current = current; this.font = font; pickingMode = PickingMode.Ignore;
-                style.flexDirection = FlexDirection.Row; style.flexWrap = equalWidth ? Wrap.NoWrap : Wrap.Wrap; style.alignItems = Align.Center;
+                style.flexDirection = FlexDirection.Row; style.flexWrap = equalWidth ? Wrap.NoWrap : Wrap.Wrap; style.alignItems = Align.Center; style.flexShrink = 0f;
                 foreach (var it in items)
                 {
                     string val = it.val; var b = new Button(); PlainButton(b); b.AddToClassList("pill");
                     b.Border(font * 0.14f, Ink, 40f); b.style.borderBottomWidth = font * 0.28f; b.Pad(font * 0.2f, font * 0.95f, font * 0.3f, font * 0.95f);
                     if (MinTouch > 0f) b.style.minHeight = MinTouch;
-                    b.style.marginRight = font * 0.5f; b.style.marginBottom = font * 0.3f;
+                    b.style.marginRight = font * 0.5f; b.style.marginBottom = font * 0.3f; b.style.flexShrink = 0f;
                     if (equalWidth) { b.style.flexGrow = 1f; b.style.flexBasis = 0f; b.style.paddingLeft = font * 0.3f; b.style.paddingRight = font * 0.3f; }
                     var lab = Txt(it.label, font, Ink); b.Add(lab); labels.Add(lab);
                     b.MakeNav(keyPrefix + "-" + val, () => { Set(val); onPick(val); }, "ui_select");

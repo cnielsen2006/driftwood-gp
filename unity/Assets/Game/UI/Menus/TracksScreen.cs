@@ -94,7 +94,7 @@ namespace DriftwoodGP.Menus
                 int laps = tt ? meta.TrackLaps(t.id) : draft.laps;
                 double? raceBest = null; double v; if (rec.race.times.TryGetValue(laps, out v)) raceBest = v;
                 double? ttBest = rec.tt.laps == laps ? rec.tt.time : null;
-                var th = new TrackThumb(t.id); th.style.width = new StyleLength(new Length(100f, LengthUnit.Percent)); th.Aspect(16f / 9f); th.Border(2.4f, MK.Ink, 11.2f); info.Add(th);
+                var th = new TrackThumb(t.id); th.style.width = new StyleLength(new Length(100f, LengthUnit.Percent)); th.Aspect(16f / 9f, 0.27f * ctx.canvas.y); th.Border(2.4f, MK.Ink, 11.2f); info.Add(th);
                 var h2 = MK.Title(t.name, 30.4f, MK.Coral, 0.08f, 0f, TextAnchor.MiddleLeft); h2.style.marginTop = 8f; info.Add(h2);
                 var chip = MK.Chip(pal.name, pal.accent, 13.6f); chip.style.marginTop = 8f; info.Add(chip);
                 var rows = MK.Col(0, Align.Stretch); rows.style.width = new StyleLength(new Length(100f, LengthUnit.Percent)); rows.style.marginTop = 8f;
@@ -133,7 +133,7 @@ namespace DriftwoodGP.Menus
                 }, draft.laps.ToString());
                 stepper.Popp(); opts.Add(stepper); lapsEl = stepper;
                 var pills = MK.Pills("diff", new[] { ("easy", "Easy"), ("normal", "Normal"), ("hard", "Hard") }, draft.difficulty, v => { draft.difficulty = v; }, 19.2f, v => v == "easy" ? MK.Leaf : v == "hard" ? MK.Coral : MK.Sun, true);
-                pills.style.marginTop = 12.8f; pills.Popp(); opts.Add(pills);
+                pills.style.marginTop = 12.8f; pills.style.flexShrink = 0f; pills.Popp(); opts.Add(pills);
             }
             nextBtn = MK.Btn("Choose racer", MK.Sun, 30.4f, () =>
             {

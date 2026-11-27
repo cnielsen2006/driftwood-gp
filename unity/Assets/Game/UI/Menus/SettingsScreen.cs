@@ -20,7 +20,7 @@ namespace DriftwoodGP.Menus
 
         public SettingsPanel(Game g, ScreenCtx ctx, bool compact)
         {
-            this.g = g; this.ctx = ctx; this.compact = compact; pickingMode = PickingMode.Ignore;
+            this.g = g; this.ctx = ctx; this.compact = compact; pickingMode = PickingMode.Ignore; style.flexShrink = 0f;
             helpTab = GameInput.IsTouchDevice ? "Touch" : "Keyboard";
             style.flexDirection = FlexDirection.Row; style.alignItems = Align.FlexStart; if (compact) style.flexDirection = FlexDirection.Column;
             Build();
@@ -35,14 +35,14 @@ namespace DriftwoodGP.Menus
 
         VisualElement Card(string title, float tilt)
         {
-            var c = MK.Panel(); c.style.paddingTop = 12.8f; c.style.paddingBottom = 16f; c.style.paddingLeft = 19.2f; c.style.paddingRight = 19.2f; if (!compact) c.Tilt(tilt);
+            var c = MK.Panel(); c.style.flexShrink = 0f; c.style.paddingTop = 12.8f; c.style.paddingBottom = 16f; c.style.paddingLeft = 19.2f; c.style.paddingRight = 19.2f; if (!compact) c.Tilt(tilt);
             if (compact) { c.style.borderBottomWidth = 3f; c.style.borderTopWidth = 3f; c.style.borderLeftWidth = 3f; c.style.borderRightWidth = 3f; }
             var h = MK.Title(title, 24f, MK.Coral, 0.08f, 0f, TextAnchor.MiddleLeft); h.style.marginBottom = 4.8f; c.Add(h); return c;
         }
 
         VisualElement SetRow(string label, VisualElement control)
         {
-            var r = MK.Row(); r.style.minHeight = 38f; r.style.marginTop = 2f;
+            var r = MK.Row(); r.style.minHeight = 38f; r.style.marginTop = 2f; r.style.flexShrink = 0f;
             var l = MK.Txt(label, 17.6f, MK.Ink2, 0f, TextAnchor.MiddleLeft, false, true); l.style.width = 104f; l.style.flexShrink = 0f; r.Add(l);
             control.style.flexGrow = 1f; control.style.flexBasis = 0f; control.style.minWidth = 0f; r.Add(control); return r;
         }
@@ -52,7 +52,7 @@ namespace DriftwoodGP.Menus
             var nav = MenuSystem.Instance.nav; var save = Save.Instance; var st = save.settings;
             if (focusKey == null) { var cur = nav.Current(); var ni = cur != null ? cur.userData as NavInfo : null; if (ni != null && IsMine(cur)) focusKey = ni.key; }
             Clear();
-            var left = MK.Col(0, Align.Stretch); left.style.flexGrow = 1f; left.style.flexBasis = 0f; left.style.minWidth = 0f; if (compact) left.style.alignSelf = Align.Stretch;
+            var left = MK.Col(0, Align.Stretch); left.style.flexGrow = 1f; left.style.flexBasis = 0f; left.style.minWidth = 0f; if (compact) { left.style.alignSelf = Align.Stretch; left.style.flexBasis = StyleKeyword.Auto; left.style.flexShrink = 0f; left.style.flexGrow = 0f; }
             // sound
             var audio = Card("Sound", -0.5f); audio.Popp();
             foreach (var (k, label) in new[] { ("master", "Master"), ("music", "Music"), ("sfx", "Effects") })
@@ -240,7 +240,8 @@ namespace DriftwoodGP.Menus
         {
             Hide(game); g = game; var sys = MenuSystem.Instance;
             ctx = new ScreenCtx(); layer = new ScaledLayer(g.ui, "pause");
-            var wrap = MK.Div(); wrap.Inset(); wrap.style.backgroundColor = new Color(MK.Ink.r, MK.Ink.g, MK.Ink.b, 0.55f); wrap.style.alignItems = Align.Center; wrap.style.justifyContent = Justify.Center; wrap.pickingMode = PickingMode.Position;
+            var dim = MK.Div(); dim.Inset(); dim.style.backgroundColor = new Color(MK.Ink.r, MK.Ink.g, MK.Ink.b, 0.55f); dim.pickingMode = PickingMode.Position; layer.root.Insert(0, dim);      // full-screen dim, also behind a notch
+            var wrap = MK.Div(); wrap.Inset(); wrap.style.alignItems = Align.Center; wrap.style.justifyContent = Justify.Center; wrap.pickingMode = PickingMode.Position;
             wrap.AddToClassList("menu"); layer.content.Add(wrap); card = null; holder = wrap;
             nav = sys.nav.Push(layer.root, () => { if (view == "settings") Main(); else g.Resume(); }, null, n => { if (n == "start") g.Resume(); });
             Main(); nav.pendingFocus = true;

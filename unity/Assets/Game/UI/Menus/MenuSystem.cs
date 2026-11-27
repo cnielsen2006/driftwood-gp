@@ -181,7 +181,8 @@ namespace DriftwoodGP.Menus
                 Anim.Add(0.18f, k => back.style.opacity = 1f - k, 0f, Anim.Linear, () => layer.Remove());
                 cb(v);
             };
-            var wrap = MK.Div(); wrap.Inset(); wrap.style.backgroundColor = new Color(MK.Ink.r, MK.Ink.g, MK.Ink.b, 0.55f); wrap.style.alignItems = Align.Center; wrap.style.justifyContent = Justify.Center; wrap.pickingMode = PickingMode.Position;
+            var dim = MK.Div(); dim.Inset(); dim.style.backgroundColor = new Color(MK.Ink.r, MK.Ink.g, MK.Ink.b, 0.55f); dim.pickingMode = PickingMode.Position; layer.root.Insert(0, dim);
+            var wrap = MK.Div(); wrap.Inset(); wrap.style.alignItems = Align.Center; wrap.style.justifyContent = Justify.Center; wrap.pickingMode = PickingMode.Position;
             var card = MK.Panel(); card.style.width = 480f; card.style.maxWidth = new StyleLength(new Length(92f, LengthUnit.Percent)); card.Pad(20.8f, 25.6f, 24f, 25.6f); card.style.alignItems = Align.Center; card.Tilt(-0.8f);
             var h = MK.Title(title, 32f, MK.Coral, 0.08f, 0f); h.style.marginBottom = 9.6f; card.Add(h);
             var p = MK.Txt(text, 18.4f, MK.Ink2, 0f, TextAnchor.MiddleCenter, true); p.style.marginBottom = 16f; card.Add(p);

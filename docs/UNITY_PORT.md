@@ -155,3 +155,12 @@ All vertex colours are linear (`Hex.Linear`). Projects must keep the shaders in 
 (editor play mode on the real GPU; options in `Core/LaunchOptions.cs`: `-track -laps -difficulty -place s,lat,speed -cam x,y,z,lx,ly,lz -screen paused|results|title -touch -tilt -tiltRoll`),
 `bash tools/unity.sh run DriftwoodGP.Editor.ProjectSetup.Run | Build.Windows | Build.Android` (add `-development` for profiler counters in the stats lines),
 `unity/Builds/Windows/DriftwoodGP.exe -autostart -autopilot -seconds 20 -shots <dir> -quitAfter`. Debug hooks: `DebugHooks` (state / StartQuickRace / SetAutopilot / Simulate / SkipCountdown / PlacePlayer).
+
+## Menus / save / meta notes (as built, branch unity-menus)
+
+- **Save**: `Core/Save.cs` + `SaveModel.cs` + `MiniJson.cs`; same JSON schema as the web save (`driftwood-gp-save-v1.json` in persistentDataPath, plus the Unity-only settings `controlScheme`, `tiltSensitivity`, `tiltInvert`). Corrupt / newer-version files are copied to `.corrupt` and replaced by defaults; writes are atomic. `Save.UseFile(path)` / `Save.UseInMemory()` for tests.
+- **Menus**: `UI/Menus/*` (UI Toolkit built in C#, state styles in `Resources/DriftwoodMenus.uss`). Every screen is built on a logical canvas where 1em = 16 px (`ScaledLayer`), so it scales 800x450 -> 4K and to 20:9 phones and respects `Screen.safeArea`. Navigation: `MenuNav` (keyboard, gamepad, mouse hover, touch; Android back = Escape). The **font is set in one place**: `MenuFont.Apply` (looks for a Font / FontAsset in Resources or `Assets/Fonts`; `MenuFont.Use(...)` to wire explicitly).
+- **Flow**: `MenuSystem.Instance.meta` (= web `game.meta`): `StartQuick / StartTimeTrial / StartCup / StartNextCupRace / QuitCup`, `Meta.ResultsOf(results)`. Coins / records / trophies are credited from the `results` event, once per race (`-noCredit` disables).
+- **Time trial**: `Race/Ghost.cs` (recorder, codec = web sample layout in web coordinates), `Race/GhostPlayer.cs`, `UI/Menus/TimeTrialHud.cs`. The items agent only has to pass `mode = "timetrial"` (3-chili start).
+- **3D**: `MenuBackdrop` (diorama + podium, kart models from `KartModels.Factory`), `Portraits` (card images; call `Portraits.Clear()` after swapping the factory).
+- **Launch options**: `-screen <title|mode|tracks|tt|select|garage|settings|cups|difficulty|cupIntro|cupStandings|cupPodium|paused|results>`, `-script "step;step"` (see `Core/LaunchScript.cs`: key / click / shot / quick / tt / cup / pause / sim / results ...), `-notch l,t,r,b`, `-noCredit`, `-resolution WxH` (PlayRun).
