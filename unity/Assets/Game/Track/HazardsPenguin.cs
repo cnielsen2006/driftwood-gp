@@ -8,7 +8,7 @@ namespace DriftwoodGP
 {
     public sealed class PenguinCrossHazard : IHazard, IRaceEntityView
     {
-        sealed class Bird { public float off, sOff, flat, lastU = -1f; public Vector3 pos; public GameObject go; }
+        sealed class Bird { public float off, sOff, flat, lastU = -1f, yaw; public Vector3 pos; public GameObject go; public Frame fr; }
         readonly Bird[] birds; readonly Track track; readonly float s0, lat0, lat1, period, phase; readonly string model; readonly int id;
         float t0;
         public int hits;                                   // karts hit so far (tests / balance)
@@ -20,7 +20,7 @@ namespace DriftwoodGP
             lat0 = def.Num("lat0", -1.25f) * fr.hw; lat1 = def.Num("lat1", 1.25f) * fr.hw; model = def.Str("model", "penguin");
             id = 300000 + Mathf.RoundToInt(def.s) * 10;
             birds = new Bird[count];
-            for (int i = 0; i < count; i++) birds[i] = new Bird { off = i * 1.6f, sOff = (i % 2 != 0 ? 1f : -1f) * (0.9f + i * 0.35f) };
+            for (int i = 0; i < count; i++) { float so = (i % 2 != 0 ? 1f : -1f) * (0.9f + i * 0.35f); var bf = track.FrameAt(s0 + so); birds[i] = new Bird { off = i * 1.6f, sOff = so, fr = bf, yaw = Mathf.Atan2(bf.r.x, bf.r.z) }; }   // the bird's road frame is fixed: no per-frame lookups
             Place(0f);
         }
 
@@ -37,8 +37,7 @@ namespace DriftwoodGP
             for (int i = 0; i < birds.Length; i++)
             {
                 var b = birds[i]; float u = Walk(t, b.off * 0.35f);
-                var f2 = track.FrameAt(s0 + b.sOff);
-                b.pos = track.PointAt(f2, Mathf.Lerp(lat0, lat1, u), 0.05f);
+                b.pos = track.PointAt(b.fr, Mathf.Lerp(lat0, lat1, u), 0.05f);
             }
         }
 
@@ -83,8 +82,7 @@ namespace DriftwoodGP
             for (int i = 0; i < birds.Length; i++)
             {
                 var b = birds[i]; float u = Walk(t0 + dt, b.off * 0.35f); bool moving = u > 0.003f && u < 0.997f;
-                var f2 = track.FrameAt(s0 + b.sOff);
-                float dir = Mathf.Atan2(f2.r.x, f2.r.z);                       // face along +right (walking out) ...
+                float dir = b.yaw;                       // face along +right (walking out) ...
                 float lastU = b.lastU < 0f ? u : b.lastU; b.lastU = u;
                 float dirSign = u >= lastU ? 1f : -1f;                         // ... or back
                 var p = b.pos; if (moving) p.y += Mathf.Abs(Mathf.Sin(t0 * 9f + i * 1.7f)) * 0.12f;
