@@ -21,6 +21,7 @@ namespace DriftwoodGP
         {
             DontDestroyOnLoad(gameObject);
             var o = LaunchOptions.Current;
+            ErrorWatch.Start();
             Quality.SelectTier();
             Application.runInBackground = true;
             QualitySettings.vSyncCount = o.uncapped ? 0 : (Application.isMobilePlatform ? 0 : 1);
@@ -59,6 +60,7 @@ namespace DriftwoodGP
             // the UIDocument builds its root on enable; give the panel a frame to attach before screens add elements
             yield return null;
             var o = LaunchOptions.Current;
+            GameAudio.Init();
             game = new Game(cam, doc.rootVisualElement);
             game.autoQualityEnabled = !Application.isBatchMode && o.shotsDir == null && !o.autostart;
             game.ApplySettings();
@@ -105,6 +107,7 @@ namespace DriftwoodGP
             {
                 if (o.skipCountdown) DebugHooks.SkipCountdown();
                 if (o.simulate > 0f) { race.Simulate(o.simulate); game.raceView.Tick(1f / 60f); }
+                if (o.lineup) { var lc = DebugHooks.Lineup(o.lineupS); if (lc != null) { o.cam = lc; o.hasCam = true; } }
                 if (o.hasPlace) DebugHooks.PlacePlayer(o.place[0], o.place.Length > 1 ? o.place[1] : 0f, o.place.Length > 2 ? o.place[2] : 0f);
                 if (o.hasCam) { game.raceView.freeCam = true; }
                 if (o.hasTiltRoll) { game.input.tilt.SetDebugRoll(o.tiltRoll); }
@@ -139,8 +142,10 @@ namespace DriftwoodGP
                 Debug.Log(sb.ToString());
             }
             if (game.race != null) Debug.Log("[STATE] " + DebugHooks.State().Replace("\n", " "));
-            Debug.Log("[SHOTS DONE] realSeconds=" + (Time.realtimeSinceStartup - startedAt).ToString("F1", CultureInfo.InvariantCulture));
-            if (o.quitAfter) Quit();
+            int errors = ErrorWatch.Count;
+            Debug.Log("[SHOTS DONE] realSeconds=" + (Time.realtimeSinceStartup - startedAt).ToString("F1", CultureInfo.InvariantCulture) + " errors=" + errors);
+            if (errors > 0) Debug.Log("[FAIL] " + errors + " error / exception log(s): " + ErrorWatch.Summary());
+            if (o.quitAfter) Quit(errors > 0 ? 1 : 0);
         }
 
         /// <summary>Inject a left mouse click at a screen pixel (origin bottom-left) through the Input System.</summary>
@@ -171,12 +176,12 @@ namespace DriftwoodGP
             UnityEngine.Object.Destroy(tex);
         }
 
-        static void Quit()
+        static void Quit(int code)
         {
 #if UNITY_EDITOR
-            UnityEditor.EditorApplication.isPlaying = false;
+            UnityEditor.EditorApplication.isPlaying = false;      // PlayRun reports its own error count and sets the editor exit code
 #else
-            Application.Quit();
+            Application.Quit(code);
 #endif
         }
     }
