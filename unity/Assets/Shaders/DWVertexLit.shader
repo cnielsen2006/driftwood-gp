@@ -1,0 +1,162 @@
+// Vertex-colour lit shader: main light (+ URP shadow receive / cast), hemisphere ambient, fog, optional emission and a metallic-ish
+// specular / fake sky reflection for chrome. Flat or smooth shading depends on the mesh normals (Mesher writes flat normals).
+// _Cull = 2 (back, default) or 0 (double sided; back faces get a flipped normal).
+Shader "Driftwood/VertexLit"
+{
+    Properties
+    {
+        _Color ("Tint", Color) = (1,1,1,1)
+        _Emission ("Emission (linear)", Color) = (0,0,0,0)
+        _Metal ("Chrome reflection", Range(0,1)) = 0
+        _Spec ("Specular strength", Range(0,2)) = 0
+        _Gloss ("Specular power", Range(2,256)) = 48
+        [Enum(Back,2,Off,0)] _Cull ("Cull", Float) = 2
+        _Receive ("Receive shadows", Float) = 1
+        _OffsetFactor ("Depth offset factor", Float) = 0
+        _OffsetUnits ("Depth offset units", Float) = 0
+    }
+    SubShader
+    {
+        Tags { "RenderType"="Opaque" "RenderPipeline"="UniversalPipeline" "Queue"="Geometry" }
+
+        Pass
+        {
+            Name "ForwardLit"
+            Tags { "LightMode"="UniversalForward" }
+            Cull [_Cull]
+            ZWrite On
+            Offset [_OffsetFactor], [_OffsetUnits]
+
+            HLSLPROGRAM
+            #pragma target 3.0
+            #pragma vertex vert
+            #pragma fragment frag
+            #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE _MAIN_LIGHT_SHADOWS_SCREEN
+            #pragma multi_compile_fragment _ _SHADOWS_SOFT _SHADOWS_SOFT_LOW _SHADOWS_SOFT_MEDIUM _SHADOWS_SOFT_HIGH
+            #include "DWCommon.hlsl"
+
+            CBUFFER_START(UnityPerMaterial)
+                float4 _Color;
+                float4 _Emission;
+                float _Metal;
+                float _Spec;
+                float _Gloss;
+                float _Cull;
+                float _Receive;
+                float _OffsetFactor, _OffsetUnits;
+            CBUFFER_END
+
+            struct Attributes
+            {
+                float4 positionOS : POSITION;
+                float3 normalOS   : NORMAL;
+                float4 color      : COLOR;
+            };
+
+            struct Varyings
+            {
+                float4 positionCS : SV_POSITION;
+                float3 normalWS   : TEXCOORD0;
+                float3 positionWS : TEXCOORD1;
+                float4 color      : COLOR;
+            };
+
+            Varyings vert(Attributes i)
+            {
+                Varyings o;
+                o.positionWS = TransformObjectToWorld(i.positionOS.xyz);
+                o.positionCS = TransformWorldToHClip(o.positionWS);
+                o.normalWS = TransformObjectToWorldNormal(i.normalOS);
+                o.color = i.color;
+                return o;
+            }
+
+            half4 frag(Varyings i, bool isFront : SV_IsFrontFace) : SV_Target
+            {
+                float3 n = normalize(i.normalWS);
+                if (_Cull < 0.5 && !isFront) n = -n;
+                float3 albedo = i.color.rgb * _Color.rgb;
+                float4 sc = TransformWorldToShadowCoord(i.positionWS);
+                float shadow = lerp(1.0, MainLightRealtimeShadow(sc), _Receive);
+                float3 L = normalize(_DW_SunDir.xyz);
+                float nl = saturate(dot(n, L));
+                float3 col = albedo * (_DW_SunColor.rgb * (nl * shadow) + DW_Hemi(n));
+                if (_Spec > 0.001 || _Metal > 0.001)
+                {
+                    float3 V = normalize(_WorldSpaceCameraPos - i.positionWS);
+                    float3 H = normalize(L + V);
+                    float spec = pow(saturate(dot(n, H)), _Gloss) * nl * shadow;
+                    float3 R = reflect(-V, n);
+                    float3 env = lerp(_DW_HemiGround.rgb, _DW_HemiSky.rgb, saturate(R.y * 0.5 + 0.5)) * 3.14159;
+                    col = lerp(col, albedo * env * 1.1, _Metal) + _DW_SunColor.rgb * 3.14159 * spec * _Spec;
+                }
+                col += _Emission.rgb;
+                col = DW_ApplyFog(col, DW_ViewDepth(i.positionWS));
+                return half4(col, 1.0);
+            }
+            ENDHLSL
+        }
+
+        Pass
+        {
+            Name "ShadowCaster"
+            Tags { "LightMode"="ShadowCaster" }
+            ZWrite On
+            ZTest LEqual
+            ColorMask 0
+            Cull [_Cull]
+
+            HLSLPROGRAM
+            #pragma target 3.0
+            #pragma vertex ShadowVert
+            #pragma fragment ShadowFrag
+            #pragma multi_compile_vertex _ _CASTING_PUNCTUAL_LIGHT_SHADOW
+            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
+            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Shadows.hlsl"
+
+            float3 _LightDirection;
+            float3 _LightPosition;
+
+            struct Attributes { float4 positionOS : POSITION; float3 normalOS : NORMAL; };
+            struct Varyings { float4 positionCS : SV_POSITION; };
+
+            Varyings ShadowVert(Attributes i)
+            {
+                Varyings o;
+                float3 positionWS = TransformObjectToWorld(i.positionOS.xyz);
+                float3 normalWS = TransformObjectToWorldNormal(i.normalOS);
+            #if _CASTING_PUNCTUAL_LIGHT_SHADOW
+                float3 lightDirectionWS = normalize(_LightPosition - positionWS);
+            #else
+                float3 lightDirectionWS = _LightDirection;
+            #endif
+                o.positionCS = ApplyShadowClamping(TransformWorldToHClip(ApplyShadowBias(positionWS, normalWS, lightDirectionWS)));
+                return o;
+            }
+            half4 ShadowFrag(Varyings i) : SV_Target { return 0; }
+            ENDHLSL
+        }
+
+        Pass
+        {
+            Name "DepthOnly"
+            Tags { "LightMode"="DepthOnly" }
+            ZWrite On
+            ColorMask R
+            Cull [_Cull]
+
+            HLSLPROGRAM
+            #pragma target 3.0
+            #pragma vertex DepthVert
+            #pragma fragment DepthFrag
+            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
+
+            struct Attributes { float4 positionOS : POSITION; };
+            struct Varyings { float4 positionCS : SV_POSITION; };
+            Varyings DepthVert(Attributes i) { Varyings o; o.positionCS = TransformObjectToHClip(i.positionOS.xyz); return o; }
+            half DepthFrag(Varyings i) : SV_Target { return 0; }
+            ENDHLSL
+        }
+    }
+    FallBack Off
+}

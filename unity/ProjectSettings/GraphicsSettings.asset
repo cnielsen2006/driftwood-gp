@@ -34,6 +34,11 @@ GraphicsSettings:
   - {fileID: 10753, guid: 0000000000000000f000000000000000, type: 0}
   - {fileID: 10770, guid: 0000000000000000f000000000000000, type: 0}
   - {fileID: 10783, guid: 0000000000000000f000000000000000, type: 0}
+  - {fileID: 4800000, guid: 0c9dd671d4f666942aac840bda03c833, type: 3}
+  - {fileID: 4800000, guid: b3dbb449ed8e3cb4b915b72865e9cc5d, type: 3}
+  - {fileID: 4800000, guid: fd87834d1c71b5642b040d7a3e76ee15, type: 3}
+  - {fileID: 4800000, guid: 4c089ab96ce47d841a36b395890256fb, type: 3}
+  - {fileID: 4800000, guid: 1fabfcf4952407e41bee66cdbf09396b, type: 3}
   m_PreloadedShaders: []
   m_PreloadShadersBatchTimeLimit: -1
   m_GraphicsStateCollection: {fileID: 0}
@@ -46,7 +51,7 @@ GraphicsSettings:
   m_WarmupProgressivelyLimit: -1
   m_CacheMissCollectionPath: CacheMissCollection
   m_SpritesDefaultMaterial: {fileID: 10754, guid: 0000000000000000f000000000000000, type: 0}
-  m_CustomRenderPipeline: {fileID: 0}
+  m_CustomRenderPipeline: {fileID: 11400000, guid: 133f0d97ddaf4014685af8af7ab0c90b, type: 2}
   m_TransparencySortMode: 0
   m_TransparencySortAxis: {x: 0, y: 0, z: 1}
   m_DefaultRenderingPath: 1
@@ -74,8 +79,8 @@ GraphicsSettings:
     numInternalDefines: 0
     defines: []
     compilerSettings: []
-  m_LightsUseLinearIntensity: 0
-  m_LightsUseColorTemperature: 0
+  m_LightsUseLinearIntensity: 1
+  m_LightsUseColorTemperature: 1
   m_LogWhenShaderIsCompiled: 0
   m_LightProbeOutsideHullStrategy: 1
   m_CameraRelativeLightCulling: 0

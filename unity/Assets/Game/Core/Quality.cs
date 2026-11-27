@@ -1,0 +1,96 @@
+// Graphics quality: presets + the automatic fallback (port of src/core/quality.js).
+//
+//   settings.quality = "auto" | "high" | "medium" | "low"      (Save.Settings.quality; default "auto")
+//   settings.autoLevel                                         the level "auto" currently uses (starts "high", only ever lowered; remembered between sessions)
+//   settings.shadows / settings.resScale                       user caps on top of the preset (shadows off stays off, 50 % stays 50 %)
+//
+// A preset scales everything that costs frame time: shadow map (on/size), render resolution, particle emission density.
+// AutoQuality watches the real frame rate during a race: if it stays under `fps` for `seconds` consecutive seconds the level drops one
+// step (high -> medium -> low) and the monitor goes quiet for a few seconds so the new level can settle. It never raises the level
+// during a session (no flapping). Pause / hidden windows / load hitches (frames over 0.5 s) never count.
+using System;
+using UnityEngine;
+using UnityEngine.Rendering;
+using UnityEngine.Rendering.Universal;
+
+namespace DriftwoodGP
+{
+    public struct QualityPreset { public bool shadows; public int shadowSize; public float res, particles; }
+
+    public static class Quality
+    {
+        public static readonly string[] Levels = { "high", "medium", "low" };
+        public static string LevelName(string l) { switch (l) { case "auto": return "Auto"; case "high": return "High"; case "medium": return "Medium"; case "low": return "Low"; default: return l; } }
+        public static QualityPreset Preset(string level)
+        {
+            switch (level)
+            {
+                case "medium": return new QualityPreset { shadows = true, shadowSize = 1024, res = 0.75f, particles = 0.6f };
+                case "low": return new QualityPreset { shadows = false, shadowSize = 1024, res = 0.6f, particles = 0.3f };
+                default: return new QualityPreset { shadows = true, shadowSize = 2048, res = 1f, particles = 1f };
+            }
+        }
+
+        /// <summary>The level actually in force for a settings object.</summary>
+        public static string LevelOf(SaveSettings s)
+        {
+            if (Array.IndexOf(Levels, s.quality) >= 0) return s.quality;
+            if (Array.IndexOf(Levels, s.autoLevel) >= 0) return s.autoLevel;
+            return "high";
+        }
+
+        /// <summary>What the settings resolve to right now: level, shadows, shadow size, particle density, render scale.</summary>
+        public struct State { public string level; public bool auto, shadows; public int shadowSize; public float particles, renderScale; }
+        public static State Resolve(SaveSettings s, bool mobile)
+        {
+            string level = LevelOf(s); var p = Preset(level);
+            float cap = mobile ? 0.85f : 1f;       // phones: never render above 85 % of native by default
+            return new State { level = level, auto = s.quality == "auto", shadows = s.shadows && p.shadows, shadowSize = p.shadowSize, particles = p.particles, renderScale = Mathf.Clamp(p.res * s.resScale * cap, 0.5f, 1f) };
+        }
+
+        static UniversalRenderPipelineAsset Asset { get { return GraphicsSettings.currentRenderPipeline as UniversalRenderPipelineAsset; } }
+
+        public static void ApplyShadowResolution(int size)
+        {
+            var a = Asset; if (a != null && a.mainLightShadowmapResolution != size) a.mainLightShadowmapResolution = size;
+        }
+        public static void ApplyRenderScale(float scale)
+        {
+            var a = Asset; if (a != null && Mathf.Abs(a.renderScale - scale) > 0.001f) a.renderScale = scale;
+        }
+
+        /// <summary>Pick the Unity quality level (0 = desktop tier, 1 = mobile tier; created by the editor setup) for this platform.</summary>
+        public static void SelectTier()
+        {
+            int want = Application.isMobilePlatform ? 1 : 0;
+            if (QualitySettings.count > want && QualitySettings.GetQualityLevel() != want) QualitySettings.SetQualityLevel(want, true);
+        }
+    }
+
+    public sealed class AutoQuality
+    {
+        readonly float fps, seconds, graceT, settleT; public Action<float> onDrop;
+        public bool enabled = true;
+        float grace, acc, lastFps; int n, low;
+        public AutoQuality(float fps = 40f, float seconds = 4f, float grace = 3f, float settle = 5f, Action<float> onDrop = null)
+        {
+            this.fps = fps; this.seconds = seconds; graceT = grace; settleT = settle; this.onDrop = onDrop; Reset();
+        }
+        public float LastFps { get { return lastFps; } }
+        /// <summary>Call when a race (re)starts or the screen changes: skip the first seconds (shader compiles, texture uploads).</summary>
+        public void Reset() { grace = graceT; n = 0; acc = 0f; low = 0; lastFps = 0f; }
+        /// <summary>Feed one rendered frame's real duration (seconds). Returns true when it asked for a quality drop.</summary>
+        public bool Feed(float dt)
+        {
+            if (!enabled) return false;
+            if (dt > 0.5f) { n = 0; acc = 0f; low = 0; return false; }       // hitch / window switch: not representative
+            if (grace > 0f) { grace -= dt; return false; }
+            n++; acc += dt;
+            if (acc < 1f) return false;
+            lastFps = n / acc; n = 0; acc = 0f;
+            if (lastFps < fps) low++; else low = 0;
+            if (low >= seconds) { low = 0; grace = settleT; if (onDrop != null) onDrop(lastFps); return true; }
+            return false;
+        }
+    }
+}

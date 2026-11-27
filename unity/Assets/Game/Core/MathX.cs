@@ -63,7 +63,7 @@ namespace DriftwoodGP
     }
 
     /// <summary>Smooth 2D value noise in [0,1] and fbm, seeded (port of makeNoise). Arguments are in WEB space
-    /// (x east = driver's left); use <see cref="NoiseField"/> in Unity-space code.</summary>
+    /// (x east = driver left); in Unity-space code pass wx = -x where the web formula used x.</summary>
     public sealed class ValueNoise
     {
         const int SZ = 256;
@@ -91,15 +91,5 @@ namespace DriftwoodGP
             for (int i = 0; i < oct; i++) { sum += Noise(x * f, z * f) * amp; norm += amp; amp *= 0.5; f *= 2.03; }
             return sum / norm;
         }
-    }
-
-    /// <summary>Value noise sampled at UNITY-space x: internally uses -x so terrain is the exact mirror image of the web game's.
-    /// Theme code can copy web formulas verbatim (env.Noise(x * 0.9, z * 0.9)) and still get the mirrored world.</summary>
-    public sealed class NoiseField
-    {
-        readonly ValueNoise n;
-        public NoiseField(int seed) { n = new ValueNoise(seed); }
-        public double Noise(double x, double z) { return n.Noise(-x, z); }
-        public double Fbm(double x, double z, int oct = 4) { return n.Fbm(-x, z, oct); }
     }
 }
