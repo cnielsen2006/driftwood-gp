@@ -1,0 +1,19 @@
+{
+    "name": "DriftwoodGP.KartModels.Editor",
+    "rootNamespace": "DriftwoodGP.KartModels.Editor",
+    "references": [
+        "DriftwoodGP.KartModels",
+        "Unity.RenderPipelines.Universal.Runtime"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": false,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}
