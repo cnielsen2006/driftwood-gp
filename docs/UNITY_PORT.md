@@ -113,8 +113,7 @@ Required harness (lives in `Assets/Editor` + `Assets/Tests`):
 ## Milestone 1 notes (as built) - read before extending
 
 **Layout actually used:** `unity/Assets/Game` (asmdef `DriftwoodGP`, flat namespace `DriftwoodGP`, `DriftwoodGP.Data`, `DriftwoodGP.UI`), `Assets/Editor`
-(`DriftwoodGP.Editor`: `ProjectSetup`, `Build`, `PlayRun`), `Assets/Tests/EditMode`, `Assets/Shaders`. The placeholder asmdefs for Audio / KartModels were NOT created
-(nothing needed them to compile); when those branches merge, add them to `DriftwoodGP.asmdef` references and write the two small adapters (see below).
+(`DriftwoodGP.Editor`: `ProjectSetup`, `Build`, `PlayRun`), `Assets/Tests/EditMode`, `Assets/Shaders`. The Audio / KartModels assemblies are now merged and wired (see "Integration notes" at the end).
 
 **Sim / view split.** `Race`, `Kart`, `AIDriver`, `Track` are plain C# and run headless (`new Race(opts)`, `race.Simulate(s)`, `race.Step(dt, control)`).
 Views read them: `RaceView` (MonoBehaviour; environment, `KartView`s, `ParticleFx`, coins, chase camera, audio voices), `HudView`, `MinimapView`.
@@ -149,9 +148,23 @@ All vertex colours are linear (`Hex.Linear`). Projects must keep the shaders in 
   Items / hazards plug in through `Race.ItemSystemFactory` (`IItemSystem`, `IItemAI` for the AI hooks) and `Race.HazardSpawner`; `race.dangers` feeds `AIDriver`.
 - *HUD module*: `hud.AddModule(IHudModule)`; the item slot is `hud.itemSlot` / `hud.itemRenderer`; `hud.root` is the safe-area overlay.
 - *Screen*: `IGameScreen` (+ `IUpdatableScreen`), `game.RegisterScreen(name, s)`, `game.ShowScreen(name)`.
-- *Kart models*: `KartModels.Factory = new MyAdapter()` (`IKartModelFactory`, contract in `Kart/KartModel.cs`). *Audio*: `GameAudio.Current = new MyAdapter()` (`IGameAudio`, `Core/GameAudio.cs`).
+- *Kart models*: `KartModelSource.Factory` (`IKartModelFactory`, contract in `Kart/KartModel.cs`; default `KartModelAdapter`). *Audio*: `GameAudio.Current` (`IGameAudio`, `Core/GameAudio.cs`; default `SynthAudio`).
 
 **Harness:** `bash tools/unity.sh test editmode` (46 tests), `bash tools/shots.sh -autostart -autopilot -seconds 20 -shotCount 3 -shots unity/Shots/x -quitAfter`
 (editor play mode on the real GPU; options in `Core/LaunchOptions.cs`: `-track -laps -difficulty -place s,lat,speed -cam x,y,z,lx,ly,lz -screen paused|results|title -touch -tilt -tiltRoll`),
 `bash tools/unity.sh run DriftwoodGP.Editor.ProjectSetup.Run | Build.Windows | Build.Android` (add `-development` for profiler counters in the stats lines),
 `unity/Builds/Windows/DriftwoodGP.exe -autostart -autopilot -seconds 20 -shots <dir> -quitAfter`. Debug hooks: `DebugHooks` (state / StartQuickRace / SetAutopilot / Simulate / SkipCountdown / PlacePlayer).
+
+## Integration notes (kart models, audio, UI font, harness, Android)
+
+- **Kart models:** `Kart/KartModelAdapter.cs` converts `KartDef.style` / `DriverDef.look` for `KartModelBuilder` and passes the game's own materials (`DWMaterials.LitSpec` body / soft / rubber / chrome metal,
+  `Unlit` lights, `LitGlass` = the VertexLit alpha-blend variant). The static entry point is `KartModelSource` (not `KartModels`: that is the namespace of the assembly). `KartModel.renderers` holds only the shadow
+  casters (shadow LOD in `KartView`). The assembly's Preview folder now lives in the editor-only `KartModels/Editor/Preview`. `-lineup [s]` stands the six karts in a row for material checks.
+- **Audio:** `Core/SynthAudio.cs` adapts `DriftwoodGP.Audio.GameAudio.Instance` to `IGameAudio`; the game facade keeps its name `DriftwoodGP.GameAudio`. Init in `Bootstrap`, menu tune on non-race screens
+  (`Game.ShowScreen`), results tune on the "results" event (`RaceView`), race tune + final-lap tempo in `Game` / `Race`, engines (player + 3 nearest within 60 m) and loops in `RaceView.AudioFrame`, pause = `SetPaused`.
+  `Ui.Btn` plays `ui_select`. One `AudioListener` (the game camera); the synth only adds a fallback listener when none exists.
+- **Errors fail runs:** `ErrorWatch` (runtime) + `PlayRun` (editor) count Error / Exception / Assert logs; `tools/shots.sh` and `tools/smoke_player.sh` exit 1 on any. The editor-internal Search-indexer exception is ignored.
+- **UI font:** Baloo 2 ExtraBold (`Assets/Fonts`, OFL, built by `tools/make_ui_font.py`), applied to every element by `Assets/Settings/DriftwoodTheme.tss`; `FontSetup` (run by `ProjectSetup`) creates the font asset,
+  the theme and the baked start banner.
+- **Android:** Mobile URP tier is the Android default quality level; 60 fps target (`Bootstrap.TargetFrameRate`); phone render scale capped at ~1920 px (`Quality.MobileScaleCap`); HUD and touch controls inside
+  `SafeArea` (`-safeArea l,t,r,b` simulates a cut-out); `renderOutsideSafeArea` on. Check with `-touch` / `-tilt` and `-resolution 2400x1080`.
