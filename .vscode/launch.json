@@ -1,239 +1,29 @@
 {
-  // Driftwood GP launch options. Pick one from the Run and Debug dropdown (Ctrl+Shift+D) and press F5.
-  // The "Play" entries start the dev server and open the game in a debuggable browser together.
+  // Driftwood GP (Unity). Pick one from the Run and Debug dropdown (Ctrl+Shift+D) and press F5.
+  // Each entry rebuilds the player first only if the Unity sources changed, then starts the game.
+  // Close the Unity editor first (one Unity instance per project).
   "version": "0.2.0",
-  "inputs": [
-    {
-      "id": "track",
-      "type": "pickString",
-      "description": "Track",
-      "options": ["coconut_cove", "mossy_ruins", "lantern_pier", "cinder_peak", "glacier_bay", "wreckers_reef"],
-      "default": "coconut_cove"
-    },
-    {
-      "id": "difficulty",
-      "type": "pickString",
-      "description": "Difficulty",
-      "options": ["easy", "normal", "hard"],
-      "default": "normal"
-    },
-    {
-      "id": "laps",
-      "type": "pickString",
-      "description": "Laps",
-      "options": ["1", "2", "3", "5"],
-      "default": "3"
-    }
-  ],
   "configurations": [
     {
-      "name": "Server (http://localhost:5173)",
-      "type": "node",
-      "request": "launch",
-      "program": "${workspaceFolder}/tools/serve.js",
-      "cwd": "${workspaceFolder}",
-      "console": "integratedTerminal",
-      "skipFiles": ["<node_internals>/**"]
-    },
-    {
-      "name": "Chrome: Game (menus)",
-      "type": "chrome",
-      "request": "launch",
-      "url": "http://localhost:5173/",
-      "webRoot": "${workspaceFolder}"
-    },
-    {
-      "name": "Edge: Game (menus)",
-      "type": "msedge",
-      "request": "launch",
-      "url": "http://localhost:5173/",
-      "webRoot": "${workspaceFolder}"
-    },
-    {
-      "name": "Chrome: Watch AI race (autopilot, muted)",
-      "type": "chrome",
-      "request": "launch",
-      "url": "http://localhost:5173/?autostart=1&autopilot=1&mute=1&nocredit=1&track=${input:track}&difficulty=${input:difficulty}&laps=${input:laps}",
-      "webRoot": "${workspaceFolder}"
-    },
-    {
-      "name": "Chrome: Touch controls",
-      "type": "chrome",
-      "request": "launch",
-      "url": "http://localhost:5173/?touch=1",
-      "webRoot": "${workspaceFolder}"
-    },
-    {
-      "name": "Chrome: Kart model viewer",
-      "type": "chrome",
-      "request": "launch",
-      "url": "http://localhost:5173/tools/modelviewer.html?view=quarter",
-      "webRoot": "${workspaceFolder}"
-    },
-    {
-      "name": "Chrome: Audio test page",
-      "type": "chrome",
-      "request": "launch",
-      "url": "http://localhost:5173/tools/audiotest.html",
-      "webRoot": "${workspaceFolder}"
-    },
-    {
-      "name": "Tests: all (npm test)",
-      "type": "node",
-      "request": "launch",
-      "program": "${workspaceFolder}/tools/test.mjs",
-      "cwd": "${workspaceFolder}",
-      "console": "integratedTerminal",
-      "skipFiles": ["<node_internals>/**"]
-    },
-    {
-      "name": "Tests: fast",
-      "type": "node",
-      "request": "launch",
-      "program": "${workspaceFolder}/tools/test.mjs",
-      "args": ["--fast"],
-      "cwd": "${workspaceFolder}",
-      "console": "integratedTerminal",
-      "skipFiles": ["<node_internals>/**"]
-    },
-    {
-      "name": "Smoke: headless race + screenshot",
-      "type": "node",
-      "request": "launch",
-      "program": "${workspaceFolder}/tools/smoke.mjs",
-      "args": ["--query", "autostart=1&autopilot=1&mute=1&nocredit=1&track=${input:track}", "--seconds", "20", "--out", "tools/out/smoke.png"],
-      "cwd": "${workspaceFolder}",
-      "console": "integratedTerminal",
-      "skipFiles": ["<node_internals>/**"]
-    },
-    {
-      "name": "Balance report",
-      "type": "node",
-      "request": "launch",
-      "program": "${workspaceFolder}/tools/balance.mjs",
-      "cwd": "${workspaceFolder}",
-      "console": "integratedTerminal",
-      "skipFiles": ["<node_internals>/**"]
-    },
-
-    // ---- Unity port (branch unity-port). These run a command in the integrated terminal; they do not attach a debugger.
-    // The Windows entries need unity/Builds/Windows/DriftwoodGP.exe ("Unity: build Windows player" makes it).
-    // The Android entries need a phone with USB debugging on and unity/Builds/Android/DriftwoodGP.apk.
-    {
-      "name": "Unity Windows: Game (menus)",
+      "name": "Windows player",
       "type": "node-terminal",
       "request": "launch",
       "cwd": "${workspaceFolder}",
-      "command": "unity\\Builds\\Windows\\DriftwoodGP.exe",
-      "presentation": { "group": "1-unity-windows", "order": 1 }
+      "command": "bash tools/run.sh windows"
     },
     {
-      "name": "Unity Windows: Watch AI race (autopilot)",
+      "name": "Android: physical device (USB)",
       "type": "node-terminal",
       "request": "launch",
       "cwd": "${workspaceFolder}",
-      "command": "unity\\Builds\\Windows\\DriftwoodGP.exe -autostart -autopilot -noCredit -screen-fullscreen 0 -screen-width 1280 -screen-height 720 -track ${input:track} -difficulty ${input:difficulty} -laps ${input:laps}",
-      "presentation": { "group": "1-unity-windows", "order": 4 }
+      "command": "bash tools/run.sh android-device"
     },
     {
-      "name": "Unity Windows: Phone preview (2400x1080, touch HUD, mobile quality)",
+      "name": "Android: emulator",
       "type": "node-terminal",
       "request": "launch",
       "cwd": "${workspaceFolder}",
-      "command": "unity\\Builds\\Windows\\DriftwoodGP.exe -screen-fullscreen 0 -screen-width 2400 -screen-height 1080 -touch -mobileTier -autostart -noCredit -track ${input:track}",
-      "presentation": { "group": "1-unity-windows", "order": 5 }
-    },
-    {
-      "name": "Unity Windows: Tilt steering test (tilt with [ and ] keys)",
-      "type": "node-terminal",
-      "request": "launch",
-      "cwd": "${workspaceFolder}",
-      "command": "unity\\Builds\\Windows\\DriftwoodGP.exe -screen-fullscreen 0 -screen-width 1600 -screen-height 720 -touch -tilt -autostart -noCredit -track ${input:track}",
-      "presentation": { "group": "1-unity-windows", "order": 6 }
-    },
-    {
-      "name": "Unity Android: Install APK and run on phone",
-      "type": "node-terminal",
-      "request": "launch",
-      "cwd": "${workspaceFolder}",
-      "command": "bash tools/android.sh install-run",
-      "presentation": { "group": "2-unity-android", "order": 1 }
-    },
-    {
-      "name": "Unity Android: Run (already installed)",
-      "type": "node-terminal",
-      "request": "launch",
-      "cwd": "${workspaceFolder}",
-      "command": "bash tools/android.sh run",
-      "presentation": { "group": "2-unity-android", "order": 2 }
-    },
-    {
-      "name": "Unity Android: Logcat (Unity log from the phone)",
-      "type": "node-terminal",
-      "request": "launch",
-      "cwd": "${workspaceFolder}",
-      "command": "bash tools/android.sh logcat",
-      "presentation": { "group": "2-unity-android", "order": 3 }
-    },
-    {
-      "name": "Unity Android: List connected devices",
-      "type": "node-terminal",
-      "request": "launch",
-      "cwd": "${workspaceFolder}",
-      "command": "bash tools/android.sh devices",
-      "presentation": { "group": "2-unity-android", "order": 4 }
-    },
-    {
-      "name": "Unity: Build Windows player",
-      "type": "node-terminal",
-      "request": "launch",
-      "cwd": "${workspaceFolder}",
-      "command": "bash tools/unity.sh run DriftwoodGP.Editor.Build.Windows",
-      "presentation": { "group": "3-unity-build", "order": 1 }
-    },
-    {
-      "name": "Unity: Build Android APK",
-      "type": "node-terminal",
-      "request": "launch",
-      "cwd": "${workspaceFolder}",
-      "command": "bash tools/unity.sh run DriftwoodGP.Editor.Build.Android",
-      "presentation": { "group": "3-unity-build", "order": 2 }
-    },
-    {
-      "name": "Unity: Tests, all (compile, EditMode, PlayMode, Windows build, smoke runs)",
-      "type": "node-terminal",
-      "request": "launch",
-      "cwd": "${workspaceFolder}",
-      "command": "bash tools/unity_test.sh",
-      "presentation": { "group": "3-unity-build", "order": 3 }
-    },
-    {
-      "name": "Unity: Tests, fast (compile + EditMode + PlayMode, no build)",
-      "type": "node-terminal",
-      "request": "launch",
-      "cwd": "${workspaceFolder}",
-      "command": "bash tools/unity_test.sh --skip-smoke",
-      "presentation": { "group": "3-unity-build", "order": 4 }
-    }
-  ],
-  "compounds": [
-    {
-      "name": "Play (server + Chrome)",
-      "configurations": ["Server (http://localhost:5173)", "Chrome: Game (menus)"],
-      "stopAll": true,
-      "presentation": { "group": "0-play", "order": 1 }
-    },
-    {
-      "name": "Play (server + Edge)",
-      "configurations": ["Server (http://localhost:5173)", "Edge: Game (menus)"],
-      "stopAll": true,
-      "presentation": { "group": "0-play", "order": 2 }
-    },
-    {
-      "name": "Watch AI race (server + Chrome)",
-      "configurations": ["Server (http://localhost:5173)", "Chrome: Watch AI race (autopilot, muted)"],
-      "stopAll": true,
-      "presentation": { "group": "0-play", "order": 3 }
+      "command": "bash tools/run.sh android-emulator"
     }
   ]
 }
