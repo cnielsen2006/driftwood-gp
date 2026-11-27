@@ -29,7 +29,7 @@ namespace DriftwoodGP
         readonly Dictionary<ItemEntity, EntityVisual> visuals = new Dictionary<ItemEntity, EntityVisual>();
         readonly List<EntityVisual> list = new List<EntityVisual>();
         readonly List<KartExtras> extras = new List<KartExtras>();
-        BoxVisual[] boxes; float vt; HudView hudSeen; bool disposed;
+        BoxVisual[] boxes; float vt; HudView hudSeen; bool disposed, scenarioChecked;
 
         public ItemSystemView(ItemSystem sys, RaceView rv)
         {
@@ -81,7 +81,7 @@ namespace DriftwoodGP
             Vector3[] ns = { Vector3.right, Vector3.left, Vector3.up, Vector3.down, Vector3.forward, Vector3.back };
             for (int f = 0; f < 6; f++)
             {
-                Vector3 n = ns[f], u = Mathf.Abs(n.y) > 0.5f ? Vector3.right : Vector3.up, v = Vector3.Cross(n, u); int b0 = verts.Count;
+                Vector3 n = ns[f], v = Mathf.Abs(n.y) > 0.5f ? Vector3.forward : Vector3.up, u = Vector3.Cross(n, v); int b0 = verts.Count;
                 for (int j = 0; j <= segs; j++) for (int i = 0; i <= segs; i++)
                     {
                         float a = (float)i / segs * 2f - 1f, b = (float)j / segs * 2f - 1f;
@@ -155,6 +155,7 @@ namespace DriftwoodGP
         {
             if (disposed) return;
             vt += dt;
+            if (!scenarioChecked) { scenarioChecked = true; ItemScenarios.AttachIfRequested(rv.race, sys); }
             UpdateBoxes(dt);
             // sparkles around boxes near the camera
             var ct = rv.race.cameraTarget;

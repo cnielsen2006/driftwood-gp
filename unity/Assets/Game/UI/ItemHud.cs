@@ -34,7 +34,7 @@ namespace DriftwoodGP.UI
         // ability
         VisualElement ab, abGlow, abStrike; ItemIconElement abIcon; Label abName; string abKey = ""; float abT;
         // warning
-        VisualElement warnWrap, warn, warnTri; Label warnText; Image danger; bool warnOn; float warnT, warnShow; string warnShown = "";
+        VisualElement warnWrap, warn, warnTri; Label warnText; Image danger; bool warnOn; float warnT, warnShow; string warnShown = "", warnKind; int warnDist = -1; bool warnBehind;
         // messages + overlays
         Label msg; float msgT = -1f; bool msgSmall; Color msgColor; VisualElement flash; float flashT = -1f;
         Image sand, sandShade; VisualElement sandWrap; Rect sandUv; float sandA; float blindSeen;
@@ -48,7 +48,7 @@ namespace DriftwoodGP.UI
             // ---- item slot: our icon replaces the placeholder "?" label
             var slot = h.itemSlot; h.itemRenderer = (k, s) => { };
             if (h.itemIcon != null) h.itemIcon.style.display = DisplayStyle.None;
-            slotIcon = new ItemIconElement(null); slotIcon.style.width = 66f; slotIcon.style.height = 66f; slotIcon.style.marginTop = -4f; slot.Insert(0, slotIcon);
+            slotIcon = new ItemIconElement(null); slotIcon.style.width = 66f; slotIcon.style.height = 66f; slotIcon.style.marginTop = -4f; slot.Add(slotIcon);
             foreach (var c in slot.Children()) { var l = c as Label; if (l != null && l != h.itemIcon) { slotLabel = l; break; } }
             if (slotLabel != null) { slotLabel.style.fontSize = 11f; slotLabel.style.marginTop = -2f; slotLabel.style.maxWidth = 86f; }
             badge = Ui.Text("", 20f, Ui.Ink); badge.style.position = Position.Absolute; badge.style.right = -8f; badge.style.bottom = -10f; badge.style.minWidth = 34f; badge.style.height = 30f;
@@ -169,7 +169,10 @@ namespace DriftwoodGP.UI
                 int bi = 0;
                 for (int i = 1; i < tn; i++) { var a = threats[i]; var b = threats[bi]; int ka = a.kind == "anchor" ? 0 : 1, kb = b.kind == "anchor" ? 0 : 1; if (ka < kb || (ka == kb && a.dist < b.dist)) bi = i; }
                 var t = threats[bi]; string txt = t.kind == "gull" ? "SEAGULL INBOUND!" : t.kind == "parrot" ? "PARROT INBOUND!" : t.kind == "anchor" ? "ANCHOR INCOMING!" : "INCOMING!";
-                if (t.kind != "anchor") { var he = t.entity as HomerEntity; txt += " " + Mathf.RoundToInt(t.dist) + "m" + (he != null && he.dirSign < 0 ? " BEHIND" : ""); }
+                bool homing = t.kind != "anchor"; var he = t.entity as HomerEntity; int dm = homing ? Mathf.RoundToInt(t.dist) : 0; bool behind = he != null && he.dirSign < 0;
+                if (homing && (dm != warnDist || behind != warnBehind || t.kind != warnKind)) { warnDist = dm; warnBehind = behind; warnKind = t.kind; warnShown = ""; }
+                if (homing && warnShown == "") txt += " " + dm + "m" + (behind ? " BEHIND" : "");
+                else if (homing) txt = warnShown;
                 if (txt != warnShown) { warnShown = txt; warnText.text = txt; }
                 warnOn = true;
             }
@@ -199,7 +202,7 @@ namespace DriftwoodGP.UI
             }
             if (flashT >= 0f)
             {
-                flashT += dt; float u = Mathf.Clamp01(flashT / 0.45f); flash.style.opacity = 0.6f * (1f - u);
+                flashT += dt; float u = Mathf.Clamp01(flashT / 0.45f); flash.style.opacity = 0.5f * (1f - u);
                 if (u >= 1f) { flashT = -1f; flash.style.opacity = 0f; }
             }
 
