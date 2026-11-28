@@ -22,6 +22,8 @@ turquoise water, hemisphere light + one directional sun with shadows, light fog 
 Roads have clear kerbs/edge stripes so the racing line reads at speed. UI: rounded, bold, sticker-like, with
 thick outlines and a slight tilt; font stack `"Baloo 2", "Fredoka", "Trebuchet MS", system-ui` (no network fonts required).
 
+**Full visual & UI style guide:** [`docs/STYLE.md`](./STYLE.md) — vehicle proportions, candy materials, world grade, HUD/menu tokens, acceptance checks. Prefer that doc when changing art direction (web and Unity).
+
 ## Layout
 
 ```
