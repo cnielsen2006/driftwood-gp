@@ -8,6 +8,7 @@ using UnityEngine.InputSystem;
 using UnityEngine.InputSystem.LowLevel;
 using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
+using UnityEngine.UIElements;
 using DriftwoodGP.Menus;
 
 namespace DriftwoodGP.Tests
@@ -155,6 +156,57 @@ namespace DriftwoodGP.Tests
             Assert.AreEqual(2, QualitySettings.count, "desktop + mobile tiers");
             Assert.AreEqual(0, errors, string.Join(" | ", errorTexts));
             yield return null;
+        }
+
+        // ------------------------------------------------------------------ on-screen buttons pressed by a (virtual) finger
+        static Touchscreen touchscreen;
+
+        /// <summary>Screen pixel (origin bottom-left, the way the Input System reports touches) at the centre of an on-screen button, worked out from its
+        /// laid-out rectangle and the panel scale only - not through TouchControlsView's own conversion, which is what is under test.</summary>
+        static Vector2 ButtonScreenCentre(string key)
+        {
+            var el = G.ui.Q("tbtn-" + key); Assert.IsNotNull(el, "no touch button '" + key + "'");
+            var root = el.panel.visualTree; float sx = Screen.width / root.layout.width, sy = Screen.height / root.layout.height;
+            var c = el.worldBound.center; return new Vector2(c.x * sx, Screen.height - c.y * sy);
+        }
+
+        /// <summary>Put finger 1 down at pos (or lift it when pos is null) and let two frames run.</summary>
+        static IEnumerator Finger(Vector2? pos)
+        {
+            InputSystem.QueueStateEvent(touchscreen, new UnityEngine.InputSystem.LowLevel.TouchState
+            {
+                touchId = 1, phase = pos.HasValue ? UnityEngine.InputSystem.TouchPhase.Began : UnityEngine.InputSystem.TouchPhase.Ended, position = pos ?? Vector2.zero,
+            });
+            yield return Frames(2);
+        }
+
+        static string Pressed() { var t = G.input.touch; return (t.drift ? "drift " : "") + (t.item ? "item " : "") + (t.ability ? "ability " : "") + (t.brake ? "brake " : "") + (t.left ? "left " : "") + (t.right ? "right " : ""); }
+
+        [UnityTest]
+        public IEnumerator OnScreenButtonsRespondToAFingerWhereTheyAreDrawn()
+        {
+            yield return Boot(); StartTiltRace();        // tilt scheme: drift / item / ability / brake / pause buttons (no steering arrows)
+            touchscreen = InputSystem.AddDevice<Touchscreen>(); touchscreen.MakeCurrent(); yield return Frames(3);
+            try
+            {
+                Assert.IsTrue(G.touch.Visible, "touch controls are shown on the tilt scheme");
+                foreach (var key in new[] { "drift", "item", "ability", "brake" })
+                {
+                    yield return Finger(ButtonScreenCentre(key));
+                    Assert.AreEqual(key + " ", Pressed(), "a finger on the " + key + " button presses exactly that button");
+                    yield return Finger(null);
+                    Assert.AreEqual("", Pressed(), "lifting the finger releases " + key);
+                }
+                // the mirrored spot (same x, y flipped) is where the old hit test looked: it must press nothing
+                var d = ButtonScreenCentre("drift"); yield return Finger(new Vector2(d.x, Screen.height - d.y));
+                Assert.AreEqual("", Pressed(), "a finger at the top right does not press the bottom-right drift button"); yield return Finger(null);
+                // the pause button (top centre)
+                Assert.IsFalse(G.paused);
+                yield return Finger(ButtonScreenCentre("pause")); yield return Finger(null); yield return Frames(2);
+                Assert.IsTrue(G.paused, "the on-screen pause button pauses the race");
+                Assert.AreEqual(0, errors, string.Join(" | ", errorTexts));
+            }
+            finally { InputSystem.RemoveDevice(touchscreen); touchscreen = null; }
         }
 
         // ------------------------------------------------------------------ desktop: Alt+Enter, quit from the title menu

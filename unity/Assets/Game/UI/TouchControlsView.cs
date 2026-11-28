@@ -63,6 +63,13 @@ namespace DriftwoodGP.UI
 
         readonly List<Vector2> points = new List<Vector2>();
 
+        /// <summary>Input System touch / mouse positions are screen pixels with the origin at the BOTTOM-left; RuntimePanelUtils.ScreenToPanel expects the origin at the
+        /// TOP-left (like the panel), so y is flipped first. Without the flip a finger on a bottom button hit-tested the mirrored spot near the top of the screen.</summary>
+        public static Vector2 ScreenToPanel(IPanel panel, Vector2 screenBottomLeft)
+        {
+            return RuntimePanelUtils.ScreenToPanel(panel, new Vector2(screenBottomLeft.x, Screen.height - screenBottomLeft.y));
+        }
+
         void Collect()
         {
             points.Clear();
@@ -87,7 +94,7 @@ namespace DriftwoodGP.UI
                 {
                     var rect = b.el.worldBound; float grow = 14f; rect.xMin -= grow; rect.xMax += grow; rect.yMin -= grow; rect.yMax += grow;
                     if (b.el.parent == leftCluster && leftCluster.resolvedStyle.display == DisplayStyle.None) rect = Rect.zero;
-                    foreach (var sp in points) { var pp = RuntimePanelUtils.ScreenToPanel(panel, sp); if (rect.Contains(pp)) { hit = true; break; } }
+                    foreach (var sp in points) { var pp = ScreenToPanel(panel, sp); if (rect.Contains(pp)) { hit = true; break; } }
                 }
                 if (b.down != hit)
                 {
