@@ -61,6 +61,13 @@ namespace DriftwoodGP.Menus
                 lv.Add(SetRow("Level", MK.Pills("tier", new[] { (Tiers.Novice, "Novice"), (Tiers.Amateur, "Amateur"), (Tiers.Pro, "Pro") }, save.Tier, v => { save.SetTier(v); lvNote.text = Tiers.Blurb(v); }, 17.6f, v => v == Tiers.Novice ? MK.Leaf : v == Tiers.Pro ? MK.Coral : MK.Sun)));
                 lvNote = MK.Txt(Tiers.Blurb(save.Tier), 13.6f, MK.Ink2, 0f, TextAnchor.MiddleLeft, true, false); lvNote.style.marginTop = 6.4f; lv.Add(lvNote);
                 left.Add(lv);
+                // unlock everything: try every kart, driver and cup without earning them; switching it off returns to the real progress
+                var ua = Card("Unlock everything", -0.4f); ua.Popp(); ua.style.marginBottom = 17.6f;
+                Label uaNote = null;
+                Func<bool, string> uaText = on => on ? "All karts, drivers and cups are open. Your real progress is kept: switch this off to go back to it." : "Try every kart, driver and cup without earning them first. Your real progress is not touched.";
+                ua.Add(SetRow("Unlock all", MK.Pills("unlockall", new[] { ("on", "On"), ("off", "Off") }, save.UnlockAll ? "on" : "off", v => { save.SetUnlockAll(v == "on"); uaNote.text = uaText(v == "on"); }, 17.6f, v => v == "on" ? MK.Leaf : (Color?)null)));
+                uaNote = MK.Txt(uaText(save.UnlockAll), 13.6f, MK.Ink2, 0f, TextAnchor.MiddleLeft, true, false); uaNote.style.marginTop = 6.4f; ua.Add(uaNote);
+                left.Add(ua);
             }
             // sound
             var audio = Card("Sound", -0.5f); audio.Popp();

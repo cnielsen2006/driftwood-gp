@@ -113,6 +113,9 @@ adb install -r unity/Builds/Android/DriftwoodGP.apk          # USB debugging on;
   `normal` / `hard` keys, so trophies won before the levels existed carry over (Easy and Junior -> Novice, Normal -> Amateur, Hard -> Pro). Time trials are not affected.
   The plain level names (`junior`, `easy`, `normal`, `hard`) still exist for tests and tools (`-difficulty`); `-tier novice|amateur|pro` starts a race on a ladder.
   `TierTests` and `JuniorTests` check the numbers.
+* **Unlock everything** (Settings -> "Unlock everything" -> On): every kart, driver and cup is open so you can try them all. It is a switch, not a purchase: coins, owned items
+  and trophies are not touched, and switching it off returns to the real progress (a kart or driver that was only open because of it is put back to the defaults).
+  Stored as `settings.unlockAll`; `UnlockAllTests` checks it.
 * **Enhanced look** (`Assets/Game/Core/Gfx.cs`; still no art assets): smooth shading and rounder meshes instead of flat facets, procedural surface grain and fine bumps on
   every lit surface, soft sun highlights and sky reflections, a cloud layer drawn by the sky shader, rippled reflective water, shadows on karts and props, and on desktop
   ambient occlusion, HDR bloom and tone mapping. Graphics **High** has all of it, **Medium** drops ambient occlusion and the extra roundness (and post-processing on

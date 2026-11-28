@@ -290,5 +290,8 @@ the difficulty a player used to pick per cup / quick race.
 - **Menus.** `ChampionshipScreens.Tier` (screen `tier`, three cards; from the title's Play button while no level is chosen, and from the level button on the mode screen);
   `tier-*` pills on the quick-race screen and in Settings (not in the pause menu: a running race or cup keeps the level it started with). Cups go straight from the cup
   card to the racer select; the cup cards show one trophy per level.
+- **Unlock everything.** `SaveSettings.unlockAll` (Settings card, pills `unlockall-on / -off`). `Save.OwnsKart / OwnsDriver / CupUnlocked` return true while it is on, so the garage,
+  cup screens and track locks need no other change; the owned lists and unlocked cups stay as earned. `Save.SetUnlockAll(false)` puts back a selected kart / driver that was
+  not really owned, and `SaveCodec.Sanitize` keeps such a selection on load while the option is on. Not in the pause menu, not part of the web save format.
 - **Tools.** `-tier <id>` for `-autostart` races, launch-script steps `tier:<id>` and `cup:<cupId>[:<tier>]`. `MetaDraft.difficulty`, `Meta.StartQuick(track, laps, level)` and
   `Meta.StartCup(cup, level)` still take a plain level name to pin a difficulty (tests).

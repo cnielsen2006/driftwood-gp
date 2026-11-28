@@ -162,8 +162,24 @@ namespace DriftwoodGP
         static KartDef FindKart(string id) { foreach (var k in Karts.All) if (k.id == id) return k; return null; }
         static DriverDef FindDriver(string id) { foreach (var d in Drivers.All) if (d.id == id) return d; return null; }
 
-        public bool OwnsKart(string id) { var k = FindKart(id); return k != null && (k.price == 0 || state.ownedKarts.Contains(id)); }
-        public bool OwnsDriver(string id) { var d = FindDriver(id); return d != null && (d.price == 0 || state.ownedDrivers.Contains(id)); }
+        /// <summary>"Unlock everything" is on: every kart, driver and cup counts as owned / open (the real progress is kept underneath).</summary>
+        public bool UnlockAll { get { return state.settings.unlockAll; } }
+        public bool OwnsKart(string id) { var k = FindKart(id); return k != null && (UnlockAll || k.price == 0 || state.ownedKarts.Contains(id)); }
+        public bool OwnsDriver(string id) { var d = FindDriver(id); return d != null && (UnlockAll || d.price == 0 || state.ownedDrivers.Contains(id)); }
+
+        /// <summary>Switch "Unlock everything" on or off. Switching it off puts a kart / driver the profile does not really own back to the defaults.</summary>
+        public void SetUnlockAll(bool on)
+        {
+            if (on == UnlockAll) return;
+            state.settings.unlockAll = on;
+            if (!on)
+            {
+                if (!OwnsKart(state.selectedKart)) state.selectedKart = Karts.All[0].id;
+                if (!OwnsDriver(state.selectedDriver)) state.selectedDriver = Drivers.All[0].id;
+                Changed("selected");
+            }
+            Changed("settings");
+        }
 
         public BuyResult BuyKart(string id) { return Buy("kart", id); }
         public BuyResult BuyDriver(string id) { return Buy("driver", id); }
@@ -226,7 +242,7 @@ namespace DriftwoodGP
         // ------------------------------------------------------------------ cups
         public bool CupUnlocked(string id)
         {
-            foreach (var c in Cups.All) if (c.id == id) return c.unlock == null || state.unlockedCups.Contains(id);
+            foreach (var c in Cups.All) if (c.id == id) return UnlockAll || c.unlock == null || state.unlockedCups.Contains(id);
             return false;
         }
 

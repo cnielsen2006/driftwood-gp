@@ -4,7 +4,7 @@
 //     cups:{cupId:{easy|normal|hard:{best,trophy,plays}}}, unlockedCups[],      (the Novice / Amateur / Pro tiers record under easy / normal / hard)
 //     records:{trackId:{race:{bestLap,times:{"1".."9":s}}, tt:{bestLap,time,laps}}},
 //     ghosts:{trackId:{v,time,laps,lapTimes[],kart,driver,hz,n,data}},
-//     settings:{master,music,sfx,shadows,resScale,quality,autoLevel [+ Unity-only: controlScheme,tiltSensitivity,tiltInvert,tier]},
+//     settings:{master,music,sfx,shadows,resScale,quality,autoLevel [+ Unity-only: controlScheme,tiltSensitivity,tiltInvert,tier,unlockAll]},
 //     stats:{races,wins,coinsEarned,cups}, created (ms since the Unix epoch) }
 //
 // SaveCodec.Sanitize(parsedJson) is the port of the web `sanitize`: any parsed value becomes a valid SaveState (unknown ids dropped,
@@ -27,6 +27,9 @@ namespace DriftwoodGP
         public bool tiltInvert = false;
         // driver level (Unity only): "" until the player has picked one (the menus ask once), then novice | amateur | pro (Tiers.cs)
         public string tier = "";
+        // "Unlock everything" (Unity only): every kart, driver and cup is available, without touching what the profile has really earned.
+        // Turning it off again returns to the real progress.
+        public bool unlockAll = false;
     }
 
     /// <summary>Purchased upgrade levels (0..Karts.UpgradeMaxLevel each) of one kart.</summary>
@@ -176,13 +179,14 @@ namespace DriftwoodGP
             if (raw == null) return s;
             s.coins = Int(Get(raw, "coins"), 0, 0, 1e9);
 
+            var rawSettings = Obj(Get(raw, "settings")); bool unlockAll = rawSettings != null && Get(rawSettings, "unlockAll") is bool && (bool)Get(rawSettings, "unlockAll");
             var owned = Obj(Get(raw, "owned"));
             if (owned != null) { AddIds(s.ownedKarts, Get(owned, "karts"), IsKartId); AddIds(s.ownedDrivers, Get(owned, "drivers"), IsDriverId); }
             var sel = Obj(Get(raw, "selected"));
             if (sel != null)
             {
-                var k = Get(sel, "kart") as string; if (k != null && s.ownedKarts.Contains(k)) s.selectedKart = k;
-                var d = Get(sel, "driver") as string; if (d != null && s.ownedDrivers.Contains(d)) s.selectedDriver = d;
+                var k = Get(sel, "kart") as string; if (k != null && (s.ownedKarts.Contains(k) || (unlockAll && IsKartId(k)))) s.selectedKart = k;
+                var d = Get(sel, "driver") as string; if (d != null && (s.ownedDrivers.Contains(d) || (unlockAll && IsDriverId(d)))) s.selectedDriver = d;
             }
 
             var ups = Obj(Get(raw, "upgrades"));
@@ -256,7 +260,7 @@ namespace DriftwoodGP
                 d.controlScheme = Get(st, "controlScheme") as string ?? d.controlScheme;
                 d.tiltSensitivity = (float)Num(Get(st, "tiltSensitivity"), d.tiltSensitivity, 10, 60);
                 d.tiltInvert = Get(st, "tiltInvert") is bool && (bool)Get(st, "tiltInvert");
-                d.tier = Get(st, "tier") as string ?? d.tier;
+                d.tier = Get(st, "tier") as string ?? d.tier; d.unlockAll = unlockAll;
                 SanitizeSettings(d);
             }
 
@@ -356,7 +360,7 @@ namespace DriftwoodGP
             {
                 { "master", st.master }, { "music", st.music }, { "sfx", st.sfx }, { "shadows", st.shadows }, { "resScale", st.resScale },
                 { "quality", st.quality }, { "autoLevel", st.autoLevel },
-                { "controlScheme", st.controlScheme }, { "tiltSensitivity", st.tiltSensitivity }, { "tiltInvert", st.tiltInvert }, { "tier", st.tier },
+                { "controlScheme", st.controlScheme }, { "tiltSensitivity", st.tiltSensitivity }, { "tiltInvert", st.tiltInvert }, { "tier", st.tier }, { "unlockAll", st.unlockAll },
             };
             root["stats"] = new Dictionary<string, object> { { "races", s.stats.races }, { "wins", s.stats.wins }, { "coinsEarned", s.stats.coinsEarned }, { "cups", s.stats.cups } };
             root["created"] = s.created;
