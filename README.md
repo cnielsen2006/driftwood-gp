@@ -4,6 +4,13 @@ An original arcade kart racer for the browser: bright tropical tracks, drifting 
 abilities, eight racers, two cups, unlockable karts and drivers. Plain ES modules + [Three.js](https://threejs.org), **no build step**,
 no binary assets (every model, texture, song and sound effect is generated in code).
 
+| | | |
+|---|---|---|
+| ![Racing on Coconut Cove](docs/screenshots/race-coconut-cove.jpg) | ![Boost pad on Glacier Bay](docs/screenshots/race-glacier-bay.jpg) | ![Overclock ability on Cinder Peak](docs/screenshots/race-cinder-peak.jpg) |
+| ![Title screen](docs/screenshots/title.jpg) | ![Garage](docs/screenshots/garage.jpg) | ![Quick race track select](docs/screenshots/quick-race.jpg) |
+
+*Screenshots from the Unity port (Windows build, graphics High). To refresh them, see [docs/screenshots/README.md](docs/screenshots/README.md).*
+
 ## Run it
 
 ```
