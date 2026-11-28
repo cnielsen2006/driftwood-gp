@@ -318,7 +318,7 @@ namespace DriftwoodGP.UI
                 for (int r = 0; r < 7; r++) for (int c = 0; c < 5; c++)
                     {
                         if (g[r][c] != '#') continue; float s = pass == 0 ? px * 1.5f : px * 0.98f;
-                        m.Box(s, s, 0.02f, pass == 0 ? 0x10243a : 0xffffff, new Xf { x = x - (c - 2f) * px, y = y + (3f - r) * px, z = z + (pass == 0 ? 0f : 0.015f) });
+                        m.Box(s, s, 0.02f, pass == 0 ? 0x10243a : 0xffffff, new Xf { x = x + (c - 2f) * px, y = y + (3f - r) * px, z = z + (pass == 0 ? 0f : 0.015f) });
                     }
         }
 
