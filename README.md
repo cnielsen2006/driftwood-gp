@@ -11,17 +11,14 @@ and every mesh, texture, shader, UI screen, song and sound effect is built at ru
 
 *Screenshots from the Windows build at graphics High. To retake them, see [docs/screenshots/README.md](docs/screenshots/README.md).*
 
-> The game started as a Three.js browser game, which was the reference the Unity port was built against. That version has been removed
-> from this repository; the last commit that has it is tagged `web-version` (`git checkout web-version`).
-
 ## Requirements
 
 * Unity **6000.6.4f1** with Windows build support (and Android build support + IL2CPP for the APK).
 * **Git Bash**, because the helper scripts are bash. `tools/unity.sh` expects the editor in `C:/Program Files/Unity/Hub/Editor/6000.6.4f1/Editor/`;
   set `UNITY_EXE` to use another location.
 * **ripgrep** (`rg`).
-* Optional: Node.js + `npm install` (only for `tools/sheet.mjs` / `tools/crop.mjs`, which build contact sheets of screenshots with headless Chrome or Edge),
-  Python + Pillow (`tools/make_icon.py`, `tools/make_ui_font.py`).
+* Optional: **ImageMagick 7** (screenshot contact sheets and resizing), **Python + Pillow** (`tools/make_icon.py`, `tools/make_ui_font.py`), and
+  **Node.js** only for the VS Code Run and Debug entries (their launcher, `tools/run.mjs`, is a plain Node script with no packages).
 
 ## Run it
 
@@ -81,12 +78,12 @@ race, and it can be changed on the mode screen, on the quick-race screen and in 
 
 * *Novice* - for young and first-time players. It starts with every kart at 80 % top speed (the player's too, so corners arrive gently). Rivals lift off early,
   wait up when they are ahead, hold items for 5-11 s, and four times out of five refuse to fire at the player. Hits on the player last 55 % as long, and leaving
-  the road costs less. By the last cup, karts run at 90 % and rivals are just below Easy, sparing the player about half the time.
-* *Amateur* - from Easy to Normal; in the second cup the rivals' karts have one upgrade level.
-* *Pro* - from Normal to Hard, and the rivals' karts gain up to two upgrade levels, so the garage upgrades matter.
+  the road costs less. By the last cup, karts run at 90 % and the rivals are a little quicker and bolder, but still spare the player about half the time.
+* *Amateur* - rivals go from relaxed to competitive over the campaign; in the second cup their karts have one upgrade level.
+* *Pro* - rivals go from competitive to tough, and their karts gain up to two upgrade levels, so the garage upgrades matter.
 
-Cup trophies are kept per level, and the cup prize money is x0.8 / x1 / x1.3. Time trials are not affected. The plain level names (`junior`, `easy`, `normal`, `hard`)
-still exist for tests and tools (`-difficulty`); `-tier novice|amateur|pro` starts a race on a ladder.
+Cup trophies are kept per level, and the cup prize money is x0.8 / x1 / x1.3. Time trials are not affected. For tests and tools, `-tier novice|amateur|pro`
+starts a race on a ladder, and `-difficulty junior|easy|normal|hard` pins one of the fixed AI tunes the ladders are blended from.
 
 **Unlock everything** (Settings -> "Unlock everything" -> On) opens every kart, driver and cup so you can try them all. It is a switch, not a purchase:
 coins, owned items and trophies are not touched. Switching it off returns to the real progress, and a kart or driver that was only open because of it goes back to the defaults.
@@ -127,7 +124,7 @@ unity/Assets/
   Audio/               the synth: sound effects and music rendered in code
   Editor/              project setup, builds, batch-mode play runs and screenshot runs
   Tests/               EditMode + PlayMode suites
-tools/                 the bash scripts above; run.sh / run.mjs (VS Code launcher); sheet.mjs / crop.mjs (screenshot contact sheets); icon and font generators
+tools/                 the bash scripts above; run.sh / run.mjs (VS Code launcher); make_shortcut.ps1; icon and font generators
 branding/              app icon
 docs/                  UNITY_PORT.md (architecture, conventions, notes), UNITY_ITEMS.md, DESIGN.md (game design), STYLE.md (visual / UI style guide)
 ```

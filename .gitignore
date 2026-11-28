@@ -1,2 +1,2 @@
-node_modules/
-tools/out/
+# local tool output (screenshots, logs)
+/tools/out/
