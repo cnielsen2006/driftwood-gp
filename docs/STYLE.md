@@ -1,5 +1,7 @@
 # Driftwood GP — visual & UI style guide
 
+> **Note:** this document was written for the original Three.js web version, which has been removed (tag `web-version`). The game design still holds; paths under `src/`, `styles/` and the `node tools/*` scripts refer to that version. The Unity equivalents are listed in [UNITY_PORT.md](UNITY_PORT.md).
+
 **Purpose.** Make the game read as a bright, toy-scale arcade racer at a glance: fat-tired open buggies, candy paint, chibi drivers, postcard tropics, and sticker-bold HUD/menus. Use this when changing karts, tracks, FX, lighting, or UI — browser build and Unity port alike.
 
 **Scope.** Graphics and interface only. Physics, economy, and systems stay in `DESIGN.md`.

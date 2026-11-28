@@ -1,5 +1,7 @@
 # Driftwood GP — design & architecture
 
+> **Note:** this document was written for the original Three.js web version, which has been removed (tag `web-version`). The game design still holds; paths under `src/`, `styles/` and the `node tools/*` scripts refer to that version. The Unity equivalents are listed in [UNITY_PORT.md](UNITY_PORT.md).
+
 An original arcade kart racer: bright tropical tracks, drifting, powerups, eight racers, cups, unlocks.
 Everything (names, characters, tracks, art, audio) is original. Do not copy any existing game's
 names, characters, track layouts, logos or art.

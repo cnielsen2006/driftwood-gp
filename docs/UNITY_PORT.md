@@ -1,5 +1,7 @@
 # Driftwood GP — Unity port
 
+> **Note:** the web version this port was built from has been removed from the repo; the last commit that has it is tagged `web-version`. References below to `src/`, `styles/` and `node tools/*` point there (`git show web-version:src/...`). The Unity game is now the only version.
+
 Port of the finished web game (repo root: `src/`, `styles/`, `docs/DESIGN.md`) to Unity 6 (6000.6.4f1) in `unity/`,
 targeting **Windows** and **Android** (later iOS / consoles). The web version is the reference implementation and the
 spec: same tracks, karts, drivers, items, abilities, tuning numbers, modes, menu flow and look. Port faithfully —
