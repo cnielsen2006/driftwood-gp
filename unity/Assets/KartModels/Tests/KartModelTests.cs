@@ -57,8 +57,8 @@ namespace DriftwoodGP.KartModels.Tests
 
                         Bounds b = WorldBounds(m);
                         minW = Mathf.Min(minW, b.size.x); maxW = Mathf.Max(maxW, b.size.x); minL = Mathf.Min(minL, b.size.z); maxL = Mathf.Max(maxL, b.size.z);
-                        Assert.That(b.size.x, Is.InRange(1.6f, 1.95f), tag + " width " + b.size.x);
-                        Assert.That(b.size.z, Is.InRange(2.4f, 2.8f), tag + " length " + b.size.z);
+                        Assert.That(b.size.x, Is.InRange(1.6f, 2.1f), tag + " width " + b.size.x);       // balloon tyres on a wide track (docs/STYLE.md 3.1)
+                        Assert.That(b.size.z, Is.InRange(2.3f, 2.8f), tag + " length " + b.size.z);
                         Assert.That(b.min.y, Is.InRange(-0.01f, 0.01f), tag + " bottom");
                         Assert.That(b.size.y, Is.InRange(1.0f, 2.2f), tag + " height " + b.size.y);
                         Assert.That(m.exhausts.Length, Is.GreaterThan(0));

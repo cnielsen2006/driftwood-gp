@@ -48,7 +48,7 @@ namespace DriftwoodGP
         static readonly string[] LineupDrivers = { "bibi", "zuzu", "rook", "fathom", "pepper", "koa" };      // tools/modelviewer.html row
 
         /// <summary>Stand the six kart models (real adapter + materials) in a row across the track at lap distance s; returns a front-quarter camera (x,y,z,lx,ly,lz).</summary>
-        public static float[] Lineup(float s, float spacing = 2.9f)
+        public static float[] Lineup(float s, float spacing = 3.3f)
         {
             var g = Game; if (g == null || g.race == null) return null;
             var tr = g.race.track; var parent = new GameObject("lineup").transform;
@@ -62,7 +62,15 @@ namespace DriftwoodGP
                 m.group.SetParent(parent, false); m.group.position = pl.pos;
                 m.group.rotation = Quaternion.Euler(0f, (pl.heading - 0.55f) * Mathf.Rad2Deg, 0f);
             }
-            Vector3 c = mid.pos + Vector3.up * 0.7f; Vector3 cam = c + fwd * 8.5f - right * 3.2f + Vector3.up * 2.4f;
+            Vector3 c = mid.pos + Vector3.up * 0.7f; Vector3 cam = c + fwd * 9.6f - right * 3.4f + Vector3.up * 2.6f;
+            var focus = LaunchOptions.Current.lineupFocus;      // -lineupFocus i[,angleDeg[,dist[,height]]]: close-up of kart i, angle measured from its nose
+            if (focus != null && focus.Length > 0)
+            {
+                int fi = Mathf.Clamp((int)focus[0], 0, Karts.All.Length - 1);
+                float ang = (focus.Length > 1 ? focus[1] : 35f) * Mathf.Deg2Rad, dist = focus.Length > 2 ? focus[2] : 4.4f, hgt = focus.Length > 3 ? focus[3] : 1.7f;
+                var pl = tr.PlacementAt(s, (fi - (Karts.All.Length - 1) / 2f) * spacing); float kh = pl.heading - 0.55f + ang;
+                c = pl.pos + Vector3.up * 0.85f; cam = pl.pos + new Vector3(Mathf.Sin(kh), 0f, Mathf.Cos(kh)) * dist + Vector3.up * hgt;
+            }
             return new[] { cam.x, cam.y, cam.z, c.x, c.y, c.z };
         }
 

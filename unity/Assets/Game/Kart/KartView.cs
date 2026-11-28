@@ -126,7 +126,7 @@ namespace DriftwoodGP
                         if (ex == null) continue; var p = ex.position;
                         fx.Emit(true, V(p.x + (Fx.Rand() - 0.5f) * 0.1f, p.y + (Fx.Rand() - 0.5f) * 0.1f, p.z + (Fx.Rand() - 0.5f) * 0.1f),
                             V(-f.x * (5f + Fx.Rand() * 4f) + (Fx.Rand() - 0.5f) * 1.2f, (Fx.Rand() - 0.5f) * 1.2f, -f.z * (5f + Fx.Rand() * 4f) + (Fx.Rand() - 0.5f) * 1.2f),
-                            0.22f + Fx.Rand() * 0.12f, 0.55f, 0.1f, 0xffe27a, 0xff4a12, 0.95f, 0f);
+                            0.2f + Fx.Rand() * 0.1f, 0.62f, 0.08f, 0xfff6b0, 0xffb300, 1f, 0f);
                     }
                 }
             }
@@ -154,8 +154,13 @@ namespace DriftwoodGP
                 while (fxDust >= 1f)
                 {
                     fxDust -= 1f; var w = (Fx.Rand() < 0.5f ? m.wheelRL : m.wheelRR).position;
-                    fx.Emit(false, V(w.x, w.y - 0.15f, w.z), V(-f.x * 2f + (Fx.Rand() - 0.5f) * 3f, 1.2f + Fx.Rand() * 1.5f, -f.z * 2f + (Fx.Rand() - 0.5f) * 3f),
-                        0.7f + Fx.Rand() * 0.4f, 0.5f, 1.9f, 0xe9d6a0, 0xd9c48c, 0.5f, 0f, 0f, 1.5f);
+                    float kick = Mathf.Min(1f, speed / 22f);
+                    if (Fx.Rand() < 0.4f)
+                        fx.Emit(false, V(w.x, w.y - 0.15f, w.z), V(-f.x * 2f + (Fx.Rand() - 0.5f) * 3f, 1.2f + Fx.Rand() * 1.5f, -f.z * 2f + (Fx.Rand() - 0.5f) * 3f),
+                            0.7f + Fx.Rand() * 0.4f, 0.5f, 1.9f, 0xfff0c8, 0xf0dcae, 0.4f, 0f, 0f, 1.5f);
+                    else
+                        fx.Emit(false, V(w.x, w.y - 0.2f, w.z), V(-f.x * (2.5f + 5f * kick) + (Fx.Rand() - 0.5f) * 2.2f, 2.2f + Fx.Rand() * (2f + 3.5f * kick), -f.z * (2.5f + 5f * kick) + (Fx.Rand() - 0.5f) * 2.2f),
+                            0.45f + Fx.Rand() * 0.3f, 0.34f + Fx.Rand() * 0.16f, 0.2f, 0xffefc2, 0xe8cc92, 0.95f, 0.5f, 11f, 0.4f);
                 }
             }
             else fxDust = 0f;
@@ -168,7 +173,7 @@ namespace DriftwoodGP
                 {
                     fxSplash -= 1f; var w = (Fx.Rand() < 0.5f ? m.wheelRL : m.wheelRR).position;
                     fx.Emit(water, V(w.x, w.y - 0.1f, w.z), V(-f.x * 1.5f + (Fx.Rand() - 0.5f) * 4f, (water ? 2.5f : 1.2f) + Fx.Rand() * 2.5f, -f.z * 1.5f + (Fx.Rand() - 0.5f) * 4f),
-                        water ? 0.5f + Fx.Rand() * 0.3f : 0.55f + Fx.Rand() * 0.3f, water ? 0.34f : 0.5f, water ? 0.12f : 1.5f, water ? 0xbff6ff : 0xffffff, water ? 0x5ad0e8 : 0xdcefff,
+                        water ? 0.5f + Fx.Rand() * 0.3f : 0.55f + Fx.Rand() * 0.3f, water ? 0.34f : 0.5f, water ? 0.12f : 1.5f, water ? 0xffffff : 0xffffff, water ? 0x7fe8f6 : 0xdcefff,
                         water ? 0.65f : 0.5f, 0f, water ? 9f : 0f, water ? 0.2f : 1.4f);
                 }
             }
@@ -189,7 +194,7 @@ namespace DriftwoodGP
                 while (fxSmoke >= 1f)
                 {
                     fxSmoke -= 1f; var w = (Fx.Rand() < 0.5f ? m.wheelRL : m.wheelRR).position;
-                    fx.Emit(false, V(w.x, w.y - 0.1f, w.z), V((Fx.Rand() - 0.5f) * 1.5f, 0.8f + Fx.Rand(), (Fx.Rand() - 0.5f) * 1.5f), 0.6f, 0.4f, 1.5f, 0xf3f3f3, 0xcfcfcf, 0.38f, 0f);
+                    fx.Emit(false, V(w.x, w.y - 0.1f, w.z), V((Fx.Rand() - 0.5f) * 1.5f, 0.8f + Fx.Rand(), (Fx.Rand() - 0.5f) * 1.5f), 0.55f, 0.45f, 1.5f, 0xffffff, 0xfff1d6, 0.5f, 0f);
                 }
             }
             else { fxSpark = 0f; fxSmoke = 0f; }

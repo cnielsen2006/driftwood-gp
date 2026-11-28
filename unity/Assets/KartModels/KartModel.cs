@@ -1,7 +1,7 @@
 // The object returned by KartModelBuilder.Build. Same contract as the web buildKartModel() result, in Unity terms.
 //
 // Space: root origin on the ground, centred between the wheels. Forward = +Z, up = +Y, +X = the driver's RIGHT (Unity).
-// Roughly 1.6-1.9 wide (x), 2.4-2.8 long (z), up to ~1.8 tall incl. driver / cage. The caller positions / rotates root.
+// Roughly 1.9-2.1 wide (x), 2.3-2.8 long (z), up to ~1.9 tall incl. driver / cage (toy proportions, docs/STYLE.md 3.1). The caller positions / rotates root.
 //
 // Sign conventions (all driver-relative, so they read the same as the web game once you remember Unity is left-handed):
 //   * wheel spin: localRotation = Euler(angle, 0, 0); +angle rolls the wheel forward (same as web rotation.x).

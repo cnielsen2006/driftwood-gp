@@ -20,6 +20,7 @@
 //   -tiltRoll <deg>             fake device roll for the debug tilt path (screenshots of the tilt HUD)
 //   -click <x,y>                after the first frames, click the screen at pixel (x, y) (origin bottom-left) with an injected mouse event (UI smoke test)
 //   -lineup [s]                 (with -autostart) stand the six karts in a row on the track at lap distance s (default 40) with a front-quarter camera: model / material check
+//   -lineupFocus i[,angle[,dist[,height]]]   (with -lineup) close-up of kart i (0..5): angle in degrees from its nose (180 = from behind), camera distance / height in metres
 //   -safeArea l,t,r,b           simulate a screen cut-out: safe-area insets in pixels (HUD, touch controls and menus keep clear of them); -notch is an alias
 //   -noCredit                   races credit no coins / records (the web ?nocredit=1)
 //   -script "<step>;<step>"     scripted menu run after boot (see UI/Menus/LaunchScript.cs): key:down;click:play;shot:name;wait:1 ...
@@ -45,7 +46,7 @@ namespace DriftwoodGP
         public float lineupS = 40f;
         public string track = "coconut_cove", difficulty = "normal", tier, shotsDir, screen, script;
         public int laps, shotCount = 3, seed, lagMs; public float chunk = -1f; public float seconds = 20f, simulate, tiltRoll;
-        public float[] place, cam, click, safeInsets, placeList; public float[][] camList;
+        public float[] place, cam, click, safeInsets, placeList, lineupFocus; public float[][] camList;
         public System.Collections.Generic.List<float[]> places, cams;
 
         static float[] Floats(string s)
@@ -74,6 +75,7 @@ namespace DriftwoodGP
                     case "-tilt": o.tilt = true; break;
                     case "-uncapped": o.uncapped = true; break;
                     case "-safeArea": case "-notch": if (arg(i) != null) { var f = Floats(arg(i)); if (f.Length >= 4) o.safeInsets = f; } break;
+                    case "-lineupFocus": if (i + 1 < args.Length) o.lineupFocus = Floats(args[++i]); break;
                     case "-lineup": o.lineup = true; if (i + 1 < args.Length && float.TryParse(args[i + 1], NumberStyles.Float, CultureInfo.InvariantCulture, out o.lineupS)) { } break;
                     case "-noCredit": o.noCredit = true; break;
                     case "-noSplash": o.noSplash = true; break;

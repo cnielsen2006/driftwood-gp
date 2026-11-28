@@ -45,7 +45,7 @@ namespace DriftwoodGP
             bloom = profile.Add<Bloom>(true);
             bloom.threshold.Override(0.92f); bloom.intensity.Override(0.55f); bloom.scatter.Override(0.68f); bloom.highQualityFiltering.Override(false);
             var tone = profile.Add<Tonemapping>(true); tone.mode.Override(TonemappingMode.Neutral);
-            var ca = profile.Add<ColorAdjustments>(true); ca.postExposure.Override(0.12f); ca.contrast.Override(9f); ca.saturation.Override(10f);
+            var ca = profile.Add<ColorAdjustments>(true); ca.postExposure.Override(0.12f); ca.contrast.Override(9f); ca.saturation.Override(16f);     // candy colour (STYLE.md 2.4): a little more chroma than neutral
             vignette = profile.Add<Vignette>(true); vignette.intensity.Override(0.2f); vignette.smoothness.Override(0.45f);
             volume.sharedProfile = profile; volume.enabled = false;
         }

@@ -295,3 +295,22 @@ the difficulty a player used to pick per cup / quick race.
   not really owned, and `SaveCodec.Sanitize` keeps such a selection on load while the option is on. Not in the pause menu, not part of the web save format.
 - **Tools.** `-tier <id>` for `-autostart` races, launch-script steps `tier:<id>` and `cup:<cupId>[:<tier>]`. `MetaDraft.difficulty`, `Meta.StartQuick(track, laps, level)` and
   `Meta.StartCup(cup, level)` still take a plain level name to pin a difficulty (tests).
+
+## Style pass against `docs/STYLE.md` (Unity-only; the web game is unchanged)
+
+Kart models, camera and FX now follow the style guide where it disagrees with the web port. Physics, collision sizes and balance are untouched (the models are view-only).
+
+- **Proportions** (`KartModels/Bodies.cs` `LAYOUTS`): balloon tyres and a wider track on every body (R 0.33-0.46, W 0.30-0.42, tx 0.74-0.82; web 0.30-0.46 / 0.26-0.36 / 0.68-0.74),
+  bigger drivers (`driverScale` 0.86-0.96) with a chibi head (`Layout.headScale`, 1.3; rocket 1.12 so the head stays inside the canopy; applied to the head pivot in `KartModelBuilder`).
+  Karts are now 1.86-2.08 wide and 2.48-2.79 long (`KartModelTests` ranges widened to match).
+- **Buggy** rebuilt as the reference body: short wheelbase (1.42), one rounded tub (`SideExtrude` profile), painted fender blisters, a thick chrome roll cage with roof lamps,
+  round headlamps + grille, a toy motor with velocity stacks and megaphone exhausts. The other five bodies keep their geometry (small fixes where the fatter tyres touched it).
+- **Wheels** (`Wheels.cs`): donut tyre section, fewer and deeper lugs, optional cream whitewall (`TyreSpec.whitewall`: buggy, roadster), recessed hub with a rim lip (`TyreSpec.rim`,
+  off on the six-wheeled rover for the triangle budget) and a domed cap; rubber is never pure black. Every body stays under the 6500-triangle test budget (max 6492).
+- **Materials** (`KartModelAdapter.Materials`): glossier paint (spec 0.5, power 72) and brighter chrome (spec 1.25, power 96, metal 0.92).
+- **Camera** (`Cfg.Camera`): fov 58, distance 4.3, height 2.0 (web 64 / 5.0 / 2.3), so the kart fills about a third of the frame height.
+- **FX** (`KartView.EmitFx`, `RaceView`): sand roostertail of cream chunks that arc under gravity over a lighter dust haze, cream drift smoke, sun-yellow boost streaks, white-to-cyan water spray.
+- **Grade** (`Gfx.Init`): saturation +16 (was +10).
+- **Tools:** `-lineupFocus i[,angle[,dist[,height]]]` with `-lineup` gives a close-up of kart i from any angle; the lineup row is spaced for the wider karts.
+
+Not changed: themes and track palettes (they already pass the guide's world checks in screenshots), menus and HUD (already the sticker look), kart colours (`RosterData`, shared with the web data).

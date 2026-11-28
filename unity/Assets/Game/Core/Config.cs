@@ -131,7 +131,8 @@ namespace DriftwoodGP
 
         public static class Camera
         {
-            public const float fov = 64f, fovSpeed = 14f, fovBoost = 9f, distance = 5.0f, height = 2.3f, lookAhead = 4.0f, yawLag = 6.5f, posLag = 12f;
+            // framed per docs/STYLE.md 6.3: the kart large in frame (the web game uses fov 64, distance 5.0, height 2.3)
+            public const float fov = 58f, fovSpeed = 14f, fovBoost = 9f, distance = 4.3f, height = 2.0f, lookAhead = 4.0f, yawLag = 6.5f, posLag = 12f;
         }
     }
 

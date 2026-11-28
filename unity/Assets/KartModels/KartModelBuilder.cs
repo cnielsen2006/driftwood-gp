@@ -93,7 +93,10 @@ namespace DriftwoodGP.KartModels
             model.driver = drvGo.transform;
             Mk(drvGo.transform, "Torso", drv.torso, mats.soft, true);
             var headGo = new GameObject("Head"); headGo.transform.SetParent(drvGo.transform, false);
-            headGo.transform.localPosition = new Vector3(0f, (float)Driver.HEAD_Y, 0f);
+            // chibi head (STYLE.md 4.1): scaled about its centre, lifted so the bigger head still sits on the neck
+            float hs = (float)L.headScale;
+            headGo.transform.localPosition = new Vector3(0f, (float)(Driver.HEAD_Y + 0.21 * (hs - 1.0) * 0.7), 0f);
+            headGo.transform.localScale = Vector3.one * hs;
             model.head = headGo.transform;
             Mk(headGo.transform, "HeadMesh", drv.head, mats.soft, true);
 
@@ -167,14 +170,14 @@ namespace DriftwoodGP.KartModels
         {
             var P = new Parts();
             double R = L.wr;
-            P.Tor(R, 0.024, color, null, null, 5, 14);
+            P.Tor(R, 0.03, color, null, null, 5, 14);
             P.Cy(0.035, 0.035, 0.05, color, V.v(0, 0, 0), V.v(Math.PI / 2, 0, 0), 8);
             for (int i = 0; i < 3; i++)
             {
                 double a = ((double)i / 3) * Math.PI * 2 + Math.PI / 2;
                 P.Bx(0.026, R, 0.02, color, V.v(Math.Cos(a) * R * 0.5, Math.Sin(a) * R * 0.5, 0), V.v(0, 0, a - Math.PI / 2));
             }
-            foreach (double s in new[] { 1.0, -1.0 }) P.Sp(0.056, skin, V.v(s * R * Math.Cos(HAND_ANGLE), R * Math.Sin(HAND_ANGLE), 0), null, 7, 5);
+            foreach (double s in new[] { 1.0, -1.0 }) P.Sp(0.07, skin, V.v(s * R * Math.Cos(HAND_ANGLE), R * Math.Sin(HAND_ANGLE), 0), null, 7, 5);
             return P.BuildMesh(key);
         }
     }

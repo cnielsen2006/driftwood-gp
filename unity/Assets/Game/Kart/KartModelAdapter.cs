@@ -2,8 +2,10 @@
 //
 //   KartDef.style / DriverDef.look (Data.KartStyle / Data.DriverLook, sRGB hex ints)  ->  KartModels.KartStyle / DriverLook (display colours)
 //   materials: the game's own Driftwood/VertexLit family (DWMaterials), mirroring the web's MeshStandardMaterial settings:
-//       body   roughness 0.5  metalness 0.05     soft   roughness 0.75     rubber roughness 0.9
-//       metal  roughness 0.28 metalness 0.85 (chrome: sky/ground reflection + sun highlight)
+//   tuned to docs/STYLE.md 3.4 (arcade candy, not showroom PBR; the web's MeshStandardMaterial numbers were body 0.5 / 0.05, metal 0.28 / 0.85):
+//       body   gloss toy plastic (roughness ~0.28, metalness 0.08: tight highlight + clear-coat sky reflection)
+//       soft   roughness 0.75     rubber roughness 0.9 (matte; the knobs carry the form)
+//       metal  bright chrome (roughness ~0.15, metalness 0.92: sky/ground reflection + sun highlight)
 //       lights MeshBasicMaterial -> Driftwood/Unlit (vertex colour, fog)
 //       glass  transparent, opacity 0.3, no depth write -> VertexLit alpha-blend variant (DWMaterials.LitGlass)
 //   The kart meshes never receive shadows (web: castShadow only); the shadow-casting renderers are exposed as KartModel.renderers for the shadow LOD.
@@ -21,10 +23,10 @@ namespace DriftwoodGP
         public static KM.KartMaterials Materials()
         {
             return new KM.KartMaterials(
-                DWMaterials.LitSpec(0.12f, 28f, 0.05f, "kart_body"),
+                DWMaterials.LitSpec(0.5f, 72f, 0.08f, "kart_body"),
                 DWMaterials.LitSpec(0.04f, 12f, 0f, "kart_soft"),
                 DWMaterials.LitSpec(0.03f, 8f, 0f, "kart_rubber"),
-                DWMaterials.LitSpec(1.0f, 60f, 0.85f, "kart_metal"),
+                DWMaterials.LitSpec(1.25f, 96f, 0.92f, "kart_metal"),
                 DWMaterials.Unlit(null, true, false, 0f, 0f, "kart_lights"),
                 DWMaterials.LitGlass(0.3f, 1f, 120f, 0.35f));
         }

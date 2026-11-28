@@ -71,7 +71,7 @@ namespace DriftwoodGP
                 for (int i = 0; i < n; i++)
                 {
                     float a = Fx.Rand() * Mathf.PI * 2f;
-                    particles.Emit(false, new Vector3(k.pos.x, k.pos.y + 0.1f, k.pos.z), new Vector3(Mathf.Cos(a) * 3f, 0.8f, Mathf.Sin(a) * 3f), 0.6f, 0.6f, 2.2f, 0xe9d6a0, 0xd9c48c, 0.5f, 0f, 0f, 2f);
+                    particles.Emit(false, new Vector3(k.pos.x, k.pos.y + 0.1f, k.pos.z), new Vector3(Mathf.Cos(a) * 3f, 0.8f, Mathf.Sin(a) * 3f), 0.6f, 0.6f, 2.2f, 0xfff0c8, 0xf0dcae, 0.55f, 0f, 0f, 2f);
                 }
             }));
             unsubs.Add(on("spinout", d => { if (d.kart == race.cameraTarget) chase.Shake(0.4f); }));

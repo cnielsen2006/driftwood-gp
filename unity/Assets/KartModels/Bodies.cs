@@ -15,13 +15,14 @@ namespace DriftwoodGP.KartModels
     {
         public int seg = 12, rows = 1, lugs = 10, spokes = 5;
         public double lugH = 0.035, lugW = 0.66, hubR = 0.6;
-        public bool grooves;
+        public bool grooves, whitewall, rim = true;     // whitewall: a cream ring on the outer sidewall (beach-facing bodies)
     }
 
     /// <summary>Static layout per body: wheels, cockpit and exhaust points (no geometry).</summary>
     internal sealed class Layout
     {
         public double R, W, tx, zf, zr, driverScale, tilt, wr;
+        public double headScale = 1.3;   // chibi head: scale of the head mesh relative to the torso (STYLE.md 4.1)
         public Vector3 hip, wheel;       // web space
         public Vector3[] exhausts;       // web space
         public bool mid;
@@ -31,7 +32,7 @@ namespace DriftwoodGP.KartModels
     internal sealed class WheelStyle
     {
         public double R, W;
-        public Col tyre, hub, spoke;
+        public Col tyre, hub, spoke, cap, wall;
         public TyreSpec t;
     }
 
@@ -44,50 +45,53 @@ namespace DriftwoodGP.KartModels
         static readonly Col GLASS = 0x9fd8ff;
         const double PI = Math.PI;
 
+        // Proportions follow docs/STYLE.md 3.1 ("scaled-up toys"): balloon tyres, wide stance, short wheelbase, a driver big enough to read.
+        // The web game's layouts were R 0.30-0.34 / W 0.26-0.32 / tx 0.68-0.74 / driverScale 0.84-0.88.
         public static readonly Dictionary<string, Layout> LAYOUTS = new Dictionary<string, Layout>
         {
             ["buggy"] = new Layout
             {
-                R = 0.34, W = 0.30, tx = 0.70, zf = 0.84, zr = -0.80, driverScale = 0.88,
-                hip = v(0, 0.55, -0.22), wheel = v(0, 0.90, 0.22), tilt = 0.85, wr = 0.15,
-                exhausts = new[] { v(-0.2, 0.5, -1.33), v(0.2, 0.5, -1.33) },
-                tyre = new TyreSpec { seg = 12, lugs = 10, lugH = 0.04, spokes = 5, hubR = 0.6 },
+                R = 0.42, W = 0.38, tx = 0.80, zf = 0.72, zr = -0.70, driverScale = 0.96,
+                hip = v(0, 0.58, -0.24), wheel = v(0, 0.97, 0.15), tilt = 0.85, wr = 0.16,
+                exhausts = new[] { v(-0.24, 0.64, -1.29), v(0.24, 0.64, -1.29) },
+                tyre = new TyreSpec { seg = 12, lugs = 8, lugH = 0.05, spokes = 5, hubR = 0.54, whitewall = true },
             },
             ["roadster"] = new Layout
             {
-                R = 0.30, W = 0.26, tx = 0.68, zf = 0.82, zr = -0.78, driverScale = 0.86,
-                hip = v(0, 0.60, -0.2), wheel = v(0, 0.94, 0.16), tilt = 0.95, wr = 0.145,
+                R = 0.34, W = 0.32, tx = 0.74, zf = 0.80, zr = -0.76, driverScale = 0.95,
+                hip = v(0, 0.60, -0.16), wheel = v(0, 0.96, 0.17), tilt = 0.95, wr = 0.15,
                 exhausts = new[] { v(-0.3, 0.3, -1.3), v(0.3, 0.3, -1.3) },
-                tyre = new TyreSpec { seg = 12, lugs = 12, lugH = 0.015, lugW = 0.8, spokes = 7, hubR = 0.72 },
+                tyre = new TyreSpec { seg = 14, lugs = 10, lugH = 0.022, lugW = 0.8, spokes = 7, hubR = 0.70, whitewall = true },
             },
             ["crab"] = new Layout
             {
-                R = 0.34, W = 0.32, tx = 0.74, zf = 0.80, zr = -0.78, driverScale = 0.88,
-                hip = v(0, 0.55, -0.02), wheel = v(0, 0.90, 0.42), tilt = 0.8, wr = 0.155,
+                R = 0.38, W = 0.38, tx = 0.82, zf = 0.80, zr = -0.78, driverScale = 0.96,
+                hip = v(0, 0.55, -0.02), wheel = v(0, 0.93, 0.42), tilt = 0.8, wr = 0.16,
                 exhausts = new[] { v(-0.3, 0.42, -1.3), v(0.3, 0.42, -1.3) },
-                tyre = new TyreSpec { seg = 12, lugs = 9, lugH = 0.05, spokes = 4, hubR = 0.58 },
+                tyre = new TyreSpec { seg = 14, lugs = 7, lugH = 0.065, spokes = 4, hubR = 0.56 },
             },
             ["truck"] = new Layout
             {
-                R = 0.46, W = 0.36, tx = 0.70, zf = 0.80, zr = -0.80, driverScale = 0.88,
-                hip = v(0, 0.86, -0.1), wheel = v(0, 1.2, 0.34), tilt = 0.8, wr = 0.15,
+                R = 0.46, W = 0.42, tx = 0.76, zf = 0.80, zr = -0.80, driverScale = 0.96,
+                hip = v(0, 0.86, -0.1), wheel = v(0, 1.23, 0.34), tilt = 0.8, wr = 0.155,
                 exhausts = new[] { v(-0.28, 0.62, -1.38), v(0.28, 0.62, -1.38) },
-                tyre = new TyreSpec { seg = 12, rows = 2, lugs = 8, lugH = 0.075, spokes = 6, hubR = 0.55 },
+                tyre = new TyreSpec { seg = 12, rows = 2, lugs = 7, lugH = 0.085, spokes = 6, hubR = 0.52 },
             },
             ["rocket"] = new Layout
             {
-                R = 0.30, W = 0.26, tx = 0.70, zf = 0.80, zr = -0.80, driverScale = 0.84,
+                R = 0.33, W = 0.30, tx = 0.74, zf = 0.80, zr = -0.80, driverScale = 0.86, headScale = 1.12,
                 hip = v(0, 0.74, -0.1), wheel = v(0, 1.08, 0.3), tilt = 0.7, wr = 0.14,
                 exhausts = new[] { v(0, 0.6, -1.38) },
-                tyre = new TyreSpec { seg = 12, lugs = 12, lugH = 0.02, lugW = 0.7, spokes = 3, hubR = 0.76 },
+                tyre = new TyreSpec { seg = 14, lugs = 10, lugH = 0.025, lugW = 0.7, spokes = 3, hubR = 0.74 },
             },
             ["rover"] = new Layout
             {
-                R = 0.32, W = 0.30, tx = 0.70, zf = 0.95, zr = -0.95, driverScale = 0.86,
-                hip = v(0, 0.80, -0.15), wheel = v(0, 1.14, 0.32), tilt = 0.8, wr = 0.145,
+                R = 0.35, W = 0.34, tx = 0.76, zf = 0.95, zr = -0.95, driverScale = 0.94,
+                hip = v(0, 0.80, -0.15), wheel = v(0, 1.16, 0.32), tilt = 0.8, wr = 0.15,
                 exhausts = new[] { v(-0.25, 0.62, -1.2), v(0.25, 0.62, -1.2) },
                 mid = true,
-                tyre = new TyreSpec { seg = 10, lugs = 9, lugH = 0.04, grooves = true, spokes = 6, hubR = 0.62 },
+                tyre = new TyreSpec { seg = 10, lugs = 8, lugH = 0.05, grooves = true, rim = false,     // six wheels: no rim lip, to stay inside the triangle budget
+                    spokes = 6, hubR = 0.60 },
             },
         };
 
@@ -100,7 +104,8 @@ namespace DriftwoodGP.KartModels
         public static WheelStyle WheelStyleFor(string name, Palette c)
         {
             Layout L = LAYOUTS[name];
-            var ws = new WheelStyle { R = L.R, W = L.W, t = L.tyre, tyre = mix(c.accent, 0x15151b, 0.5), hub = c.secondary, spoke = c.primary };
+            // rubber: dark but never pure black (STYLE.md 3.3), with a hint of the kart's trim colour in it
+            var ws = new WheelStyle { R = L.R, W = L.W, t = L.tyre, tyre = mix(c.accent, 0x20202a, 0.72), hub = c.secondary, spoke = c.primary, cap = lighten(c.secondary, 0.6), wall = 0xfff7e0 };
             if (name == "rocket") ws.spoke = 0xffffff;
             else if (name == "rover") ws.spoke = 0xf1f3f5;
             return ws;
@@ -112,8 +117,8 @@ namespace DriftwoodGP.KartModels
             Col col = color ?? c.primary;
             foreach (double s in new[] { 1.0, -1.0 })
             {
-                if (front != null) S.B.Add(Shapes.FenderGeo(L.R + 0.05, thick, L.W + 0.04, front[0], front[1]), col, v(s * L.tx, L.R, L.zf));
-                if (rear != null) S.B.Add(Shapes.FenderGeo(L.R + 0.05, thick, L.W + 0.04, rear[0], rear[1]), col, v(s * L.tx, L.R, L.zr));
+                if (front != null) S.B.Add(Shapes.FenderGeo(L.R + 0.035, thick, L.W + 0.06, front[0], front[1], 6), col, v(s * L.tx, L.R, L.zf));
+                if (rear != null) S.B.Add(Shapes.FenderGeo(L.R + 0.035, thick, L.W + 0.06, rear[0], rear[1], 6), col, v(s * L.tx, L.R, L.zr));
             }
         }
 
@@ -124,74 +129,76 @@ namespace DriftwoodGP.KartModels
         }
 
         // ===============================================================================================
+        // The reference body (STYLE.md 3.2), in order of visual weight: four balloon tyres, a tall chrome cage, one rounded tub,
+        // cream fender blisters, a chunky toy motor on the rear deck, round lamps and a little grille for a face.
         static void Buggy(PartSet S, Palette c, Layout L)
         {
             var B = S.B; var M = S.M; var Li = S.Li;
-            Col cream = c.secondary, dark = c.accent, seat = shade(cream, 0.5);
+            Col cream = c.secondary, dark = c.accent, seat = mix(cream, dark, 0.45);
 
-            B.Rb(0.92, 0.12, 2.0, dark, v(0, 0.30, 0.0), null, 0.05);
-            S.Both(s => B.Rb(0.16, 0.30, 1.5, c.primary, v(s * 0.5, 0.50, -0.12), null, 0.07, 2));
-            B.Rb(0.6, 0.12, 0.5, seat, v(0, 0.45, -0.22), null, 0.05);
-            B.Rb(0.6, 0.62, 0.12, seat, v(0, 0.82, -0.5), v(-0.12, 0, 0), 0.05);
-            B.Rb(0.62, 0.1, 0.14, mix(seat, 0xffffff, 0.2), v(0, 1.14, -0.54), v(-0.12, 0, 0), 0.04);     // headrest
-            // cowl + hood
-            B.Rb(0.96, 0.34, 0.5, c.primary, v(0, 0.54, 0.5), null, 0.08, 2);
-            B.Rb(0.82, 0.22, 0.52, c.primary, v(0, 0.58, 0.93), v(0.15, 0, 0), 0.08, 2);
-            B.Bx(0.18, 0.02, 0.46, cream, v(0, 0.716, 0.5));
-            B.Bx(0.18, 0.02, 0.5, cream, v(0, 0.694, 0.93), v(0.15, 0, 0));
-            // side stripes + number roundels
+            // tub: one fibreglass-like volume (side profile z,y from the tail over the deck, cockpit sill, cowl and hood to the nose)
+            var prof = Shapes.P2(
+                -0.92, 0.28, -1.03, 0.46, -0.99, 0.67, -0.62, 0.75, -0.50, 0.60,
+                0.06, 0.58, 0.16, 0.80, 0.52, 0.80, 0.92, 0.62, 1.03, 0.46, 0.94, 0.30, 0.40, 0.24, -0.50, 0.24);
+            B.Add(Shapes.SideExtrude(prof, 0.86, 0.12, 1), c.primary);
+            B.Rb(0.66, 0.1, 1.6, dark, v(0, 0.24, 0.0), null, 0.04);                                // keel
+            // seat + headrest
+            B.Rb(0.56, 0.6, 0.14, seat, v(0, 0.9, -0.52), v(-0.12, 0, 0), 0.06);
+            B.Bx(0.4, 0.16, 0.14, mix(seat, 0xffffff, 0.25), v(0, 1.24, -0.57), v(-0.12, 0, 0));
+            // cream racing stripe over the hood and nose, belly stripe and number roundel on each flank
+            B.Bx(0.22, 0.02, 0.3, cream, v(0, 0.803, 0.35));
+            B.Bx(0.22, 0.02, 0.36, cream, v(0, 0.716, 0.725), v(0.423, 0, 0));
             S.Both(s =>
             {
-                B.Rb(0.02, 0.07, 1.4, cream, v(s * 0.585, 0.52, -0.12), null, 0.008);
-                B.Cx(0.11, 0.11, 0.015, cream, v(s * 0.59, 0.54, 0.2), 14);
-                B.Cx(0.075, 0.075, 0.02, c.primary, v(s * 0.595, 0.54, 0.2), 12);
+                B.Bx(0.02, 0.09, 1.25, cream, v(s * 0.432, 0.42, -0.05));
+                B.Cx(0.13, 0.13, 0.016, cream, v(s * 0.434, 0.6, 0.47), 16);
+                B.Cx(0.085, 0.085, 0.02, c.primary, v(s * 0.438, 0.6, 0.47), 12);
             });
-            Arc(S, c, L, new[] { 0.1, 1.9 }, new[] { 0.45, 2.85 });
+            // fender blisters hug the tyres
+            Arc(S, c, L, new[] { 0.5, 2.25 }, new[] { 0.75, 2.7 }, 0.05);      // painted: from the chase camera the rear pair is most of what you see
 
-            // front bumper + headlights
-            M.Tube(v(-0.5, 0.42, 1.17), v(0.5, 0.42, 1.17), 0.04, CHROME, 6);
+            // face: round lamps in chrome pods, grille mouth, bumper bar
+            B.Bx(0.4, 0.085, 0.04, dark, v(0, 0.44, 1.012));
+            for (int i = -1; i <= 1; i++) B.Bx(0.035, 0.1, 0.05, cream, v(i * 0.1, 0.44, 1.016));
+            M.Tube(v(-0.44, 0.34, 1.13), v(0.44, 0.34, 1.13), 0.05, CHROME, 8);
             S.Both(s =>
             {
-                M.Tube(v(s * 0.42, 0.42, 1.17), v(s * 0.38, 0.5, 0.9), 0.03, CHROME, 5);
-                M.Sp(0.05, CHROME, v(s * 0.5, 0.42, 1.17), null, 6, 4);
-                M.Cz(0.11, 0.11, 0.05, CHROME, v(s * 0.28, 0.62, 1.12), 12);
-                Li.Sp(0.085, HEADLIGHT, v(s * 0.28, 0.62, 1.14), v(1, 1, 0.55), 8, 5);
+                M.Sp(0.06, CHROME, v(s * 0.44, 0.34, 1.13), null, 6, 4);
+                M.Tube(v(s * 0.3, 0.34, 1.13), v(s * 0.3, 0.36, 0.95), 0.035, CHROME, 5);
+                M.Sp(0.135, CHROME, v(s * 0.27, 0.69, 0.84), v(1, 1, 1.1), 8, 5);
+                Li.Sp(0.105, HEADLIGHT, v(s * 0.27, 0.70, 0.915), v(1, 1, 0.55), 8, 5);
             });
 
-            // engine, intake, exhaust, spoiler
-            B.Rb(0.7, 0.36, 0.5, dark, v(0, 0.60, -0.92), null, 0.06);
-            M.Rb(0.5, 0.06, 0.34, STEEL, v(0, 0.8, -0.92), null, 0.02);
+            // toy motor on the rear deck: block, two velocity stacks, belt pulley, megaphone exhausts
+            B.Rb(0.52, 0.26, 0.36, dark, v(0, 0.85, -0.84), null, 0.07);
+            M.Rb(0.4, 0.06, 0.26, STEEL, v(0, 0.995, -0.84), null, 0.02);
+            M.Cz(0.1, 0.1, 0.05, STEEL, v(0, 0.86, -1.04), 10);
             S.Both(s =>
             {
-                M.Cy(0.085, 0.085, 0.15, CHROME, v(s * 0.17, 0.9, -0.88), null, 10);
-                M.Cy(0.06, 0.06, 0.03, STEEL, v(s * 0.17, 0.985, -0.88), null, 8);
-                M.Tube(v(s * 0.2, 0.5, -1.1), v(s * 0.2, 0.5, -1.3), 0.06, CHROME, 8, false);
-                M.Cz(0.045, 0.045, 0.02, 0x15151b, v(s * 0.2, 0.5, -1.31), 8);
-                Li.Bx(0.14, 0.07, 0.03, TAIL, v(s * 0.3, 0.7, -1.18));
-                // spoiler
-                B.Rb(0.04, 0.2, 0.3, cream, v(s * 0.53, 1.0, -1.1), null, 0.012);
-                M.Tube(v(s * 0.38, 0.55, -1.0), v(s * 0.38, 0.98, -1.1), 0.025, CHROME, 5);
+                M.Cy(0.1, 0.075, 0.16, CHROME, v(s * 0.13, 1.09, -0.84), null, 10);
+                M.Cy(0.07, 0.07, 0.02, 0x15151b, v(s * 0.13, 1.172, -0.84), null, 8);
+                M.Cz(0.05, 0.085, 0.34, CHROME, v(s * 0.24, 0.64, -1.11), 10);
+                M.Cz(0.065, 0.065, 0.02, 0x15151b, v(s * 0.24, 0.64, -1.283), 8);
+                Li.Bx(0.13, 0.08, 0.03, TAIL, v(s * 0.3, 0.5, -1.02));
             });
-            B.Rb(1.0, 0.04, 0.3, c.primary, v(0, 1.02, -1.1), v(0.1, 0, 0), 0.015);
 
-            // roll cage
-            double tubeR = 0.038;
-            var joints = new List<Vector3>();
-            Action<Vector3, Vector3> T = (a, b) => B.Tube(a, b, tubeR, cream, 6);
+            // roll cage: thick chrome tube, two hoops joined by roof rails, stays down to the deck, a pair of roof lamps
+            const double tr = 0.052;
+            Action<Vector3, Vector3> T = (a, b) => M.Tube(a, b, tr, CHROME, 6);
             S.Both(s =>
             {
-                Vector3 rbs = v(s * 0.5, 0.62, -0.6), rt = v(s * 0.42, 1.5, -0.5), fb = v(s * 0.5, 0.66, 0.12), ft = v(s * 0.4, 1.46, 0.1);
-                T(rbs, rt); T(fb, ft); T(rt, ft); T(v(s * 0.5, 0.95, -0.58), v(s * 0.5, 0.95, 0.12));
-                T(rt, v(s * 0.4, 0.8, -1.0));
-                joints.Add(rt); joints.Add(ft); joints.Add(fb); joints.Add(rbs);
+                Vector3 rt = v(s * 0.41, 1.68, -0.50), ft = v(s * 0.39, 1.58, 0.0);
+                T(v(s * 0.44, 0.62, -0.62), rt); T(v(s * 0.44, 0.72, 0.30), ft); T(rt, ft);
+                T(rt, v(s * 0.36, 0.72, -1.0));
+                M.Sp(tr * 1.25, CHROME, rt, null, 7, 5); M.Sp(tr * 1.25, CHROME, ft, null, 7, 5);
+                M.Sp(0.085, CHROME, v(s * 0.18, 1.69, -0.02), v(1, 1, 1.1), 6, 4);
+                Li.Sp(0.068, HEADLIGHT, v(s * 0.18, 1.695, 0.035), v(1, 1, 0.5), 6, 4);
             });
-            T(v(-0.42, 1.5, -0.5), v(0.42, 1.5, -0.5)); T(v(-0.4, 1.46, 0.1), v(0.4, 1.46, 0.1));
-            T(v(0.5, 0.65, -0.6), v(-0.42, 1.5, -0.5)); T(v(-0.5, 0.65, -0.6), v(0.42, 1.5, -0.5));
-            for (int i = 0; i < joints.Count; i++) if (i % 4 < 2) B.Sp(0.05, cream, joints[i], null, 5, 3);
+            T(v(0.41, 1.68, -0.50), v(-0.41, 1.68, -0.50)); T(v(0.39, 1.58, 0.0), v(-0.39, 1.58, 0.0));
 
             // steering column + dash gauge
             Column(S, L);
-            M.Cy(0.07, 0.07, 0.03, STEEL, v(0, 0.71, 0.55), v(0.4, 0, 0), 10);
+            M.Cy(0.07, 0.07, 0.03, STEEL, v(0, 0.81, 0.36), v(0.2, 0, 0), 10);
         }
 
         // ===============================================================================================
@@ -211,7 +218,7 @@ namespace DriftwoodGP.KartModels
             B.Rb(0.56, 0.34, 0.8, c.primary, v(0, 0.8, -0.78), v(-0.1, 0, 0), 0.14, 2);
             B.Rb(0.4, 0.08, 0.2, shade(navy, 1.4), v(0, 0.97, -0.5), v(-0.1, 0, 0), 0.03);   // headrest pad
             // shark fin
-            B.Add(Shapes.SideExtrude(Shapes.P2(-0.45, 0.86, -0.55, 1.2, -0.72, 1.22, -1.12, 0.66, -0.9, 0.6), 0.05, 0.015, 0), white, v(0, 0, 0));
+            B.Add(Shapes.SideExtrude(Shapes.P2(-0.55, 0.86, -0.62, 1.2, -0.78, 1.22, -1.14, 0.66, -0.92, 0.6), 0.05, 0.015, 0), white, v(0, 0, 0));
             // stripe
             B.Rb(0.2, 0.02, 0.45, white, v(0, 0.615, 0.49), v(0.095, 0, 0), 0.008);
             B.Rb(0.2, 0.02, 0.5, white, v(0, 0.525, 0.9), v(0.32, 0, 0), 0.008);
@@ -225,8 +232,8 @@ namespace DriftwoodGP.KartModels
             });
             Arc(S, c, L, new[] { 0.05, 2.7 }, new[] { 0.2, 3.0 }, 0.03);
             // front splitter + rear lip
-            B.Rb(1.3, 0.04, 0.34, white, v(0, 0.2, 1.13), null, 0.015);
-            S.Both(s => B.Rb(0.03, 0.12, 0.34, navy, v(s * 0.64, 0.24, 1.13), null, 0.012));
+            B.Rb(1.08, 0.04, 0.34, white, v(0, 0.2, 1.13), null, 0.015);
+            S.Both(s => B.Rb(0.03, 0.12, 0.34, navy, v(s * 0.54, 0.24, 1.13), null, 0.012));
             // windscreen
             Gl.Rb(0.86, 0.26, 0.025, GLASS, v(0, 0.76, 0.3), v(-0.55, 0, 0), 0.01);
             S.Both(s => M.Tube(v(s * 0.43, 0.63, 0.22), v(s * 0.43, 0.88, 0.37), 0.022, CHROME, 5));
@@ -317,7 +324,7 @@ namespace DriftwoodGP.KartModels
                     M.Cy(0.065, 0.065, 0.22, mix(tan, 0xff7a1a, 0.4), v(s * 0.395, 0.62, z), v(0, 0, -s * 0.1), 8);
                 }
             });
-            foreach (double z in new[] { L.zf, L.zr }) M.Cx(0.055, 0.055, 1.0, STEEL, v(0, 0.46, z), 8);
+            foreach (double z in new[] { L.zf, L.zr }) M.Cx(0.055, 0.055, 1.12, STEEL, v(0, 0.46, z), 8);
             M.Cx(0.1, 0.1, 0.22, STEEL, v(0, 0.46, L.zf), 8);
             M.Cx(0.1, 0.1, 0.22, STEEL, v(0, 0.46, L.zr), 8);
             // cab floor, sides, dash, hood
@@ -388,7 +395,7 @@ namespace DriftwoodGP.KartModels
             // cockpit collar + canopy
             B.Add(Shapes.Lathe(Shapes.P2(0.37, -0.04, 0.355, 0.17, 0.28, 0.17, 0.285, -0.04), 14), dark, v(0, 0.86, -0.1));
             M.Tor(0.325, 0.022, CHROME, v(0, 1.035, -0.1), v(PI / 2, 0, 0), 4, 14);
-            Gl.Add(Geo.Sphere(1, 14, 8, 0, PI * 2, 0, PI / 2), GLASS, v(0, 1.02, -0.1), null, v(0.34, 0.66, 0.52));
+            Gl.Add(Geo.Sphere(1, 14, 8, 0, PI * 2, 0, PI / 2), GLASS, v(0, 1.02, -0.1), null, v(0.34, 0.76, 0.54));
             // V tail
             S.Both(s =>
             {
