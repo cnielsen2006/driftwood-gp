@@ -18,7 +18,8 @@ namespace DriftwoodGP.Tests
     /// </summary>
     public class QaFlowTests
     {
-        public static readonly string[] Tracks = { "coconut_cove", "mossy_ruins", "lantern_pier", "cinder_peak", "glacier_bay", "wreckers_reef" };
+        public static readonly string[] Tracks = { "coconut_cove", "mossy_ruins", "lantern_pier", "cinder_peak", "glacier_bay", "wreckers_reef", "dune_dash", "firefly_hollow", "moonlit_marina",
+            "ember_gorge", "frostbite_pass", "kraken_shoals", "sunset_strand", "temple_tangle", "carnival_quay", "pocket_putt", "santa_brisa", "redwood_run" };
         int errors; string savePath; readonly List<string> errorTexts = new List<string>();
         void OnLog(string msg, string stack, LogType type) { if (type == LogType.Error || type == LogType.Exception || type == LogType.Assert) { errors++; errorTexts.Add(type + ": " + msg); } }
 
@@ -163,7 +164,10 @@ namespace DriftwoodGP.Tests
         }
 
         // normal-difficulty AI lap (web) x3 - the autopilot is an AI driver
-        static float QaTt(string track) { switch (track) { case "coconut_cove": return 37.9f * 3; case "mossy_ruins": return 45.4f * 3; case "lantern_pier": return 36.7f * 3; case "cinder_peak": return 46.8f * 3; case "glacier_bay": return 42.4f * 3; default: return 48.1f * 3; } }
+        static float QaTt(string track) { switch (track) { case "coconut_cove": return 37.9f * 3; case "mossy_ruins": return 45.4f * 3; case "lantern_pier": return 36.7f * 3; case "cinder_peak": return 46.8f * 3; case "glacier_bay": return 42.4f * 3;
+            case "dune_dash": return 40.5f * 3; case "firefly_hollow": return 42.3f * 3; case "moonlit_marina": return 36.8f * 3;      // Riptide Cup: no web game, measured in Unity (autopilot time trial)
+            case "ember_gorge": return 44.3f * 3; case "frostbite_pass": return 47.9f * 3; case "kraken_shoals": return 46.1f * 3; case "sunset_strand": return 47.6f * 3; case "temple_tangle": return 47.6f * 3; case "carnival_quay": return 42.0f * 3;      // Maelstrom and Starlight Cups: measured the same way
+            default: return 48.1f * 3; } }
 
         // ------------------------------------------------------------------ quick races
         [UnityTest, Timeout(600000)]
@@ -299,7 +303,15 @@ namespace DriftwoodGP.Tests
         {
             yield return Boot();
             Save.Instance.Reset();
-            for (int i = 0; i < 2; i++) { G.ShowScreen("select", new MenuArgs { next = "quick" }, true); yield return Frames(6); M.StartQuick("mossy_ruins", 1, "normal"); yield return Frames(4); DebugHooks.Simulate(1f); G.EndRace("mode"); yield return Frames(6); G.ShowScreen("title", null, true); yield return Frames(6); }       // (warm-up: the portrait cache fills on first use)
+            // warm-up: the same cycle as the measured one. The menus keep a bounded amount of state from the last few screens (managed memory levels off after
+            // about nine cycles, higher the more track cards a screen has), so the measurement starts once that has settled: growth after it is a leak.
+            for (int i = 0; i < 12; i++)
+            {
+                G.ShowScreen("tracks", new MenuArgs { mode = "quick" }, true); yield return Frames(6);
+                G.ShowScreen("select", new MenuArgs { next = "quick" }, true); yield return Frames(6);
+                M.StartQuick(i % 2 == 0 ? "coconut_cove" : "mossy_ruins", 1, "normal"); yield return Frames(4); DebugHooks.Simulate(1f); yield return Frames(2);
+                G.EndRace("mode"); yield return Frames(6); G.ShowScreen("title", null, true); yield return Frames(6);
+            }
             var c0 = new Counts(); yield return Measure(c0);
             for (int i = 0; i < 8; i++)
             {

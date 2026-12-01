@@ -61,6 +61,8 @@ namespace DriftwoodGP
 
         public readonly Race race; public readonly Track track;
         public readonly string mode; public readonly bool timeTrial, enabled, abilitiesEnabled;
+        public readonly bool visibleItems;             // RaceOptions.visibleItems: boxes show the item they hold and give exactly that (no roulette)
+        readonly Rng boxRng;                           // what the visible boxes hold (own stream: the roulette stream is untouched)
         public readonly Rng rng;                       // roulette stream (web: sys.rng)
         public readonly Rng simRng;                    // gameplay randomness that the web draws from Math.random (slick spin direction, bounce phase...)
         public IItemFx fx; public Action<float> cameraShake;
@@ -99,6 +101,8 @@ namespace DriftwoodGP
             abilitiesEnabled = !timeTrial && race.opts.items;
             rng = new Rng(unchecked(race.opts.seed * 131 + 17)); simRng = new Rng(unchecked(race.opts.seed * 7 + 3));
             rngFn = () => rng.Next();
+            visibleItems = enabled && race.opts.visibleItems; boxRng = new Rng(unchecked(race.opts.seed * 53 + 29));
+            if (visibleItems) for (int i = 0; i < boxes.Count; i++) boxes[i].item = RollBox(boxes[i]);
             FindCave();
             if (!enabled) for (int i = 0; i < boxes.Count; i++) { boxes[i].active = false; boxes[i].respawn = 0f; }
             foreach (var k in race.karts) InitKart(k);
@@ -163,7 +167,7 @@ namespace DriftwoodGP
                 var b = boxes[i];
                 // a box that was *just* broken can still be collected by karts arriving in the same pack (back markers are not starved)
                 bool fresh = !b.active && b.respawn > BoxRespawn - BoxShare;
-                if (!b.active && !fresh) { b.respawn -= dt; if (b.respawn <= 0f) { b.active = true; b.respawn = 0f; if (view != null) view.BoxRespawned(i); } continue; }
+                if (!b.active && !fresh) { b.respawn -= dt; if (b.respawn <= 0f) { b.active = true; b.respawn = 0f; if (visibleItems) b.item = RollBox(b); if (view != null) view.BoxRespawned(i); } continue; }
                 if (!b.active) b.respawn -= dt;
                 for (int n = 0; n < karts.Count; n++)
                 {
@@ -184,7 +188,7 @@ namespace DriftwoodGP
         {
             stats.pickups++;
             var s = S(kart);
-            s.rolling = true; s.rollT = 0f; s.rollDur = RouletteTime; s.shown = ItemData.Ids[(int)(rng.Next() * ItemData.Ids.Length)]; s.rollTick = 0f; s.rollN = 0;
+            if (box.item == null) { s.rolling = true; s.rollT = 0f; s.rollDur = RouletteTime; s.shown = ItemData.Ids[(int)(rng.Next() * ItemData.Ids.Length)]; s.rollTick = 0f; s.rollN = 0; }
             if (fx != null)
             {
                 for (int i = 0; i < 26; i++)
@@ -196,6 +200,26 @@ namespace DriftwoodGP
             }
             race.Sfx(kart, "item_box", 0.9f);
             Events.Bus.Emit("item:pickup", new EvData { race = race, kart = kart, racer = kart.racer, extra = box });
+            if (box.item != null) GiveItem(kart, box.item);       // visible box: what you saw is what you get, straight away
+        }
+
+        /// <summary>Visible-items mode: what a box holds until it is next broken. Every item is weighted by its mean roulette weight over all race positions
+        /// (the box cannot know who will take it), and the boxes of one row all show different items, so a row is a real choice.</summary>
+        string RollBox(ItemBoxState box)
+        {
+            var all = ItemData.All; double sum = 0; var w = new double[all.Length];
+            for (int i = 0; i < all.Length; i++)
+            {
+                double x = 0; foreach (float v in all[i].weights) x += v; x /= all[i].weights.Length;
+                if (all[i].id == box.item) x = 0;                                                                              // a respawned box always changes
+                foreach (var o in boxes) if (o != box && o.row == box.row && o.item == all[i].id) { x = 0; break; }
+                w[i] = x; sum += x;
+            }
+            if (sum <= 0) return all[(int)(boxRng.Next() * all.Length) % all.Length].id;
+            double r = boxRng.Next() * sum;
+            for (int i = 0; i < w.Length; i++) { r -= w[i]; if (r <= 0 && w[i] > 0) return all[i].id; }
+            for (int i = w.Length - 1; i >= 0; i--) if (w[i] > 0) return all[i].id;
+            return "chili";
         }
 
         // ------------------------------------------------------------------ roulette

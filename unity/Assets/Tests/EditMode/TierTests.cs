@@ -15,6 +15,7 @@ namespace DriftwoodGP.Tests
         public void StagesFollowTheCupOrderFromZeroToOne()
         {
             for (int i = 0; i < Tracks.Length; i++) Assert.AreEqual(i / 5f, Tiers.Stage(Tracks[i]), 1e-5f, Tracks[i]);
+            foreach (var cupId in new[] { "riptide", "maelstrom", "starlight", "postcard" }) foreach (var id in Cups.ById(cupId).tracks) Assert.AreEqual(1f, Tiers.Stage(id), 1e-5f, id + ": cups after the first two are raced at the full stage");
             Assert.AreEqual(0.5f, Tiers.Stage("not_a_track"), "tracks outside the cups count as mid-campaign");
             Assert.AreEqual("novice@0.00", Tiers.Difficulty("novice", "coconut_cove")); Assert.AreEqual("pro@1.00", Tiers.Difficulty("pro", "wreckers_reef"));
             Assert.AreEqual("amateur@0.60", Tiers.Difficulty("amateur", "cinder_peak")); Assert.AreEqual("amateur@0.40", Tiers.Difficulty("nonsense", "lantern_pier"), "unknown tiers fall back to the default");

@@ -13,10 +13,14 @@ namespace DriftwoodGP.Tests
     /// </summary>
     public class QaTrackTests
     {
+        /// <summary>The six tracks ported from the web game (the balance tests have web reference numbers for exactly these).</summary>
         public static readonly string[] Tracks = { "coconut_cove", "mossy_ruins", "lantern_pier", "cinder_peak", "glacier_bay", "wreckers_reef" };
+        /// <summary>Every track of the game: the six above + the Riptide, Maelstrom and Starlight Cups (Unity only).</summary>
+        public static readonly string[] AllTracks = { "coconut_cove", "mossy_ruins", "lantern_pier", "cinder_peak", "glacier_bay", "wreckers_reef", "dune_dash", "firefly_hollow", "moonlit_marina",
+            "ember_gorge", "frostbite_pass", "kraken_shoals", "sunset_strand", "temple_tangle", "carnival_quay", "pocket_putt", "santa_brisa", "redwood_run" };
 
         // ------------------------------------------------------------------ trackcheck.mjs
-        [TestCaseSource(nameof(Tracks))]
+        [TestCaseSource(nameof(AllTracks))]
         public void StaticTrackChecks(string id)
         {
             var t = new Track(TrackRegistry.Get(id)); var q = new QueryResult(); var problems = new List<string>();
@@ -73,7 +77,7 @@ namespace DriftwoodGP.Tests
         }
 
         // ------------------------------------------------------------------ respawn.mjs
-        [TestCaseSource(nameof(Tracks))]
+        [TestCaseSource(nameof(AllTracks))]
         public void RespawnsAllAroundEveryLapLandSafelyAndDriveOn(string id)
         {
             var r = ItemKit.Start(id, "normal", 3, 5); var tr = r.track; var pr = r.player; var k = pr.kart; var bad = new List<string>(); int n = 0;

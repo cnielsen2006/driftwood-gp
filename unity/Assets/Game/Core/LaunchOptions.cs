@@ -17,6 +17,8 @@
 //   -cam <x,y,z,lx,ly,lz>       free camera at (x,y,z) looking at (lx,ly,lz) - UNITY world coordinates (use for view probes); implies a fixed camera
 //   -screen <title|paused|results>  show a screen for the shots instead of a race
 //   -touch                      show the touch controls on desktop (left mouse button = finger);   -tilt  force the tilt scheme (use [ ] keys to tilt)
+//   -slider                     like -touch, with the steering slider instead of the arrow buttons
+//   -visibleItems               item boxes show the item they hold (as the "Item boxes: Visible" setting does)
 //   -tiltRoll <deg>             fake device roll for the debug tilt path (screenshots of the tilt HUD)
 //   -click <x,y>                after the first frames, click the screen at pixel (x, y) (origin bottom-left) with an injected mouse event (UI smoke test)
 //   -lineup [s]                 (with -autostart) stand the six karts in a row on the track at lap distance s (default 40) with a front-quarter camera: model / material check
@@ -42,7 +44,7 @@ namespace DriftwoodGP
     {
         public static LaunchOptions Current = Parse(Environment.GetCommandLineArgs());
 
-        public bool autostart, autopilot, quitAfter, skipCountdown, touch, tilt, uncapped, hasSeed, hasPlace, hasCam, hasTiltRoll, hasClick, lineup, nohud, noCredit, mobileTier, classicGfx, autoQuality, noSplash, splash;
+        public bool visibleItems, autostart, autopilot, quitAfter, skipCountdown, touch, slider, tilt, uncapped, hasSeed, hasPlace, hasCam, hasTiltRoll, hasClick, lineup, nohud, noCredit, mobileTier, classicGfx, autoQuality, noSplash, splash;
         public float lineupS = 40f;
         public string track = "coconut_cove", difficulty = "normal", tier, shotsDir, screen, script;
         public int laps, shotCount = 3, seed, lagMs; public float chunk = -1f; public float seconds = 20f, simulate, tiltRoll;
@@ -71,7 +73,9 @@ namespace DriftwoodGP
                     case "-autopilot": o.autopilot = true; break;
                     case "-quitAfter": o.quitAfter = true; break;
                     case "-skipCountdown": o.skipCountdown = true; break;
+                    case "-visibleItems": o.visibleItems = true; break;
                     case "-touch": o.touch = true; break;
+                    case "-slider": o.slider = true; break;
                     case "-tilt": o.tilt = true; break;
                     case "-uncapped": o.uncapped = true; break;
                     case "-safeArea": case "-notch": if (arg(i) != null) { var f = Floats(arg(i)); if (f.Length >= 4) o.safeInsets = f; } break;

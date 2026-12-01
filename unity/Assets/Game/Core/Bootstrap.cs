@@ -74,6 +74,7 @@ namespace DriftwoodGP
             game.autoQualityEnabled = o.autoQuality || (!Application.isBatchMode && o.shotsDir == null && !o.autostart);
             game.ApplySettings();
             if (o.touch) game.input.SetScheme(ControlScheme.Touch);
+            if (o.slider) game.input.SetScheme(ControlScheme.Slider);
             if (o.tilt) game.input.SetScheme(ControlScheme.Tilt);
             bool shots = o.shotsDir != null || o.quitAfter || o.script != null;
             if (o.autostart || o.screen == "paused" || o.screen == "results")

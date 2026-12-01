@@ -91,7 +91,8 @@ namespace DriftwoodGP.Tests
             s.RecordCup("sandcastle", "normal", 2); s.RecordCup("sandcastle", "hard", 1); s.RecordCup("tempest", "easy", 5);
             s.RecordRun("coconut_cove", "race", 3, 95.25f, 31.5f); s.RecordRun("coconut_cove", "tt", 3, 90.125f, 30.25f); s.RecordRun("lantern_pier", "race", 2, 60f, 29f);
             Assert.IsTrue(s.SetGhost("coconut_cove", MakeGhost()));
-            s.SetSetting(x => { x.master = 0.5f; x.music = 0.25f; x.sfx = 0.75f; x.shadows = false; x.resScale = 0.75f; x.quality = "low"; x.autoLevel = "medium"; x.controlScheme = "tilt"; x.tiltSensitivity = 35f; x.tiltInvert = true; });
+            s.SetSetting(x => { x.master = 0.5f; x.music = 0.25f; x.sfx = 0.75f; x.shadows = false; x.resScale = 0.75f; x.quality = "low"; x.autoLevel = "medium"; x.controlScheme = "tilt"; x.tiltSensitivity = 35f; x.tiltInvert = true;
+                x.tiltCurve = new[] { 0.1f, 0.05f, 0.4f, 0.2f, 0.9f, 0.95f }; x.buttonRamp = 0.45f; x.sliderTravel = 90f; x.sliderCurve = ResponseCurve.PresetPoints("quick"); x.sliderSide = "right"; x.itemBoxes = "visible"; });
             s.NoteRace(1); s.NoteRace(4);
             string before = SaveCodec.ToJson(s.state);
             Assert.AreEqual(before, File.ReadAllText(path), "the file is the compact JSON of the state");
@@ -118,6 +119,8 @@ namespace DriftwoodGP.Tests
             var se = r.settings;
             Assert.AreEqual(0.5f, se.master); Assert.AreEqual(0.25f, se.music); Assert.AreEqual(0.75f, se.sfx); Assert.IsFalse(se.shadows); Assert.AreEqual(0.75f, se.resScale);
             Assert.AreEqual("low", se.quality); Assert.AreEqual("medium", se.autoLevel); Assert.AreEqual("tilt", se.controlScheme); Assert.AreEqual(35f, se.tiltSensitivity); Assert.IsTrue(se.tiltInvert);
+            CollectionAssert.AreEqual(new[] { 0.1f, 0.05f, 0.4f, 0.2f, 0.9f, 0.95f }, se.tiltCurve); Assert.AreEqual(0.45f, se.buttonRamp); Assert.AreEqual(90f, se.sliderTravel);
+            Assert.AreEqual("quick", ResponseCurve.PresetOf(se.sliderCurve)); Assert.AreEqual("right", se.sliderSide); Assert.AreEqual("visible", se.itemBoxes);
             Assert.AreEqual(2, st.stats.races); Assert.AreEqual(1, st.stats.wins);
             Assert.AreEqual(s.state.created, st.created);
         }
@@ -157,6 +160,8 @@ namespace DriftwoodGP.Tests
             Assert.AreEqual(0.5f, s.settings.master); Assert.AreEqual(1f, s.settings.music); Assert.AreEqual(0.25f, s.settings.sfx); Assert.IsFalse(s.settings.shadows);
             Assert.AreEqual(0.75f, s.settings.resScale); Assert.AreEqual("medium", s.settings.quality); Assert.AreEqual("low", s.settings.autoLevel);
             Assert.AreEqual("auto", s.settings.controlScheme, "Unity-only settings default when the web save has none"); Assert.AreEqual(28f, s.settings.tiltSensitivity); Assert.IsFalse(s.settings.tiltInvert);
+            Assert.AreEqual("standard", ResponseCurve.PresetOf(s.settings.tiltCurve)); Assert.AreEqual("standard", ResponseCurve.PresetOf(s.settings.sliderCurve));
+            Assert.AreEqual(0.3f, s.settings.buttonRamp); Assert.AreEqual(70f, s.settings.sliderTravel); Assert.AreEqual("left", s.settings.sliderSide);
             Assert.AreEqual(10, st.stats.races); Assert.AreEqual(3, st.stats.wins); Assert.AreEqual(9000, st.stats.coinsEarned); Assert.AreEqual(2, st.stats.cups);
             Assert.AreEqual(1700000000000L, st.created);
         }
@@ -468,8 +473,9 @@ namespace DriftwoodGP.Tests
             var s = Fresh();
             Assert.IsTrue(s.CupUnlocked("sandcastle")); Assert.IsFalse(s.CupUnlocked("tempest")); Assert.IsFalse(s.CupUnlocked("nope"));
             Assert.AreEqual(0, s.RecordCup("sandcastle", "easy", 4).unlocked.Count); Assert.IsFalse(s.CupUnlocked("tempest"));
-            Assert.AreEqual(0, s.RecordCup("tempest", "easy", 1).unlocked.Count, "a Tempest podium unlocks nothing and cannot unlock Tempest");
-            Assert.IsFalse(s.CupUnlocked("tempest"));
+            Assert.AreEqual(0, s.RecordCup("postcard", "easy", 1).unlocked.Count, "a Postcard podium (the last cup) unlocks nothing");
+            CollectionAssert.AreEqual(new[] { "riptide" }, s.RecordCup("tempest", "easy", 1).unlocked, "a Tempest podium opens the Riptide Cup, and cannot unlock Tempest itself");
+            Assert.IsFalse(s.CupUnlocked("tempest")); Assert.IsTrue(s.CupUnlocked("riptide"));
             var first = s.RecordCup("sandcastle", "easy", 3);
             CollectionAssert.AreEqual(new[] { "tempest" }, first.unlocked); Assert.IsTrue(s.CupUnlocked("tempest"));
             var second = s.RecordCup("sandcastle", "hard", 2);
@@ -648,6 +654,29 @@ namespace DriftwoodGP.Tests
             s.SetSetting(x => x.resScale = 0.75f); Assert.AreEqual(0.75f, live.resScale);
             var r = Fresh().settings;
             Assert.AreEqual(0.75f, r.resScale); Assert.AreEqual("low", r.quality); Assert.AreEqual("gamepad", r.controlScheme); Assert.AreEqual(10f, r.tiltSensitivity);
+            // steering options: slider is a scheme; curves must be valid (else the default), ramp / travel clamp
+            s.SetSetting(x => { x.controlScheme = "slider"; x.tiltCurve = new[] { 0.5f, 0.9f, 0.6f, 0.1f, 0.7f, 0.2f }; x.sliderCurve = null; x.buttonRamp = 9f; x.sliderTravel = 1f; });
+            Assert.AreEqual("slider", live.controlScheme); Assert.AreEqual("standard", ResponseCurve.PresetOf(live.tiltCurve)); Assert.AreEqual("standard", ResponseCurve.PresetOf(live.sliderCurve));
+            Assert.AreEqual(SaveCodec.ButtonRampMax, live.buttonRamp); Assert.AreEqual(SaveCodec.SliderTravelMin, live.sliderTravel);
+            s.SetSetting(x => { x.buttonRamp = float.NaN; x.sliderTravel = 500f; }); Assert.AreEqual(0.3f, live.buttonRamp); Assert.AreEqual(SaveCodec.SliderTravelMax, live.sliderTravel);
+            s.SetSetting(x => x.sliderSide = "right"); Assert.AreEqual("right", live.sliderSide);
+            s.SetSetting(x => x.sliderSide = "middle"); Assert.AreEqual("left", live.sliderSide, "unknown side falls back to left");
+            s.SetSetting(x => x.sliderSide = null); Assert.AreEqual("left", live.sliderSide);
+        }
+
+        [Test]
+        public void StoredSteeringCurvesAreValidatedOnLoad()
+        {
+            WriteRaw("{\"v\":1,\"settings\":{\"controlScheme\":\"slider\",\"tiltCurve\":[0.2,0.1,0.5,0.4,0.8,0.7],\"sliderCurve\":[0.2,\"x\",0.5,0.4,0.8,0.7],"
+                + "\"buttonRamp\":0.6,\"sliderTravel\":-5,\"sliderSide\":7}}");
+            var st = Fresh().settings;
+            Assert.AreEqual("slider", st.controlScheme);
+            CollectionAssert.AreEqual(new[] { 0.2f, 0.1f, 0.5f, 0.4f, 0.8f, 0.7f }, st.tiltCurve);
+            Assert.AreEqual("standard", ResponseCurve.PresetOf(st.sliderCurve), "a malformed curve falls back to the default");
+            Assert.AreEqual(0.6f, st.buttonRamp, 1e-6f); Assert.AreEqual(SaveCodec.SliderTravelMin, st.sliderTravel); Assert.AreEqual("left", st.sliderSide, "a non-string side is ignored");
+            WriteRaw("{\"v\":1,\"settings\":{\"tiltCurve\":[0.2,0.1,0.5],\"sliderCurve\":{\"a\":1}}}");
+            st = Fresh().settings;
+            Assert.AreEqual("standard", ResponseCurve.PresetOf(st.tiltCurve)); Assert.AreEqual("standard", ResponseCurve.PresetOf(st.sliderCurve));
         }
 
         [Test]

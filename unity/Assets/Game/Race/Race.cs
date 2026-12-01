@@ -39,6 +39,7 @@ namespace DriftwoodGP
         public bool autopilot;
         public int seed = 1;
         public bool items = true;                              // false (time trial): no item boxes / abilities
+        public bool visibleItems;                              // true: every box shows the item it holds (in a clear bubble) and gives exactly that, no roulette
     }
 
     /// <summary>Per-racer record (web: race.racers[i]).</summary>
@@ -53,7 +54,7 @@ namespace DriftwoodGP
         public List<float> lapTimes = new List<float>();
     }
 
-    public sealed class ItemBoxState { public int row, index; public float s, lat; public Vector3 pos; public bool active = true; public float respawn; }
+    public sealed class ItemBoxState { public int row, index; public float s, lat; public Vector3 pos; public bool active = true; public float respawn; public string item; /* visible-items mode: the item this box holds (null = mystery box) */ }
 
     public sealed class RaceResultEntry
     {
@@ -214,7 +215,7 @@ namespace DriftwoodGP
         /// <summary>Play a one-shot, attenuated / panned relative to the camera (listener) kart.</summary>
         public void Sfx(Kart kart, string name, float volume = 1f)
         {
-            var rf = cameraTarget; if (rf == null) return;
+            var rf = cameraTarget; if (rf == null || quiet) return;
             float vol = volume, pan = 0f;
             if (kart != rf)
             {
@@ -449,6 +450,20 @@ namespace DriftwoodGP
             bool everyone = true; foreach (var r in racers) if (!r.finished) { everyone = false; break; }
             if (phase == RacePhase.Finished) finishTimer += dt;
             if (everyone || (phase == RacePhase.Finished && finishTimer > R.postFinishTimeout)) BuildResults();
+        }
+
+        bool quiet;      // SkipToResults: no sound effects while the rest of the race is fast-forwarded
+        /// <summary>The player has finished and does not want to watch the rivals come in: simulate the rest of the race at once (silently) until the
+        /// results are built - the same results waiting would have given. False when there is nothing to skip (still racing, or results already up).</summary>
+        public bool SkipToResults()
+        {
+            if (disposed || phase != RacePhase.Finished || results != null) return false;
+            quiet = true;
+            try { int guard = Mathf.CeilToInt((R.postFinishTimeout + 1f) / SIM); while (results == null && !disposed && guard-- > 0) Step(SIM, null); }
+            finally { quiet = false; }
+            if (results == null && !disposed) BuildResults();
+            acc = 0f; alpha = 1f;
+            return results != null;
         }
 
         void BuildResults()

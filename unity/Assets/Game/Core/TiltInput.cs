@@ -31,7 +31,7 @@ namespace DriftwoodGP
 
         public void ApplySettings(SaveSettings s)
         {
-            steering.settings = new TiltSettings { fullLockDeg = s.tiltSensitivity, deadZoneDeg = 2f, curve = 1.35f, invert = s.tiltInvert };
+            steering.settings = new TiltSettings { fullLockDeg = s.tiltSensitivity, deadZoneDeg = 2f, curve = 1.35f, points = ResponseCurve.Sanitize(s.tiltCurve), invert = s.tiltInvert };
         }
 
         static void Enable(InputDevice d, float hz)

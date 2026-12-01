@@ -7,7 +7,7 @@ namespace DriftwoodGP.Menus
 {
     public static class ScreenCatalog
     {
-        public static readonly string[] Names = { "title", "mode", "settings", "tracks", "tt", "select", "garage", "cups", "tier", "cupIntro", "cupStandings", "cupPodium" };
+        public static readonly string[] Names = { "title", "mode", "settings", "tracks", "tt", "select", "garage", "cups", "tier", "cupIntro", "cupStandings", "cupPodium", "designer", "designerDemo", "designerConnect" };
 
         public static Dictionary<string, MenuScreen> All(MenuSystem sys)
         {
@@ -16,7 +16,7 @@ namespace DriftwoodGP.Menus
             add("title", TitleScreens.Title); add("mode", TitleScreens.Mode); add("settings", SettingsScreen.Build); add("tracks", TracksScreen.Build);
             add("select", (g, a, c) => SelectScreen.Build(g, a, c, false)); add("garage", (g, a, c) => SelectScreen.Build(g, a, c, true));
             add("cups", ChampionshipScreens.Cups); add("tier", ChampionshipScreens.Tier); add("cupIntro", ChampionshipScreens.Intro);
-            add("cupStandings", ChampionshipScreens.Standings); add("cupPodium", ChampionshipScreens.Podium);
+            add("cupStandings", ChampionshipScreens.Standings); add("cupPodium", ChampionshipScreens.Podium); add("designer", TrackDesignerScreen.Build);
             return d;
         }
 
@@ -38,6 +38,9 @@ namespace DriftwoodGP.Menus
                 case "cupIntro": StartCupDraft(meta, 0); g.ShowScreen("cupIntro", null, true); return;
                 case "cupStandings": StartCupDraft(meta, 1); g.ShowScreen("cupStandings", null, true); return;
                 case "cupPodium": StartCupDraft(meta, 99); g.ShowScreen("cupPodium", null, true); return;
+                case "designerDemo": TrackDesignerScreen.LoadDemo(); g.ShowScreen("designer", null, true); return;
+                case "designerConnect": TrackDesignerScreen.LoadConnectDemo(); g.ShowScreen("designer", null, true); return;
+                case "designer": TrackDesignerScreen.Sandbox("designer-empty", false); g.ShowScreen("designer", null, true); return;
                 default: g.ShowScreen(name, null, true); return;
             }
         }

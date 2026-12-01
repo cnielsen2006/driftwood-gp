@@ -100,6 +100,10 @@ namespace DriftwoodGP.Data
         {
             new CupDef { id = "sandcastle", name = "Sandcastle Cup", tracks = new[] { "coconut_cove", "mossy_ruins", "lantern_pier" }, unlock = null },
             new CupDef { id = "tempest", name = "Tempest Cup", tracks = new[] { "cinder_peak", "glacier_bay", "wreckers_reef" }, unlock = new CupUnlock { cup = "sandcastle", podium = true } },
+            new CupDef { id = "riptide", name = "Riptide Cup", tracks = new[] { "dune_dash", "firefly_hollow", "moonlit_marina" }, unlock = new CupUnlock { cup = "tempest", podium = true } },
+            new CupDef { id = "maelstrom", name = "Maelstrom Cup", tracks = new[] { "ember_gorge", "frostbite_pass", "kraken_shoals" }, unlock = new CupUnlock { cup = "riptide", podium = true } },
+            new CupDef { id = "starlight", name = "Starlight Cup", tracks = new[] { "sunset_strand", "temple_tangle", "carnival_quay" }, unlock = new CupUnlock { cup = "maelstrom", podium = true } },
+            new CupDef { id = "postcard", name = "Postcard Cup", tracks = new[] { "pocket_putt", "santa_brisa", "redwood_run" }, unlock = new CupUnlock { cup = "starlight", podium = true } },
         };
         public static CupDef ById(string id)
         {

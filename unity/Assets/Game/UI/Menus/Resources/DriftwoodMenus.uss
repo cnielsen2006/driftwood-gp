@@ -148,3 +148,7 @@
 .tilt-p58 { rotate: 5.8deg; }
 .tilt-p59 { rotate: 5.9deg; }
 .tilt-p60 { rotate: 6.0deg; }
+
+/* Track Designer text fields: dark cursor + light blue selection on the white input */
+.designer-field, .designer-field .unity-base-text-field__input { --unity-cursor-color: rgb(16, 36, 58); --unity-selection-color: rgba(51, 153, 242, 0.45); }
+.mbtn.dim { opacity: 0.45; }

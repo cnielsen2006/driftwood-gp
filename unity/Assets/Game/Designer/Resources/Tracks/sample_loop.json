@@ -1,0 +1,55 @@
+{
+  "format": 1,
+  "id": "sample_loop",
+  "name": "Sample Loop",
+  "theme": "beach",
+  "laps": 3,
+  "shoulder": 5,
+  "notes": "A pleasant counter-clockwise beach loop made with the path block: a long start straight east along the south shore, a wide sweeping left at the east end, a climb up the east side to the hilltop, a right-left esses through the middle and a long left round the west end back to the line.",
+  "path": {
+    "corners": [
+      { "x": 184, "z": 113, "r": 48, "y": 2, "w": 16 },
+      { "x": 221, "z": -27, "r": 43, "y": 3.5, "w": 15 },
+      { "x": 119, "z": -113, "r": 48, "y": 5, "w": 15 },
+      { "x": 32, "z": -49, "r": 43, "y": 4, "w": 15 },
+      { "x": -76, "z": -65, "r": 43, "y": 2.5, "w": 16 },
+      { "x": -173, "z": -11, "r": 43, "y": 2, "w": 16 },
+      { "x": -200, "z": 113, "r": 48, "y": 2, "w": 17 }
+    ],
+    "bank": 0.12
+  },
+  "sections": [],
+  "boostPads": [
+    { "s": 30, "lat": 0.25, "len": 9, "widthFrac": 0.32 },
+    { "s": 238, "lat": -0.25, "len": 9, "widthFrac": 0.32 },
+    { "s": 580, "lat": 0.25, "len": 9, "widthFrac": 0.32 },
+    { "s": 936, "lat": 0, "len": 9, "widthFrac": 0.38 }
+  ],
+  "ramps": [
+    { "s": 692, "lat": 0, "len": 10, "widthFrac": 0.55, "height": 1.8 }
+  ],
+  "coins": [
+    { "s": 105, "lat": -0.5, "count": 6, "spacing": 4.5, "pattern": "line" },
+    { "s": 300, "lat": -0.5, "count": 6, "spacing": 4, "pattern": "line" },
+    { "s": 455, "lat": -0.5, "count": 6, "spacing": 4, "pattern": "line" },
+    { "s": 520, "lat": 0.5, "count": 6, "spacing": 4, "pattern": "line" },
+    { "s": 680, "lat": 0, "count": 6, "spacing": 4.5, "pattern": "arc", "height": 2.6 },
+    { "s": 850, "lat": -0.5, "count": 7, "spacing": 4, "pattern": "line" },
+    { "s": 990, "lat": 0, "count": 8, "spacing": 4.5, "pattern": "zigzag", "amp": 0.4 }
+  ],
+  "itemBoxes": [
+    { "s": 80, "count": 4, "spread": 0.7 },
+    { "s": 247, "count": 4, "spread": 0.7 },
+    { "s": 600, "count": 4, "spread": 0.7 },
+    { "s": 970, "count": 4, "spread": 0.7 }
+  ],
+  "terrain": {
+    "island": { "n": 230, "s": 80, "e": 230, "w": 230, "radius": 100, "wobble": 12 }
+  },
+  "scenery": {
+    "density": 1,
+    "seed": 11,
+    "kinds": { "palm": 1.3 },
+    "placements": [ { "kind": "lighthouse", "at": [-250, -190], "scale": 1.5, "rot": 0 } ]
+  }
+}

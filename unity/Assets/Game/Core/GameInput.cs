@@ -2,24 +2,27 @@
 //   { steer(-1 left..+1 right), throttle(0..1), brake(0..1), drift, useItem, ability, lookBack }
 // Edge-triggered actions (pause, reset, confirm) are read with Consume("pause" | "reset" | "confirm").
 //
-// Control schemes (Save.settings.controlScheme): "auto" | "tilt" | "touch" | "gamepad".
+// Control schemes (Save.settings.controlScheme): "auto" | "tilt" | "touch" | "slider" | "gamepad".
 //   auto    -> tilt on a phone / tablet that has a motion sensor, touch buttons on other touch devices, keyboard / gamepad elsewhere
 //   tilt    -> steer by turning the device, auto-accelerate, on-screen buttons for drift / item / ability / brake
-//   touch   -> on-screen left / right / drift / item / ability / brake buttons, auto-accelerate
+//   touch   -> on-screen left / right arrows (tap = small turn, hold = builds up to full lock: ButtonSteer) + drift / item / ability / brake, auto-accelerate
+//   slider  -> an on-screen steering slider (drag the knob: the further from the centre, the sharper the turn: SliderSteer) + the same buttons
 //   gamepad -> no on-screen controls (keyboard and gamepad are ALWAYS active, in every scheme)
+// ApplySettings(Save settings) pushes tilt sensitivity / curve / invert, the arrow-button ramp and the slider travel / curve.
 // Debug (editor / Windows): [ and ] hold to ramp a fake device roll, \ clears it; -tilt / -touch command-line flags force a scheme.
 using UnityEngine;
 using UnityEngine.InputSystem;
 
 namespace DriftwoodGP
 {
-    public enum ControlScheme { KeyboardPad, Tilt, Touch }
+    public enum ControlScheme { KeyboardPad, Tilt, Touch, Slider }
 
     /// <summary>On-screen button state (written by TouchControls, read by GameInput).</summary>
     public sealed class TouchState
     {
         public bool active, left, right, brake, drift, item, ability;
-        public void Release() { left = right = brake = drift = item = ability = false; }
+        public bool sliderHeld; public float sliderOffset;      // steering slider: a finger on the knob, its offset from the centre (panel px, + = right)
+        public void Release() { left = right = brake = drift = item = ability = sliderHeld = false; sliderOffset = 0f; }
     }
 
     /// <summary>Alt+Enter / F11 on desktop: borderless fullscreen at the display's resolution and back to the window it came from (Unity's own switch is off in the player settings).</summary>
@@ -40,6 +43,8 @@ namespace DriftwoodGP
         public readonly Control control = new Control();
         public readonly TouchState touch = new TouchState();
         public readonly TiltInput tilt = new TiltInput();
+        public readonly ButtonSteer buttons = new ButtonSteer();
+        public float sliderTravel = 70f; public float[] sliderCurve = ResponseCurve.Default;
         public bool enabled = true, gamepadConnected;
         public ControlScheme scheme = ControlScheme.KeyboardPad;
         float steerKb, debugRoll;
@@ -65,9 +70,16 @@ namespace DriftwoodGP
             {
                 case "tilt": return sensors ? ControlScheme.Tilt : (touchDevice ? ControlScheme.Touch : ControlScheme.KeyboardPad);
                 case "touch": return touchDevice ? ControlScheme.Touch : ControlScheme.KeyboardPad;
+                case "slider": return touchDevice ? ControlScheme.Slider : ControlScheme.KeyboardPad;
                 case "gamepad": return ControlScheme.KeyboardPad;
                 default: return touchDevice ? (sensors ? ControlScheme.Tilt : ControlScheme.Touch) : ControlScheme.KeyboardPad;
             }
+        }
+
+        public void ApplySettings(SaveSettings s)
+        {
+            tilt.ApplySettings(s);
+            buttons.rampTime = s.buttonRamp; sliderTravel = s.sliderTravel; sliderCurve = ResponseCurve.Sanitize(s.sliderCurve);
         }
 
         public static bool IsTouchDevice { get { return Application.isMobilePlatform || (Touchscreen.current != null && Application.platform != RuntimePlatform.WindowsEditor && Application.platform != RuntimePlatform.WindowsPlayer); } }
@@ -77,7 +89,7 @@ namespace DriftwoodGP
             if (scheme == s) return;
             scheme = s;
             touch.active = s != ControlScheme.KeyboardPad;
-            if (!touch.active) touch.Release();
+            touch.Release(); buttons.Reset();
         }
 
         static bool Down(Keyboard k, Key a) { return k != null && k[a].isPressed; }
@@ -86,7 +98,7 @@ namespace DriftwoodGP
         {
             var c = control;
             if (!enabled) { c.Clear(); return c; }
-            var kb = Keyboard.current;
+            var kb = Menus.MenuNav.TextEditingNow ? null : Keyboard.current;       // typing in a menu text field: letters, Space, Enter, Esc ... are not game keys
             if (kb != null)
             {
                 if (kb.escapeKey.wasPressedThisFrame || kb.pKey.wasPressedThisFrame) pausePressed = true;
@@ -105,12 +117,16 @@ namespace DriftwoodGP
                 if (kb.backslashKey.wasPressedThisFrame) { debugRoll = 0f; tilt.ClearDebug(); tiltOn = scheme == ControlScheme.Tilt; }
             }
             bool T = touch.active;
-            bool left = Down(kb, Key.LeftArrow) || Down(kb, Key.A) || (T && touch.left);
-            bool right = Down(kb, Key.RightArrow) || Down(kb, Key.D) || (T && touch.right);
+            bool left = Down(kb, Key.LeftArrow) || Down(kb, Key.A);
+            bool right = Down(kb, Key.RightArrow) || Down(kb, Key.D);
             float target = Mathf.Clamp((right ? 1f : 0f) - (left ? 1f : 0f), -1f, 1f);
             float rate = target == 0f ? 14f : (Mathf.Sign(target) != Mathf.Sign(steerKb) && steerKb != 0f ? 18f : 9f);
             steerKb = MathX.Approach(steerKb, target, rate * dt);
             float steer = steerKb;
+            // on-screen arrows (tap / hold ramp) and the steering slider; the strongest steering input wins
+            float bs = buttons.Update(dt, T && touch.left, T && touch.right);
+            if (Mathf.Abs(bs) > Mathf.Abs(steer)) steer = bs;
+            if (T && touch.sliderHeld) { float ss = SliderSteer.Map(touch.sliderOffset, sliderTravel, sliderCurve); if (Mathf.Abs(ss) > Mathf.Abs(steer)) steer = ss; }
             float throttle = Down(kb, Key.UpArrow) || Down(kb, Key.W) ? 1f : 0f;
             float brake = Down(kb, Key.DownArrow) || Down(kb, Key.S) ? 1f : 0f;
             bool drift = Down(kb, Key.Space) || Down(kb, Key.LeftShift) || Down(kb, Key.RightShift);

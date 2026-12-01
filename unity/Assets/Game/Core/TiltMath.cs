@@ -25,7 +25,8 @@ namespace DriftwoodGP
     {
         public float fullLockDeg;     // device roll that gives full steering lock (sensitivity)
         public float deadZoneDeg;     // roll below this is ignored
-        public float curve;           // response exponent (1 = linear, >1 = gentler near the centre)
+        public float curve;           // response exponent (1 = linear, >1 = gentler near the centre); used when points is null
+        public float[] points;        // player-edited response curve (ResponseCurve, Settings > Steering); replaces the exponent when set
         public bool invert;
         public static TiltSettings Default { get { return new TiltSettings { fullLockDeg = 28f, deadZoneDeg = 2f, curve = 1.35f, invert = false }; } }
     }
@@ -59,15 +60,22 @@ namespace DriftwoodGP
         /// <summary>Shortest signed difference a - b in degrees.</summary>
         public static float DeltaDeg(float a, float b) { float d = (a - b) % 360f; if (d > 180f) d -= 360f; else if (d < -180f) d += 360f; return d; }
 
-        /// <summary>Roll relative to neutral -> steering -1..1 (+ = right). Dead zone, linear ramp to full lock, response curve, optional invert.</summary>
+        /// <summary>Roll relative to neutral -> steering -1..1 (+ = right). Dead zone, linear ramp to full lock, response curve (points, else the exponent), optional invert.</summary>
         public static float MapSteer(float relativeDeg, TiltSettings s)
+        {
+            float n = InputFraction(relativeDeg, s);
+            if (n == 0f) return 0f;
+            float v = (s.points != null ? ResponseCurve.Evaluate(s.points, n) : Mathf.Pow(n, Mathf.Max(0.5f, s.curve))) * Mathf.Sign(relativeDeg);
+            return s.invert ? -v : v;
+        }
+
+        /// <summary>How far toward full lock the roll is, 0..1, before the response curve (0 inside the dead zone). The curve editor's live marker.</summary>
+        public static float InputFraction(float relativeDeg, TiltSettings s)
         {
             float full = Mathf.Max(s.fullLockDeg, s.deadZoneDeg + 1f);
             float a = Mathf.Abs(relativeDeg);
             if (a <= s.deadZoneDeg) return 0f;
-            float n = Mathf.Clamp01((a - s.deadZoneDeg) / (full - s.deadZoneDeg));
-            float v = Mathf.Pow(n, Mathf.Max(0.5f, s.curve)) * Mathf.Sign(relativeDeg);
-            return s.invert ? -v : v;
+            return Mathf.Clamp01((a - s.deadZoneDeg) / (full - s.deadZoneDeg));
         }
 
         /// <summary>Gravity built from a known roll / pitch (tests, fake tilt). Pull-down convention, device axes of the given (uncompensated) orientation.</summary>
@@ -138,9 +146,10 @@ namespace DriftwoodGP
         public readonly TiltFilter filter = new TiltFilter();
         public readonly GyroSignEstimator gyroSign = new GyroSignEstimator();
         public float neutral; public bool hasNeutral; public float steer, rollDeg;
+        public float inputFraction;          // 0..1 toward full lock before the response curve (the curve editor's live marker)
         public float smoothing = 28f;        // 1/s: ~35 ms time constant (no visible lag)
 
-        public void Reset() { filter.Reset(); hasNeutral = false; steer = 0f; neutral = 0f; rollDeg = 0f; gyroSign.sign = 1f; }
+        public void Reset() { filter.Reset(); hasNeutral = false; steer = 0f; neutral = 0f; rollDeg = 0f; inputFraction = 0f; gyroSign.sign = 1f; }
 
         /// <summary>Capture the current roll as "straight ahead" (race start, or the Calibrate button).</summary>
         public void Calibrate() { neutral = filter.angle; hasNeutral = filter.initialised; }
@@ -159,8 +168,10 @@ namespace DriftwoodGP
             }
             rollDeg = filter.Update(dt, hasGravity, ga, conf, hasGyro, rateCw);
             if (!hasNeutral && filter.initialised) Calibrate();
-            float target = TiltMath.MapSteer(TiltMath.DeltaDeg(rollDeg, neutral), settings);
-            steer += (target - steer) * (1f - Mathf.Exp(-smoothing * dt));
+            float rel = TiltMath.DeltaDeg(rollDeg, neutral);
+            inputFraction = TiltMath.InputFraction(rel, settings);
+            float target = TiltMath.MapSteer(rel, settings);
+            steer +=(target - steer) * (1f - Mathf.Exp(-smoothing * dt));
             return steer;
         }
     }

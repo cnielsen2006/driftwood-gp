@@ -106,6 +106,8 @@ namespace DriftwoodGP
     public sealed class Theme
     {
         public string id, name;
+        /// <summary>Music id for races on this theme; null = "race_" + id.</summary>
+        public string music;
         public SkyDef sky; public FogDef fog; public LightDef light; public RoadDef road; public TerrainTheme terrain; public WaterDef water;
         public List<PropRule> props = new List<PropRule>(); public Dictionary<string, PropBuilder> builders = new Dictionary<string, PropBuilder>();
         public Action<DecorateContext> decorate;
@@ -114,7 +116,12 @@ namespace DriftwoodGP
     public static class Themes
     {
         static readonly Dictionary<string, Theme> map = new Dictionary<string, Theme>();
-        static Themes() { Register(BeachTheme.Create()); Register(JungleTheme.Create()); Register(NightTheme.Create()); Register(VolcanoTheme.Create()); Register(IceTheme.Create()); Register(ReefTheme.Create()); }
+        static Themes() { Register(BeachTheme.Create()); Register(JungleTheme.Create()); Register(NightTheme.Create()); Register(VolcanoTheme.Create()); Register(IceTheme.Create()); Register(ReefTheme.Create());
+            // Postcard Cup themes: one Register line each (minigolf, seaside, redwood)
+            Register(SeasideTheme.Create());
+            Register(RedwoodTheme.Create());
+            Register(MiniGolfTheme.Create());
+        }
         public static Theme Register(Theme t) { map[t.id] = t; return t; }
         public static Theme Get(string id) { Theme t; if (id != null && map.TryGetValue(id, out t)) return t; return map["beach"]; }
         public static bool Has(string id) { return id != null && map.ContainsKey(id); }

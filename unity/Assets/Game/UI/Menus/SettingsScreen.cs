@@ -1,6 +1,7 @@
 // Settings screen (also embedded in the pause menu) and the pause menu itself; port of src/ui/menus/settings.js plus the Android additions:
-// control scheme (Auto / Tilt / Touch buttons / Gamepad), tilt sensitivity, invert tilt, Calibrate and a live tilt indicator (shown on devices with motion
-// sensors, and in the editor / Windows when the fake-tilt debug option is on: -tilt / -tiltRoll or the [ ] keys).
+// control scheme (Auto / Tilt / Buttons / Slider / Gamepad) and the chosen scheme's options: tilt sensitivity, invert, Calibrate, a live tilt indicator and
+// a response-curve editor (tilt is offered on devices with motion sensors, and in the editor / Windows when the fake-tilt debug option is on: -tilt /
+// -tiltRoll or the [ ] keys); the arrow buttons' hold-for-full-turn time; the slider's sensitivity, side (left / right) and response curve.
 using System;
 using System.Collections.Generic;
 using UnityEngine;
@@ -16,7 +17,7 @@ namespace DriftwoodGP.Menus
         static readonly string[] HelpTabs = { "Keyboard", "Gamepad", "Touch" };
 
         public static bool TiltShown(Game g) { return TiltInput.SensorsAvailable || LaunchOptions.Current.tilt || LaunchOptions.Current.hasTiltRoll || g.input.tilt.debugActive; }
-        public static bool SchemeShown(Game g) { return TiltShown(g) || GameInput.IsTouchDevice; }
+        public static bool SchemeShown(Game g) { return TiltShown(g) || GameInput.IsTouchDevice || LaunchOptions.Current.touch || LaunchOptions.Current.slider; }
 
         public SettingsPanel(Game g, ScreenCtx ctx, bool compact)
         {
@@ -69,6 +70,13 @@ namespace DriftwoodGP.Menus
                 uaNote = MK.Txt(uaText(save.UnlockAll), 13.6f, MK.Ink2, 0f, TextAnchor.MiddleLeft, true, false); uaNote.style.marginTop = 6.4f; ua.Add(uaNote);
                 left.Add(ua);
             }
+            // item boxes: mystery crates with a roulette, or every box showing the item it holds (read at the start of a race)
+            var ib = Card("Item boxes", 0.4f); ib.Popp(); ib.style.marginBottom = compact ? 10f : 17.6f;
+            Label ibNote = null;
+            Func<string, string> ibText = v => (v == "visible" ? "Every box shows the item inside its bubble, and you get exactly that item." : "Rainbow ? crates: a roulette picks your item, and racers further back get stronger ones.") + (g.race != null ? " Changes apply from the next race." : "");
+            ib.Add(SetRow("Boxes", MK.Pills("itemboxes", new[] { ("mystery", "Mystery ?"), ("visible", "Visible") }, st.itemBoxes, v => { save.SetSetting(x => x.itemBoxes = v); ibNote.text = ibText(v); }, 17.6f)));
+            ibNote = MK.Txt(ibText(st.itemBoxes), 13.6f, MK.Ink2, 0f, TextAnchor.MiddleLeft, true, false); ibNote.style.marginTop = 6.4f; ib.Add(ibNote);
+            left.Add(ib);
             // sound
             var audio = Card("Sound", -0.5f); audio.Popp();
             foreach (var (k, label) in new[] { ("master", "Master"), ("music", "Music"), ("sfx", "Effects") })
@@ -119,13 +127,60 @@ namespace DriftwoodGP.Menus
             }, "Reset everything", "Keep my save", true);
         }
 
-        // ------------------------------------------------------------------ controls (scheme / tilt)
+        // ------------------------------------------------------------------ controls (scheme + the chosen scheme's options)
+        /// <summary>Which scheme's options the Steering card shows: the picked one, or for "auto" what it resolves to on this device
+        /// ("tilt" also when only the fake-tilt debug option makes tilt available).</summary>
+        public static string OptionsFor(Game g)
+        {
+            string s = Save.Instance.settings.controlScheme;
+            if (s != "auto") return s;
+            switch (GameInput.Resolve(s, TiltInput.SensorsAvailable, GameInput.IsTouchDevice))
+            {
+                case ControlScheme.Tilt: return "tilt";
+                case ControlScheme.Touch: return "touch";
+                case ControlScheme.Slider: return "slider";
+                default: return TiltShown(g) ? "tilt" : "gamepad";
+            }
+        }
+
+        VisualElement Note(string text) { var n = MK.Txt(text, 13.6f, MK.Ink2, 0f, TextAnchor.MiddleLeft, true, false); n.style.marginTop = 6.4f; return n; }
+
         VisualElement ControlsCard()
         {
             var save = Save.Instance; var st = save.settings;
             var c = Card("Steering", -0.5f); c.Popp(); c.style.marginTop = compact ? 10f : 17.6f;
-            c.Add(SetRow("Controls", MK.Pills("scheme", new[] { ("auto", "Auto"), ("tilt", "Tilt"), ("touch", "Touch buttons"), ("gamepad", "Keys / pad") }, st.controlScheme, v => { save.SetSetting(x => x.controlScheme = v); ApplyScheme(g); }, 16f)));
-            if (TiltShown(g))
+            c.Add(SetRow("Controls", MK.Pills("scheme", new[] { ("auto", "Auto"), ("tilt", "Tilt"), ("touch", "Buttons"), ("slider", "Slider"), ("gamepad", "Keys / pad") }, st.controlScheme,
+                v => { save.SetSetting(x => x.controlScheme = v); ApplyScheme(g); Build("scheme-" + v); }, 16f)));
+            string opts = OptionsFor(g);
+            if (opts == "touch")
+            {
+                c.Add(Note("Tap an arrow for a small correction, hold it to turn harder."));
+                Parts.Stepper ramp = null;
+                Func<string> txt = () => Save.Instance.settings.buttonRamp.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture) + " s";
+                ramp = new Parts.Stepper("button-ramp", "Hold for full turn", 17.6f, d =>
+                {
+                    save.SetSetting(x => x.buttonRamp = Mathf.Round(Mathf.Clamp(x.buttonRamp + d * 0.05f, SaveCodec.ButtonRampMin, SaveCodec.ButtonRampMax) * 100f) / 100f);
+                    g.input.ApplySettings(save.settings); ramp.value.text = txt(); MK.Sfx("ui_move", 0.5f);
+                }, txt());
+                ramp.style.marginTop = 8f; c.Add(ramp);
+            }
+            else if (opts == "slider")
+            {
+                c.Add(Note("Drag the slider knob: the further from the centre, the sharper the turn. Let go to drive straight."));
+                Parts.Stepper sens = null;
+                Func<string> txt = () => Mathf.RoundToInt(100f * 70f / Save.Instance.settings.sliderTravel) + "%";
+                sens = new Parts.Stepper("slider-sens", "Slider sensitivity", 17.6f, d =>
+                {
+                    save.SetSetting(x => x.sliderTravel = Mathf.Clamp(x.sliderTravel - d * 10f, SaveCodec.SliderTravelMin, SaveCodec.SliderTravelMax)); g.ApplySettings(); sens.value.text = txt(); MK.Sfx("ui_move", 0.5f);
+                }, txt());
+                sens.style.marginTop = 8f; c.Add(sens);
+                c.Add(SetRow("Slider side", MK.Pills("slider-side", new[] { ("left", "Left"), ("right", "Right") }, st.sliderSide,
+                    v => { save.SetSetting(x => x.sliderSide = v); g.ApplySettings(); }, 17.6f)));
+                c.Add(Note("Right puts the slider under your right thumb and the drift / brake / item / ability buttons on the left."));
+                c.Add(CurveSection("slider", "SLIDER", () => Save.Instance.settings.sliderCurve, p => { save.SetSetting(x => x.sliderCurve = p); g.input.ApplySettings(save.settings); }, null));
+            }
+            else if (opts == "tilt" && !TiltShown(g)) c.Add(Note("This device has no motion sensor: the arrow buttons are used instead."));
+            if (opts == "tilt" && TiltShown(g))
             {
                 Parts.Stepper sens = null;
                 Func<string> txt = () => Mathf.RoundToInt(100f * 28f / Save.Instance.settings.tiltSensitivity) + "%";
@@ -152,8 +207,27 @@ namespace DriftwoodGP.Menus
                     if (g.race == null && (tl.running || tl.debugActive)) steer = tl.Update(Time.unscaledDeltaTime);
                     tiltMark.style.marginLeft = -9f + Mathf.Clamp(steer, -1f, 1f) * 90f;
                 }).Every(16);
+                c.Add(CurveSection("tilt", "TILT", () => Save.Instance.settings.tiltCurve, p => { save.SetSetting(x => x.tiltCurve = p); g.input.tilt.ApplySettings(save.settings); },
+                    () => g.input.tilt.running || g.input.tilt.debugActive ? g.input.tilt.steering.inputFraction : -1f));
             }
             return c;
+        }
+
+        /// <summary>"Response curve": preset pills over a CurveEditor. Dragging a point makes the curve custom (no pill lit); a pill replaces the curve.
+        /// live (optional) feeds the editor's live marker (0..1, negative hides it).</summary>
+        VisualElement CurveSection(string id, string xLabel, Func<float[]> get, Action<float[]> set, Func<float> live)
+        {
+            var col = MK.Col(0, Align.Stretch); col.style.marginTop = 10f; col.style.flexShrink = 0f;
+            var h = MK.Txt("Response curve", 17.6f, MK.Ink2, 0f, TextAnchor.MiddleLeft, false, true); col.Add(h);
+            col.Add(Note("Across: how far you " + (id == "tilt" ? "tilt" : "push the slider") + ". Up: how hard the kart turns. Drag the points, or pick a preset."));
+            var items = new (string, string)[ResponseCurve.Presets.Length];
+            for (int i = 0; i < items.Length; i++) items[i] = (ResponseCurve.Presets[i].id, ResponseCurve.Presets[i].label);
+            CurveEditor ed = null; MK.PillRow pills = null;
+            pills = MK.Pills(id + "-curve", items, ResponseCurve.PresetOf(get()), v => { var p = ResponseCurve.PresetPoints(v); set(p); ed.SetPoints(p); }, 15.2f);
+            pills.style.marginTop = 6f; col.Add(pills);
+            ed = new CurveEditor(get(), p => { set(p); pills.Set(ResponseCurve.PresetOf(p)); }, "curve-" + id, xLabel); ed.style.marginTop = 6f; col.Add(ed);
+            if (live != null) ed.schedule.Execute(() => ed.SetLive(live())).Every(16);
+            return col;
         }
 
         /// <summary>Apply a changed control scheme to the running game (same as the milestone-1 pause menu did).</summary>
@@ -165,7 +239,7 @@ namespace DriftwoodGP.Menus
             g.input.SetScheme(scheme);
             if (scheme == ControlScheme.Tilt && !g.input.tilt.running) g.input.tilt.Start();
             if (g.touch != null) g.touch.Show(scheme);
-            if (g.hud != null) { g.hud.SetCompact(scheme != ControlScheme.KeyboardPad); g.hud.ShowTilt(scheme == ControlScheme.Tilt); }
+            if (g.hud != null) { g.hud.SetCompact(scheme != ControlScheme.KeyboardPad); g.hud.ShowSteer(scheme); }
         }
 
         // ------------------------------------------------------------------ controls help
@@ -180,7 +254,7 @@ namespace DriftwoodGP.Menus
                 new[] { "Drift", "{RB} or {X}" }, new[] { "Use item", "{Y} or {LB}" }, new[] { "Driver ability", "{L3}" },
                 new[] { "Look back", "{R3}" }, new[] { "Pause", "{Start}" }, new[] { "Menus", "{D-pad} move  {A} select  {B} back" } } },
             { "Touch", new[] {
-                new[] { "Steer", "Tilt the phone, or the arrow buttons" }, new[] { "Accelerate", "Automatic" }, new[] { "Brake", "Brake button" }, new[] { "Drift", "Drift button (hold, release for turbo)" },
+                new[] { "Steer", "Tilt the phone, the arrows (tap / hold) or the slider" }, new[] { "Accelerate", "Automatic" }, new[] { "Brake", "Brake button" }, new[] { "Drift", "Drift button (hold, release for turbo)" },
                 new[] { "Use item", "Item button" }, new[] { "Driver ability", "Ability button" }, new[] { "Pause", "Pause button, top centre" } } },
         };
 
@@ -313,6 +387,7 @@ namespace DriftwoodGP.Menus
                 {
                     if (!ok) return;
                     if (cup) MenuSystem.Instance.meta.QuitCup();
+                    if (meta.kind == "quick" && meta.returnTo == "designer") { g.EndRace("designer"); return; }      // test drive of a Track Designer track
                     g.EndRace(cup ? "mode" : (meta.kind == "tt" ? "tracks" : "mode"), meta.kind == "tt" ? new MenuArgs { mode = "tt" } : meta.kind == "quick" ? new MenuArgs { mode = "quick" } : null);
                 }, cup ? "Forfeit cup" : "Quit race", "Keep racing", true);
         }

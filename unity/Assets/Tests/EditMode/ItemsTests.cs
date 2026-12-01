@@ -22,11 +22,11 @@ namespace DriftwoodGP.Tests
         public static int Count(string ev) { int c = 0; foreach (var l in Log) if (l == ev) c++; return c; }
 
         /// <summary>Quick race with items on; countdown skipped, boxes switched off, every AI racer idle (stationary).</summary>
-        public static Race Start(string track = "coconut_cove", string diff = "normal", int laps = 3, int seed = 1, string mode = "race", List<RacerSpec> racers = null)
+        public static Race Start(string track = "coconut_cove", string diff = "normal", int laps = 3, int seed = 1, string mode = "race", List<RacerSpec> racers = null, bool visibleItems = false)
         {
             ItemSystem.Register();
             Listen();
-            var r = new Race(new RaceOptions { track = track, laps = laps, difficulty = diff, seed = seed, mode = mode, racers = racers, items = mode != "timetrial" });
+            var r = new Race(new RaceOptions { track = track, laps = laps, difficulty = diff, seed = seed, mode = mode, racers = racers, items = mode != "timetrial", visibleItems = visibleItems });
             Race = r; Sys = ItemSystem.Of(r);
             r.cdRemaining = 0.001f; r.Simulate(0.3f);
             Log.Clear();
@@ -493,6 +493,30 @@ namespace DriftwoodGP.Tests
             race.Simulate(1.6f); bool early = box.active;
             race.Simulate(2.0f); bool later = box.active;
             Assert.IsTrue(rolling && picks == 1 && got != null && readyEv == 1 && !early && later, "rolling " + rolling + " got " + got + " picks " + picks + " ready " + readyEv + " early " + early + " later " + later);
+        }
+
+        [Test] public void VisibleBoxesShowTheirItemAndGiveExactlyThatWithoutARoulette()
+        {
+            ItemKit.Start(visibleItems: true); var P = race.player; Assert.IsTrue(sys.visibleItems);
+            foreach (var b in race.itemBoxes)
+            {
+                Assert.IsNotNull(ItemData.ById(b.item), "every box holds a real item");
+                foreach (var o in race.itemBoxes) if (o != b && o.row == b.row) Assert.AreNotEqual(o.item, b.item, "the boxes of a row all differ (row " + b.row + ")");
+            }
+            var box = race.itemBoxes[0]; string shown = box.item; box.active = true; box.respawn = 0f;
+            Put(P, box.s - 3f); P.kart.Teleport(new Vector3(box.pos.x, box.pos.y - 1.2f, box.pos.z), P.kart.heading);
+            race.Simulate(0.1f);
+            Assert.IsFalse(sys.DescribeInfo(P.kart).rolling, "no roulette"); Assert.IsFalse(box.active);
+            Assert.IsNotNull(P.kart.heldItem, "the item is held at once"); Assert.AreEqual(shown, P.kart.heldItem.id);
+            Assert.AreEqual(1, ItemKit.Count("item:pickup")); Assert.AreEqual(1, ItemKit.Count("item:ready"));
+            Put(P, box.s + 60f); race.Simulate(ItemSystem.BoxRespawn + 0.2f);
+            Assert.IsTrue(box.active, "respawned"); Assert.AreNotEqual(shown, box.item, "a respawned box holds something else");
+            foreach (var o in race.itemBoxes) if (o != box && o.row == box.row) Assert.AreNotEqual(o.item, box.item);
+            // same seed -> same boxes; mystery mode leaves the boxes blank
+            var first = race.itemBoxes.ConvertAll(b => b.item); race.Dispose();
+            ItemKit.Start(visibleItems: true); CollectionAssert.AreEqual(first.GetRange(1, first.Count - 1), race.itemBoxes.ConvertAll(b => b.item).GetRange(1, first.Count - 1)); race.Dispose();
+            ItemKit.Start(); Assert.IsFalse(sys.visibleItems); Assert.IsTrue(race.itemBoxes.TrueForAll(b => b.item == null));
+            ItemKit.Start(mode: "timetrial", visibleItems: true, racers: new List<RacerSpec> { Roster.PlayerSpec("dune_hopper", "pepper", default(KartUpgrades)) }); Assert.IsFalse(sys.visibleItems, "no boxes in time trial");
         }
 
         [Test] public void TimeTrialHasNoBoxesNoAbilitiesAndAThreeUseChili()

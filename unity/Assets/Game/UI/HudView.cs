@@ -24,7 +24,7 @@ namespace DriftwoodGP.UI
         public VisualElement itemSlot; public Label itemIcon; public Action<Kart, VisualElement> itemRenderer;
         public Race race; readonly List<Action> unsubs = new List<Action>(); readonly List<IHudModule> modules = new List<IHudModule>();
         readonly VisualElement host;
-        Label lapL, timeL, posN, posOf, speedN, coinN, countL, wrongL, toastL, bannerTitle, bannerSub, tiltLabel;
+        Label lapL, timeL, posN, posOf, speedN, coinN, countL, wrongL, toastL, bannerTitle, bannerSub, bannerSkip, tiltLabel;
         VisualElement coinsBox, posBox, speedBox, speedBar, bannerBox, fade, results, tiltBar, tiltMark, topBox, mapBox;
         MinimapView minimap; bool compact;
         // animations
@@ -89,7 +89,8 @@ namespace DriftwoodGP.UI
             wrongL.style.backgroundColor = Ui.Coral; wrongL.Border(5f, Ui.Ink, 18f); wrongL.Pad(2f, 30f, 6f, 30f); wrongL.Rot(-2f); wrongL.style.display = DisplayStyle.None; root.Add(wrongL);
             toastL = Ui.Text("", 56f, Color.white, true, 7f).Abs(null, null); toastL.style.left = 0; toastL.style.right = 0; toastL.style.top = new StyleLength(new Length(33f, LengthUnit.Percent)); toastL.style.opacity = 0f; root.Add(toastL);
             bannerBox = Ui.Box().Abs(null, null); bannerBox.style.left = 0; bannerBox.style.right = 0; bannerBox.style.top = new StyleLength(new Length(30f, LengthUnit.Percent)); bannerBox.style.alignItems = Align.Center; bannerBox.style.opacity = 0f;
-            bannerTitle = Ui.Text("FINISH!", 120f, Ui.Sun, true, 8f); bannerSub = Ui.Text("", 44f, Color.white, true, 6f); bannerBox.Add(bannerTitle); bannerBox.Add(bannerSub); root.Add(bannerBox);
+            bannerTitle = Ui.Text("FINISH!", 120f, Ui.Sun, true, 8f); bannerSub = Ui.Text("", 44f, Color.white, true, 6f); bannerBox.Add(bannerTitle); bannerBox.Add(bannerSub);
+            bannerSkip = Ui.Text("", 22f, Color.white, true, 3f); bannerSkip.name = "finish-skip"; bannerSkip.style.marginTop = 10f; bannerBox.Add(bannerSkip); root.Add(bannerBox);
             // fade + results
             fade = Ui.Box().Abs(0f, 0f, 0f, 0f); fade.style.backgroundColor = Color.black; fade.style.opacity = 0f; root.Add(fade);
             results = Ui.Box().Abs(0f, 0f, 0f, 0f); results.style.backgroundColor = new Color(Ui.Ink.r, Ui.Ink.g, Ui.Ink.b, 0.45f); results.style.alignItems = Align.Center; results.style.justifyContent = Justify.Center;
@@ -109,7 +110,17 @@ namespace DriftwoodGP.UI
         /// <summary>Show / hide the position badge (time trial is solo: "1ST / 1" is meaningless).</summary>
         public void SetPositionVisible(bool on) { posBox.style.display = on ? DisplayStyle.Flex : DisplayStyle.None; }
 
-        public void ShowTilt(bool on) { root.Q("tilt").style.display = on ? DisplayStyle.Flex : DisplayStyle.None; }
+        public void ShowTilt(bool on) { ShowSteer(on ? ControlScheme.Tilt : ControlScheme.KeyboardPad); }
+
+        /// <summary>The steering indicator (bottom centre): "TILT TO STEER" on the tilt scheme, "STEER" for the arrow buttons (shows how far a tap / hold
+        /// has turned); hidden for the slider (its knob shows it) and keys / pad.</summary>
+        public void ShowSteer(ControlScheme scheme)
+        {
+            bool on = scheme == ControlScheme.Tilt || scheme == ControlScheme.Touch;
+            root.Q("tilt").style.display = on ? DisplayStyle.Flex : DisplayStyle.None;
+            if (on) tiltLabel.text = scheme == ControlScheme.Tilt ? "TILT TO STEER" : "STEER";
+            if (!on) SetTiltValue(0f);
+        }
 
         public void Attach(Race race)
         {
@@ -146,7 +157,14 @@ namespace DriftwoodGP.UI
 
         void ShowCount(string text, Color c, float size) { countL.text = text; countL.style.color = c; countL.style.fontSize = size; countT = 0f; }
         public void Toast(string text, string kind = "") { toastL.text = text; toastL.style.color = KindColor(kind); toastKind = kind; toastT = 0f; }
-        void ShowBanner(int pos) { bannerSub.text = Ui.OrdText(pos).Substring(0, Ui.OrdText(pos).Length) + " place"; bannerT = 0f; }
+        void ShowBanner(int pos) { bannerSub.text = Ui.OrdText(pos).Substring(0, Ui.OrdText(pos).Length) + " place"; bannerSkip.text = SkipHint(); bannerT = 0f; }
+        /// <summary>The rivals are still racing after the player's finish: how to skip the wait, for whatever the player is holding.</summary>
+        string SkipHint()
+        {
+            if (race == null || race.results != null) return "";
+            if (Game.Instance != null && Game.Instance.touch != null && Game.Instance.touch.Visible) return "Tap pause to skip";
+            return UnityEngine.InputSystem.Gamepad.current != null && UnityEngine.InputSystem.Keyboard.current == null ? "A / Start: skip" : "Enter / Esc: skip";
+        }
 
         public void ShowResults(RaceResults res)
         {

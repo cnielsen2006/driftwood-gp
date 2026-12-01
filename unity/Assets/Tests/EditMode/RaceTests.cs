@@ -48,6 +48,28 @@ namespace DriftwoodGP.Tests
         }
 
         [Test]
+        public void SkippingTheWaitAfterTheFinishGivesTheSameResultsAsWaiting()
+        {
+            System.Func<Race> start = () => { var r = new Race(new RaceOptions { track = "coconut_cove", racers = Roster.BuildDefault("normal"), laps = 1, difficulty = "normal", seed = 3, autopilot = true, items = true }); r.cdRemaining = 0.001f; return r; };
+            var waited = start(); waited.Simulate(400f); Assert.NotNull(waited.results);
+            var skipped = start();
+            Assert.IsFalse(skipped.SkipToResults(), "nothing to skip during the countdown"); skipped.Simulate(5f); Assert.IsFalse(skipped.SkipToResults(), "nothing to skip while the player is racing");
+            Assert.IsNull(skipped.results);
+            int guard = 0; while (!skipped.player.finished && guard++ < 60 * 400) skipped.Step(1f / 60f, null);
+            Assert.AreEqual(RacePhase.Finished, skipped.phase);
+            if (skipped.results == null) { int before = skipped.simSteps; Assert.IsTrue(skipped.SkipToResults(), "skips"); Assert.LessOrEqual(skipped.simSteps - before, Mathf.CeilToInt((Cfg.Race.postFinishTimeout + 1f) * 60f), "bounded fast-forward"); }
+            Assert.NotNull(skipped.results); Assert.IsFalse(skipped.SkipToResults(), "only once");
+            Assert.AreEqual(waited.results.entries.Count, skipped.results.entries.Count);
+            for (int i = 0; i < waited.results.entries.Count; i++)
+            {
+                var a = waited.results.entries[i]; var b = skipped.results.entries[i];
+                Assert.AreEqual(a.racerId, b.racerId, "same order at place " + (i + 1)); Assert.AreEqual(a.finished, b.finished); Assert.AreEqual(a.time, b.time, 1e-4f); Assert.AreEqual(a.points, b.points);
+            }
+            Assert.AreEqual(waited.results.player.coinsTotal, skipped.results.player.coinsTotal);
+            waited.Dispose(); skipped.Dispose();
+        }
+
+        [Test]
         public void ResultsArePointsAndCoinBonusAndUniquePositions()
         {
             var race = new Race(new RaceOptions { track = "coconut_cove", racers = Roster.BuildDefault("normal"), difficulty = "normal", seed = 3, autopilot = true, items = false });

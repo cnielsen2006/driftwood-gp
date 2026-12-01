@@ -1,6 +1,7 @@
 // TrackThumb: procedural track thumbnails - the track outline tinted by theme, drawn vector-sharp with Painter2D (port of src/ui/menus/thumbs.js).
 // Unavailable tracks (no data yet) get a friendly wobbly loop with a "?".
 //   var el = new TrackThumb(trackId);        // sized by the caller (aspect 16:10 is the design; other aspects crop like object-fit: cover)
+//   var el = new TrackThumb(def);            // any TrackDef, registered or not (the Track Designer's draft); el.SetDef(other) redraws it in place
 using System;
 using System.Collections.Generic;
 using UnityEngine;
@@ -28,13 +29,16 @@ namespace DriftwoodGP.Menus
             { "volcano", new ThemePal("Volcano", 0x5a1a14, 0xe0501c, 0x3b2420, 0x2c1a17, 0x6d5a52, 0xffb703, "embers") },
             { "ice", new ThemePal("Ice", 0xb5e3ff, 0xf2fbff, 0xe4f4ff, 0xcfe8f7, 0x7da0bd, 0x16b8d9, "snow") },
             { "reef", new ThemePal("Reef", 0x0a6f93, 0x35c7c0, 0x0d8aa3, 0x0b6f86, 0x7a8fa0, 0xff8a5b, "bubbles") },
+            { "minigolf", new ThemePal("Mini Golf", 0x6fc8f2, 0xd6f3ff, 0x3fae4a, 0x2f9440, 0x2c8a5a, 0xff4f6d, "sun") },
+            { "seaside", new ThemePal("Seaside", 0x4fb4ee, 0xffe6c2, 0xf3e3c0, 0xe2c79a, 0x6f7480, 0xd9552b, "sun") },
+            { "redwood", new ThemePal("Redwood", 0x8fbf9a, 0xe9f0c8, 0x4a3524, 0x3a2a1c, 0x7a6650, 0xff9f1c, "leaves") },
         };
         public static ThemePal Get(string id) { ThemePal p; return id != null && pals.TryGetValue(id, out p) ? p : pals["beach"]; }
     }
 
     public sealed class TrackThumb : VisualElement
     {
-        readonly string trackId; readonly ThemePal pal; Vector2[] pts; readonly bool known; bool gray;
+        string trackId; ThemePal pal; Vector2[] pts; readonly bool known; bool gray;
         const float W = 320f, H = 200f;
 
         public TrackThumb(string trackId)
@@ -48,6 +52,17 @@ namespace DriftwoodGP.Menus
             {
                 var q = MK.Txt("?", 40f, MK.Sun, 0.5f); q.style.position = Position.Absolute; q.style.left = 0; q.style.right = 0; q.style.top = new StyleLength(new Length(22f, LengthUnit.Percent)); Add(q);
             }
+        }
+
+        /// <summary>A thumbnail of a track that need not be registered (null draws the "?" loop).</summary>
+        public TrackThumb(TrackDef def)
+        {
+            pickingMode = PickingMode.Ignore; style.overflow = Overflow.Hidden; known = true; generateVisualContent += Draw; SetDef(def);
+        }
+
+        public void SetDef(TrackDef def)
+        {
+            trackId = def != null && def.id != null ? def.id : "draft"; pal = ThemePals.Get(def != null ? def.theme : null); pts = Outline(def, 160); MarkDirtyRepaint();
         }
 
         // ------------------------------------------------------------------ outline: three.js centripetal Catmull-Rom through the control points (x, z in web coordinates)

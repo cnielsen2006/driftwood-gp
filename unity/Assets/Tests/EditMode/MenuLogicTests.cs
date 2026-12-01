@@ -78,6 +78,7 @@ namespace DriftwoodGP.Tests
             var cove = meta.TrackInfo("coconut_cove"); Assert.IsTrue(cove.available); Assert.IsFalse(cove.locked); Assert.IsTrue(cove.selectable);
             foreach (var t in TrackRegistry.List)
             {
+                if (t.custom) { var ci = meta.TrackInfo(t.id); Assert.IsFalse(ci.locked, t.id); Assert.IsTrue(ci.selectable, t.id); continue; }       // Track Designer tracks: no cup, never locked
                 var info = meta.TrackInfo(t.id); Assert.AreEqual(t.available, info.available);
                 bool locked = !Save.Instance.CupUnlocked(t.cup); Assert.AreEqual(locked, info.locked, t.id); Assert.AreEqual(t.available && !locked, info.selectable);
             }

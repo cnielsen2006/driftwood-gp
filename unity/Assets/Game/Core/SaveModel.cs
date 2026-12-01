@@ -4,7 +4,8 @@
 //     cups:{cupId:{easy|normal|hard:{best,trophy,plays}}}, unlockedCups[],      (the Novice / Amateur / Pro tiers record under easy / normal / hard)
 //     records:{trackId:{race:{bestLap,times:{"1".."9":s}}, tt:{bestLap,time,laps}}},
 //     ghosts:{trackId:{v,time,laps,lapTimes[],kart,driver,hz,n,data}},
-//     settings:{master,music,sfx,shadows,resScale,quality,autoLevel [+ Unity-only: controlScheme,tiltSensitivity,tiltInvert,tier,unlockAll]},
+//     settings:{master,music,sfx,shadows,resScale,quality,autoLevel [+ Unity-only: controlScheme,tiltSensitivity,tiltInvert,tiltCurve[6],buttonRamp,
+//               sliderTravel,sliderCurve[6],sliderSide,tier,unlockAll,itemBoxes]},
 //     stats:{races,wins,coinsEarned,cups}, created (ms since the Unix epoch) }
 //
 // SaveCodec.Sanitize(parsedJson) is the port of the web `sanitize`: any parsed value becomes a valid SaveState (unknown ids dropped,
@@ -22,14 +23,21 @@ namespace DriftwoodGP
         public bool shadows = true; public float resScale = 1f;
         public string quality = "auto", autoLevel = "high";
         // controls (Unity only; the web save has no such keys and ignores them)
-        public string controlScheme = "auto";          // auto | tilt | touch | gamepad
+        public string controlScheme = "auto";          // auto | tilt | touch (arrow buttons) | slider | gamepad
         public float tiltSensitivity = 28f;             // device roll (degrees) for full lock
         public bool tiltInvert = false;
+        public float[] tiltCurve = ResponseCurve.Default;      // tilt response curve: 3 points { x1,y1, x2,y2, x3,y3 } between (0,0) and (1,1) (SteerMath.cs)
+        public float buttonRamp = 0.3f;                 // seconds a held arrow button takes to reach full lock (a tap gives a small turn)
+        public float sliderTravel = 70f;                // steering slider: knob travel (panel px) from the centre for full lock
+        public float[] sliderCurve = ResponseCurve.Default;    // slider response curve
+        public string sliderSide = "left";              // left | right: right puts the slider bottom-right and the action buttons on the left
         // driver level (Unity only): "" until the player has picked one (the menus ask once), then novice | amateur | pro (Tiers.cs)
         public string tier = "";
         // "Unlock everything" (Unity only): every kart, driver and cup is available, without touching what the profile has really earned.
         // Turning it off again returns to the real progress.
         public bool unlockAll = false;
+        // item boxes (Unity only): mystery = rainbow "?" crates with a roulette; visible = each box shows the item it holds inside a clear bubble
+        public string itemBoxes = "mystery";
     }
 
     /// <summary>Purchased upgrade levels (0..Karts.UpgradeMaxLevel each) of one kart.</summary>
@@ -103,7 +111,7 @@ namespace DriftwoodGP
         public static readonly string[] Difficulties = { "easy", "normal", "hard" };   // record keys of the Novice / Amateur / Pro tiers (Tiers.RecordKey)
         static readonly string[] LoadKeys = { "easy", "normal", "hard", "junior" };
         public static readonly string[] Trophies = { "gold", "silver", "bronze" };
-        static readonly string[] QualityIds = { "auto", "high", "medium", "low" }, LevelIds = { "high", "medium", "low" }, SchemeIds = { "auto", "tilt", "touch", "gamepad" };
+        static readonly string[] QualityIds = { "auto", "high", "medium", "low" }, LevelIds = { "high", "medium", "low" }, SchemeIds = { "auto", "tilt", "touch", "slider", "gamepad" };
 
         public static string TrophyFor(int place) { return place >= 1 && place <= 3 ? Trophies[place - 1] : null; }
         public static bool IsKartId(string id) { return Array.Exists(Karts.All, k => k.id == id); }
@@ -155,6 +163,18 @@ namespace DriftwoodGP
             return v < lo ? lo : v > hi ? hi : v;
         }
 
+        public const float ButtonRampMin = 0.05f, ButtonRampMax = 1f, SliderTravelMin = 40f, SliderTravelMax = 120f;
+
+        /// <summary>A stored response curve (JSON list of 6 numbers) -> float[]; null when it is not that shape (SanitizeSettings then uses the default).</summary>
+        static float[] Curve(object v)
+        {
+            var l = v as List<object>; if (l == null || l.Count != ResponseCurve.Count * 2) return null;
+            var r = new float[l.Count];
+            for (int i = 0; i < l.Count; i++) { double x; if (!AsDouble(l[i], out x)) return null; r[i] = (float)x; }
+            return r;
+        }
+        static List<object> CurveObj(float[] p) { var l = new List<object>(); foreach (var x in ResponseCurve.Sanitize(p)) l.Add(x); return l; }
+
         /// <summary>Clamp / validate a SaveSettings in place (web sanitize rules + the Unity-only control settings). Returns the same object.</summary>
         public static SaveSettings SanitizeSettings(SaveSettings s)
         {
@@ -166,6 +186,10 @@ namespace DriftwoodGP
             if (Array.IndexOf(LevelIds, s.autoLevel) < 0) s.autoLevel = "high";
             if (Array.IndexOf(SchemeIds, s.controlScheme) < 0) s.controlScheme = "auto";
             s.tiltSensitivity = F(s.tiltSensitivity, d.tiltSensitivity, 10f, 60f);
+            s.tiltCurve = ResponseCurve.Sanitize(s.tiltCurve); s.sliderCurve = ResponseCurve.Sanitize(s.sliderCurve);
+            s.buttonRamp = F(s.buttonRamp, d.buttonRamp, ButtonRampMin, ButtonRampMax); s.sliderTravel = F(s.sliderTravel, d.sliderTravel, SliderTravelMin, SliderTravelMax);
+            if (s.sliderSide != "left" && s.sliderSide != "right") s.sliderSide = "left";
+            if (s.itemBoxes != "visible") s.itemBoxes = "mystery";
             if (!Tiers.IsTier(s.tier)) s.tier = "";
             return s;
         }
@@ -260,7 +284,12 @@ namespace DriftwoodGP
                 d.controlScheme = Get(st, "controlScheme") as string ?? d.controlScheme;
                 d.tiltSensitivity = (float)Num(Get(st, "tiltSensitivity"), d.tiltSensitivity, 10, 60);
                 d.tiltInvert = Get(st, "tiltInvert") is bool && (bool)Get(st, "tiltInvert");
+                d.tiltCurve = Curve(Get(st, "tiltCurve")); d.sliderCurve = Curve(Get(st, "sliderCurve"));
+                d.buttonRamp = (float)Num(Get(st, "buttonRamp"), d.buttonRamp, ButtonRampMin, ButtonRampMax);
+                d.sliderTravel = (float)Num(Get(st, "sliderTravel"), d.sliderTravel, SliderTravelMin, SliderTravelMax);
+                d.sliderSide = Get(st, "sliderSide") as string ?? d.sliderSide;
                 d.tier = Get(st, "tier") as string ?? d.tier; d.unlockAll = unlockAll;
+                d.itemBoxes = Get(st, "itemBoxes") as string ?? d.itemBoxes;
                 SanitizeSettings(d);
             }
 
@@ -360,7 +389,9 @@ namespace DriftwoodGP
             {
                 { "master", st.master }, { "music", st.music }, { "sfx", st.sfx }, { "shadows", st.shadows }, { "resScale", st.resScale },
                 { "quality", st.quality }, { "autoLevel", st.autoLevel },
-                { "controlScheme", st.controlScheme }, { "tiltSensitivity", st.tiltSensitivity }, { "tiltInvert", st.tiltInvert }, { "tier", st.tier }, { "unlockAll", st.unlockAll },
+                { "controlScheme", st.controlScheme }, { "tiltSensitivity", st.tiltSensitivity }, { "tiltInvert", st.tiltInvert },
+                { "tiltCurve", CurveObj(st.tiltCurve) }, { "buttonRamp", st.buttonRamp }, { "sliderTravel", st.sliderTravel }, { "sliderCurve", CurveObj(st.sliderCurve) }, { "sliderSide", st.sliderSide },
+                { "tier", st.tier }, { "unlockAll", st.unlockAll }, { "itemBoxes", st.itemBoxes },
             };
             root["stats"] = new Dictionary<string, object> { { "races", s.stats.races }, { "wins", s.stats.wins }, { "coinsEarned", s.stats.coinsEarned }, { "cups", s.stats.cups } };
             root["created"] = s.created;

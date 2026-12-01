@@ -48,13 +48,16 @@ namespace DriftwoodGP
             return t;
         }
 
-        /// <summary>Campaign stage of a track, 0..1 by its place in the cup order. Tracks outside every cup count as mid-campaign.</summary>
+        /// <summary>Campaign stage of a track, 0..1 by its place in the cup order. Tracks outside every cup count as mid-campaign.
+        /// The ramp runs over the first two cups (the ones the tiers were tuned on); every later cup is raced at the full stage.</summary>
         public static float Stage(string trackId)
         {
             int n = 0, at = -1;
             foreach (var c in Cups.All) foreach (var t in c.tracks) { if (t == trackId) at = n; n++; }
-            return at < 0 || n < 2 ? 0.5f : at / (float)(n - 1);
+            n = System.Math.Min(n, RampTracks);
+            return at < 0 || n < 2 ? 0.5f : System.Math.Min(1f, at / (float)(n - 1));
         }
+        const int RampTracks = 6;
 
         public static string Key(string tier, float stage)
         {

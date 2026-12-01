@@ -6,6 +6,10 @@
 //   bumpers call layer.onTab(+-1). Elements whose NavInfo has `adjust` get left / right as adjust(-1 / +1) instead of moving (sliders, steppers).
 //   Mouse hover focuses; touch and click activate directly through the elements' own pointer handling. nav.mode = "mouse" | "key" | "pad" | "touch".
 //   nav.Press("up" | "down" | "left" | "right" | "accept" | "back" | "tabL" | "tabR" | "x" | "y" | "start") injects an action (scripted runs, tests).
+//   TEXT FIELDS. While a TextField of the top layer has keyboard focus (TextEditing) the keyboard belongs to the field: Update ignores every key except Escape
+//   (which blurs the field and moves focus to the layer's default control; the next Escape goes back as usual) and GameInput.Poll ignores the keyboard too.
+//   Gamepad / pointer navigation is unchanged; a TextField made a "nav" element is reachable like a button (activating it focuses the field), Current()
+//   reports it while its inner input has focus, and mouse hover does not pull focus out of it.
 using System;
 using System.Collections.Generic;
 using UnityEngine;
@@ -28,6 +32,33 @@ namespace DriftwoodGP.Menus
         public event Action<string> ModeChanged;
         public NavLayer Top { get { return layers.Count > 0 ? layers[layers.Count - 1] : null; } }
         public bool Active { get { return layers.Count > 0; } }
+
+        /// <summary>True while a text field inside the top layer has keyboard focus.</summary>
+        public bool TextEditing
+        {
+            get
+            {
+                var l = Top; if (l == null || l.root.panel == null) return false;
+                var f = l.root.panel.focusController.focusedElement as VisualElement; if (f == null || !l.root.Contains(f)) return false;
+                for (var e = f; e != null; e = e.parent) if (e is TextField) return true;
+                return false;
+            }
+        }
+        public static bool TextEditingNow { get { return I != null && I.TextEditing; } }
+
+        /// <summary>Leave the text field: blur it and focus the nearest control that is not a text field (the Send button next to the chat box), else the layer's default.</summary>
+        public void BlurText(NavLayer layer = null)
+        {
+            layer = layer ?? Top; if (layer == null || layer.root.panel == null) return;
+            var f = layer.root.panel.focusController.focusedElement as VisualElement; var from = Current(layer); if (f != null) f.Blur();
+            VisualElement best = null; float bestD = float.MaxValue;
+            if (from != null)
+            {
+                var c = Bounds(from).center;
+                foreach (var e in Items(layer)) { if (e == from || e.Q<TextField>() != null || e is TextField) continue; float d = (Bounds(e).center - c).sqrMagnitude; if (d < bestD) { bestD = d; best = e; } }
+            }
+            if (best != null) Focus(best, true); else FocusDefault(layer, true);
+        }
 
         // pad + key repeat state
         bool padArmed;
@@ -99,7 +130,8 @@ namespace DriftwoodGP.Menus
             layer = layer ?? Top; if (layer == null || layer.root.panel == null) return null;
             var f = layer.root.panel.focusController.focusedElement as VisualElement;
             if (f == null || !layer.root.Contains(f)) return null;
-            return f.ClassListContains("nav") ? f : null;
+            for (var e = f; e != null && e != layer.root; e = e.parent) if (e.ClassListContains("nav")) return e;       // a nav element whose inner part has the focus (TextField)
+            return null;
         }
 
         public VisualElement ByKey(string key, NavLayer layer = null)
@@ -121,7 +153,7 @@ namespace DriftwoodGP.Menus
 
         public void HoverFocus(VisualElement el)
         {
-            var t = Top; if (t == null || !t.root.Contains(el)) return;
+            var t = Top; if (t == null || !t.root.Contains(el) || TextEditing || el.Q<TextField>() != null) return;      // hovering must not pull the focus out of a text field, nor into one (a click does that)
             var ni = el.userData as NavInfo; if (ni == null || ni.disabled) return;
             SetMode("mouse");
             if (Current(t) != el) Focus(el);
@@ -209,6 +241,11 @@ namespace DriftwoodGP.Menus
             }
             float now = Time.unscaledTime;
             var kb = Keyboard.current;
+            if (kb != null && TextEditing)
+            {
+                if (kb.escapeKey.wasPressedThisFrame) { SetMode("key"); BlurText(layer); }
+                held["kb:left"] = held["kb:right"] = held["kb:up"] = held["kb:down"] = false; kb = null;
+            }
             if (kb != null)
             {
                 bool any = false;

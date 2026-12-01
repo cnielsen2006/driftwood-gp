@@ -70,6 +70,9 @@ namespace DriftwoodGP
         sealed class BoxVisual
         {
             public Transform crate, halo; public TintOpacity crateTint, haloTint; public float scale = 1f, pop = 0f, phase;
+            // visible-items mode: `crate` is the root of a clear bubble with the item's model turning inside it
+            public ItemModel bubble, item; public Transform spin; public string shownId; public Color tint = Color.white;
+            public void Dispose() { if (bubble != null) bubble.Destroy(); if (item != null) item.Destroy(); bubble = item = null; }
         }
 
         static Mesh crateMesh;
@@ -116,13 +119,32 @@ namespace DriftwoodGP
             for (int i = 0; i < boxes.Length; i++)
             {
                 var b = new BoxVisual { phase = i * 0.9f, pop = sys.boxes[i].active ? 1f : 0f, scale = sys.boxes[i].active ? 1f : 0f };
-                var c = MeshUtil.Make("crate", parent, CrateMesh(), crateMat, false, false); b.crate = c.transform; b.crateTint = c.AddComponent<TintOpacity>();
+                if (sys.visibleItems)
+                {
+                    b.crate = new GameObject("itembubble").transform; b.crate.SetParent(parent, false);
+                    b.spin = new GameObject("spin").transform; b.spin.SetParent(b.crate, false);
+                    b.bubble = ItemModels.BubbleShield(b.crate, BubbleRadius); b.bubble.root.transform.localPosition = Vector3.zero;
+                    var bc = Hex.Linear(0xc8f3ff); b.bubble.instMat.SetVector("_Color", new Vector4(bc.r, bc.g, bc.b, 0.05f));        // clear: the item inside is the point
+                    var rim = b.bubble.root.transform.Find("rim"); var rimTint = rim != null ? rim.GetComponent<TintOpacity>() : null; if (rimTint != null) rimTint.Set(Hex.Linear(0xaef0ff), 0.1f);   // (the kart shield's rim is much milkier)
+                }
+                else { var c = MeshUtil.Make("crate", parent, CrateMesh(), crateMat, false, false); b.crate = c.transform; b.crateTint = c.AddComponent<TintOpacity>(); }
                 var h = MeshUtil.Make("halo", parent, ItemModels.PlaneMesh(), haloMat, false, false); b.halo = h.transform; b.haloTint = h.AddComponent<TintOpacity>();
                 boxes[i] = b;
             }
             UpdateBoxes(0f);
         }
         public void BoxRespawned(int i) { if (i >= 0 && i < boxes.Length) boxes[i].pop = 0f; }
+
+        const float BubbleRadius = 1.1f, BubbleItemScale = 2.0f;
+        /// <summary>Visible-items mode: (re)build the model inside box bubble `a` when the item the box holds changes.</summary>
+        static void ShowBoxItem(BoxVisual a, string id)
+        {
+            if (a.shownId == id) return;
+            a.shownId = id; if (a.item != null) { a.item.Destroy(); a.item = null; }
+            var def = ItemData.ById(id); a.tint = def != null ? Color.Lerp(Hex.Linear(def.color), Color.white, 0.25f) : Color.white;
+            float sc, yo; var m = KartExtras.BuildHeld(id, out sc, out yo); if (m == null) return;
+            a.item = m; m.root.transform.SetParent(a.spin, false); m.root.transform.localScale = Vector3.one * sc * BubbleItemScale; m.root.transform.localPosition = new Vector3(0f, yo * BubbleItemScale * 0.5f, 0f);
+        }
 
         static Color Hsl(float h, float s, float l)
         {
@@ -141,10 +163,22 @@ namespace DriftwoodGP
                 float bob = Mathf.Sin(vt * 2.4f + a.phase) * 0.14f, sc = a.scale;
                 bool vis = sc > 0f; if (a.crate.gameObject.activeSelf != vis) { a.crate.gameObject.SetActive(vis); a.halo.gameObject.SetActive(vis); }
                 if (!vis) continue;
-                a.crate.SetPositionAndRotation(new Vector3(b.pos.x, b.pos.y + bob, b.pos.z), Quaternion.Euler((0.35f + Mathf.Sin(vt * 1.3f + a.phase) * 0.12f) * Mathf.Rad2Deg, -(vt * 1.7f + a.phase) * Mathf.Rad2Deg, -0.25f * Mathf.Rad2Deg));
+                Color col;
+                if (a.bubble != null)
+                {
+                    ShowBoxItem(a, b.item);
+                    a.crate.SetPositionAndRotation(new Vector3(b.pos.x, b.pos.y + bob, b.pos.z), Quaternion.identity);
+                    a.spin.localRotation = Quaternion.Euler(0f, -(vt * 1.4f + a.phase) * Mathf.Rad2Deg, 0f);
+                    col = a.tint;
+                }
+                else
+                {
+                    a.crate.SetPositionAndRotation(new Vector3(b.pos.x, b.pos.y + bob, b.pos.z), Quaternion.Euler((0.35f + Mathf.Sin(vt * 1.3f + a.phase) * 0.12f) * Mathf.Rad2Deg, -(vt * 1.7f + a.phase) * Mathf.Rad2Deg, -0.25f * Mathf.Rad2Deg));
+                    col = Hsl((vt * 0.12f + i * 0.083f) % 1f, 1f, 0.56f);
+                    a.crateTint.Set(col, 1f);
+                }
                 a.crate.localScale = new Vector3(sc, sc, sc);
-                var col = Hsl((vt * 0.12f + i * 0.083f) % 1f, 1f, 0.56f);
-                a.crateTint.Set(col, 1f); a.haloTint.Set(col, 1f);
+                a.haloTint.Set(col, 1f);
                 float hs = sc * (1f + 0.08f * Mathf.Sin(vt * 3f + a.phase)) * 2.2f;
                 a.halo.SetPositionAndRotation(new Vector3(b.pos.x, b.pos.y - 1.12f, b.pos.z), Quaternion.identity); a.halo.localScale = new Vector3(hs, 1f, hs);
             }
@@ -181,6 +215,7 @@ namespace DriftwoodGP
             sys.EntityAdded -= OnAdded; sys.EntityRemoved -= OnRemoved;
             foreach (var v in list) v.Dispose(); list.Clear(); visuals.Clear();
             foreach (var x in extras) x.Dispose(); extras.Clear();
+            if (boxes != null) foreach (var b in boxes) b.Dispose();
             if (root != null) Object.Destroy(root);
         }
 
@@ -194,7 +229,7 @@ namespace DriftwoodGP
             public Transform Group { get { return kv.model.group; } }
             public Kart Kart { get { return kart; } }
 
-            static ItemModel BuildHeld(string id, out float scale, out float yOff)
+            internal static ItemModel BuildHeld(string id, out float scale, out float yOff)
             {
                 scale = 0.42f; yOff = 0f;
                 switch (id)

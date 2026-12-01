@@ -66,7 +66,9 @@ namespace DriftwoodGP
         public static void SetVolumes(float master, float music, float sfx) { Current.SetVolumes(master, music, sfx); }
         public static void PlayMusic(string id) { Current.PlayMusic(id); }
         public static void StopMusic(float fade = 0.8f) { Current.StopMusic(fade); }
-        public static void Sfx(string name, float volume = 1f, float pan = 0f, float rate = 1f) { Current.Sfx(name, volume, pan, rate); }
+        /// <summary>While above zero, Sfx calls are dropped (the Track Designer's headless validation races must not blip through the speakers).</summary>
+        public static int Suppress;
+        public static void Sfx(string name, float volume = 1f, float pan = 0f, float rate = 1f) { if (Suppress > 0) return; Current.Sfx(name, volume, pan, rate); }
         public static IEngineVoice CreateEngine() { return Current.CreateEngine(); }
         public static ILoopVoice CreateLoop(string name) { return Current.CreateLoop(name); }
         public static void SetPaused(bool paused) { Current.SetPaused(paused); }

@@ -20,12 +20,12 @@ using DriftwoodGP.UI;
 
 namespace DriftwoodGP.Menus
 {
-    public sealed class RaceMeta { public string kind = "quick"; public string cupId; public int raceIndex; }
+    public sealed class RaceMeta { public string kind = "quick"; public string cupId; public int raceIndex; /** screen the results panel / pause menu return to instead of the track list (the Track Designer's test drive: "designer") */ public string returnTo; }
 
     /// <summary>difficulty: null = the player's tier (the game); a tier id or a plain level name ("easy" ...) overrides it (tests, launch scripts).</summary>
     public sealed class MetaDraft { public string mode = "quick", track, difficulty, cupId; public int laps = 3; }
 
-    public sealed class MetaTrack { public string id, name, theme, cup; public bool available, locked, selectable; }
+    public sealed class MetaTrack { public string id, name, theme, cup; public bool available, locked, selectable, custom; }
 
     public sealed class DiffInfo { public string id, name, blurb, color; }
 
@@ -179,7 +179,7 @@ namespace DriftwoodGP.Menus
         {
             var t = TrackRegistry.Info(id); if (t == null) return null;
             bool locked = !string.IsNullOrEmpty(t.cup) && !Save.Instance.CupUnlocked(t.cup);
-            return new MetaTrack { id = t.id, name = t.name, theme = t.theme, cup = t.cup, available = t.available, locked = locked, selectable = t.available && !locked };
+            return new MetaTrack { id = t.id, name = t.name, theme = t.theme, cup = t.cup, available = t.available, locked = locked, selectable = t.available && !locked, custom = t.custom };
         }
 
         public List<MetaTrack> SelectableTracks()
@@ -219,12 +219,12 @@ namespace DriftwoodGP.Menus
 
         public Race StartQuick() { return StartQuick(draft.track, draft.laps, draft.difficulty); }
         /// <summary>difficulty: null = the player's tier; a tier id or a plain level name overrides it.</summary>
-        public Race StartQuick(string track, int laps, string difficulty = null)
+        public Race StartQuick(string track, int laps, string difficulty = null, string returnTo = null)
         {
             difficulty = difficulty ?? Tier;
             var p = PlayerSpec(); int seed = NewSeed(); string key = RaceDifficulty(difficulty, track);
             var racers = Field(p, BuildRivals(p.kartId, p.driverId, key, seed), difficulty, track);
-            return Begin(new StartRaceOptions { track = track, laps = laps, difficulty = key, mode = "race", racers = racers, seed = seed, hasSeed = true, playerKartId = p.kartId, playerDriverId = p.driverId, upgrades = p.upgrades }, new RaceMeta { kind = "quick" });
+            return Begin(new StartRaceOptions { track = track, laps = laps, difficulty = key, mode = "race", racers = racers, seed = seed, hasSeed = true, playerKartId = p.kartId, playerDriverId = p.driverId, upgrades = p.upgrades }, new RaceMeta { kind = "quick", returnTo = returnTo });
         }
 
         public Race StartTimeTrial() { return StartTimeTrial(draft.track); }

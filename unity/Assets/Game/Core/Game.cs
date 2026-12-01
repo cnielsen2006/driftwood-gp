@@ -9,7 +9,7 @@
 //   game.EndRace(nextScreen = "title", data) dispose the race + HUD and go to a screen
 //   game.Pause() / game.Resume()
 //   game.raceMeta                            meta of the race in progress (menu flow controller, later milestone)
-//   game.ApplySettings()                     push Save settings (volumes, shadows, quality, tilt) into audio + renderer
+//   game.ApplySettings()                     push Save settings (volumes, shadows, quality, steering) into audio + renderer + input
 //   events (Events.Bus): "screen" {name, prev}, "save", plus everything Race emits.
 using System;
 using System.Collections.Generic;
@@ -54,6 +54,7 @@ namespace DriftwoodGP
         public Game(Camera camera, VisualElement uiRoot)
         {
             Instance = this; this.camera = camera; ui = uiRoot;
+            Designer.CustomTracks.LoadAll();      // bundled + player-made Track Designer tracks, registered before any menu lists tracks
             auq = new AutoQuality(onDrop: AutoDrop);
             auq.enabled = false;
             RegisterScreens();
@@ -93,7 +94,8 @@ namespace DriftwoodGP
             Quality.ApplyRenderScale(q.renderScale);
             Gfx.Apply(q);
             if (raceView != null) raceView.SetQuality(q.shadows, q.shadowSize, q.particles);
-            input.tilt.ApplySettings(s);
+            input.ApplySettings(s);
+            if (touch != null) touch.ApplySettings(s);
         }
 
         void AutoDrop(float fpsNow)
@@ -111,6 +113,7 @@ namespace DriftwoodGP
         {
             if (LaunchOptions.Current.tilt) return ControlScheme.Tilt;          // command-line overrides (debug: -touch / -tilt)
             if (LaunchOptions.Current.touch) return ControlScheme.Touch;
+            if (LaunchOptions.Current.slider) return ControlScheme.Slider;
             return GameInput.Resolve(Save.Instance.settings.controlScheme, TiltInput.SensorsAvailable, GameInput.IsTouchDevice);
         }
 
@@ -136,7 +139,7 @@ namespace DriftwoodGP
             var screenPrev = screen;
             IGameScreen cur = CurrentScreen; if (cur != null) cur.Hide(this);
             screen = "race";
-            race = new Race(new RaceOptions { track = opts.track, racers = racers, laps = opts.laps, difficulty = opts.difficulty, mode = opts.mode, autopilot = opts.autopilot, seed = opts.seed, items = opts.items && opts.mode != "timetrial" });
+            race = new Race(new RaceOptions { track = opts.track, racers = racers, laps = opts.laps, difficulty = opts.difficulty, mode = opts.mode, autopilot = opts.autopilot, seed = opts.seed, items = opts.items && opts.mode != "timetrial", visibleItems = save.settings.itemBoxes == "visible" || LaunchOptions.Current.visibleItems });
             var qs = QualityState();
             Quality.ApplyRenderScale(qs.renderScale);
             Gfx.Apply(qs);
@@ -145,16 +148,17 @@ namespace DriftwoodGP
             hud.Attach(race);
             var scheme = ResolveScheme();
             input.SetScheme(scheme);
-            input.tilt.ApplySettings(save.settings);
+            input.ApplySettings(save.settings);
             if (scheme == ControlScheme.Tilt) { input.tilt.Start(); }
             hud.SetCompact(scheme != ControlScheme.KeyboardPad);
-            hud.ShowTilt(scheme == ControlScheme.Tilt);
-            if (touch == null) touch = new TouchControlsView(ui, input) { mouseAsTouch = LaunchOptions.Current.touch };
+            hud.ShowSteer(scheme);
+            if (touch == null) touch = new TouchControlsView(ui, input) { mouseAsTouch = LaunchOptions.Current.touch || LaunchOptions.Current.slider };
+            touch.ApplySettings(save.settings);
             touch.Show(scheme);
             if (scheme != ControlScheme.KeyboardPad || Application.isMobilePlatform) Screen.sleepTimeout = SleepTimeout.NeverSleep;      // a phone must not dim mid-race (tilt, touch or a paired pad)
             paused = false; auq.Reset(); auq.enabled = autoQualityEnabled;
             GameAudio.SetVolumes(save.settings.master, save.settings.music, save.settings.sfx);
-            try { GameAudio.PlayMusic("race_" + race.track.themeId); } catch (Exception) { /* optional */ }
+            try { GameAudio.PlayMusic(Themes.Get(race.track.themeId).music ?? "race_" + race.track.themeId); } catch (Exception) { /* optional */ }
             ReleaseMenuKeys();
             Events.Bus.Emit("screen", new EvData { name = "race", type = screenPrev });
             return race;
@@ -220,6 +224,7 @@ namespace DriftwoodGP
                     if (pausePressed) { EndRace("title"); return; }
                     if (confirm) { RestartRace(); return; }
                 }
+                else if (!paused && race.phase == RacePhase.Finished && race.results == null && (pausePressed || confirm)) race.SkipToResults();      // Enter / Esc (pad A / Start, the touch pause button) after the finish: straight to the results
                 else if (pausePressed) { if (paused) Resume(); else Pause(); }
                 else if (paused && confirm && !Menus.MenuSystem.CapturesInput) Resume();
                 if (!paused && race != null)
@@ -228,7 +233,8 @@ namespace DriftwoodGP
                     race.Update(dt, control, input.Consume("reset"));
                     raceView.Tick(dt);
                     hud.Update(dt);
-                    if (input.scheme == ControlScheme.Tilt || input.tilt.debugActive) { hud.ShowTilt(true); hud.SetTiltValue(input.tilt.steer); }
+                    if (input.scheme == ControlScheme.Tilt || input.tilt.debugActive) { hud.ShowSteer(ControlScheme.Tilt); hud.SetTiltValue(input.tilt.steer); }
+                    else if (input.scheme == ControlScheme.Touch) hud.SetTiltValue(control.steer);      // the arrows: shows how far a tap / hold has turned
                 }
                 else if (paused) { input.Consume("reset"); }
             }

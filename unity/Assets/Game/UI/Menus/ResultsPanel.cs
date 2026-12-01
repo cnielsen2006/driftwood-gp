@@ -79,8 +79,13 @@ namespace DriftwoodGP.Menus
             else
             {
                 btns.Add(Act("Race again", MK.Sun, 28.8f, () => g.RestartRace(), "again", true));
-                btns.Add(Act("Tracks", MK.Sea, 24f, () => g.EndRace("tracks", new MenuArgs { mode = "quick" }), "tracks"));
-                btns.Add(Act("Menu", MK.Coral, 24f, () => g.EndRace("mode"), "menu")); menu = () => g.EndRace("mode");
+                var rmeta = g.raceMeta as RaceMeta; string back = rmeta != null && rmeta.returnTo == "designer" ? "designer" : null;      // a Track Designer test drive goes back to the designer
+                if (back != null) { btns.Add(Act("Designer", MK.Sea, 24f, () => g.EndRace("designer"), "tracks")); btns.Add(Act("Menu", MK.Coral, 24f, () => g.EndRace("mode"), "menu")); menu = () => g.EndRace("designer"); }
+                else
+                {
+                    btns.Add(Act("Tracks", MK.Sea, 24f, () => g.EndRace("tracks", new MenuArgs { mode = "quick" }), "tracks"));
+                    btns.Add(Act("Menu", MK.Coral, 24f, () => g.EndRace("mode"), "menu")); menu = () => g.EndRace("mode");
+                }
             }
             card.Add(btns); wrap.Add(card);
             Anim.Add(0.5f, k => { float s = Mathf.LerpUnclamped(0.7f, 1f, k); card.style.scale = new Scale(new Vector3(s, s, 1f)); card.style.opacity = Mathf.Clamp01(k * 4f); }, 0f, Anim.BackOut, () => card.style.scale = StyleKeyword.Null);

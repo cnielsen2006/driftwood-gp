@@ -2,7 +2,7 @@
 //   bash tools/shots.sh -script "screen:mode;wait:0.8;shot:mode;key:down;key:accept;wait:1;shot:next" -shots unity/Shots/x -quitAfter
 // Steps:
 //   wait:<s>               real seconds (frames keep rendering)           shot:<name>   PNG into the -shots directory (+ a [SHOT] log line)
-//   screen:<name>          show a menu screen with believable state (title mode tracks tt select garage settings cups tier cupIntro cupStandings cupPodium)
+//   screen:<name>          show a menu screen with believable state (title mode tracks tt select garage settings cups tier cupIntro cupStandings cupPodium designer; designerDemo = the Track Designer with a fake key, a canned chat and the sample track as its draft; designerConnect = its connect panel with a pretend signed-in Claude Code; both and plain designer use scratch key / choice files and never start Claude Code)
 //   key:<action>           menu navigation press: up down left right accept back tabL tabR tab x y start
 //   click:<key>            activate the control with that data key (play, garage, cup-sandcastle, diff-normal, go, start, continue, buy, up-speed ...)
 //   focus:<key>            move focus there                                 settab: (none)    unlock | reset | coins:<n> | own  (save helpers)

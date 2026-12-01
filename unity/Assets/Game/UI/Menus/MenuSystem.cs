@@ -37,6 +37,8 @@ namespace DriftwoodGP.Menus
     {
         public VisualElement el; public Action onBack; public Action<int> onTab; public Action<string> onAlt; public Action dispose;
         public BackdropCfg backdrop; public bool keepBackdrop; public string music = "menu"; public bool escIgnore;
+        /// <summary>Optional per-frame hook (dt = seconds) while the screen is up and no race is running (the Track Designer pumps its API requests here).</summary>
+        public Action<float> update;
     }
 
     public sealed class MenuArgs { public string mode, next, from, tab; }
@@ -86,7 +88,7 @@ namespace DriftwoodGP.Menus
             layer.Remove(); layer = null; inst = null;
         }
 
-        public void Update(Game g, float dt) { }
+        public void Update(Game g, float dt) { if (inst != null && inst.update != null) inst.update(dt); }
         public static void ForgetFocus(string n = null) { if (n != null) memory.Remove(n); else memory.Clear(); }
     }
 
@@ -109,7 +111,7 @@ namespace DriftwoodGP.Menus
 
         MenuSystem(Game g)
         {
-            game = g; MK.TouchUi = Application.isMobilePlatform || LaunchOptions.Current.touch || GameInput.IsTouchDevice;
+            game = g; MK.TouchUi = Application.isMobilePlatform || LaunchOptions.Current.touch || LaunchOptions.Current.slider || GameInput.IsTouchDevice;
             nav = new MenuNav(); meta = new Meta(g);
         }
 

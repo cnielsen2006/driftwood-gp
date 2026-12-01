@@ -30,7 +30,7 @@ namespace DriftwoodGP.Tests
             Application.logMessageReceived -= OnLog;
             foreach (var b in UnityEngine.Object.FindObjectsByType<Bootstrap>()) UnityEngine.Object.DestroyImmediate(b.gameObject);
             try { if (File.Exists(savePath)) File.Delete(savePath); } catch (Exception) { /* ignore */ }
-            Save.UseInMemory(); Screen.sleepTimeout = SleepTimeout.SystemSetting; LaunchOptions.Current.tilt = false;
+            Save.UseInMemory(); Screen.sleepTimeout = SleepTimeout.SystemSetting; LaunchOptions.Current.tilt = false; LaunchOptions.Current.touch = false; LaunchOptions.Current.slider = false;
         }
 
         IEnumerator Boot()
@@ -50,9 +50,13 @@ namespace DriftwoodGP.Tests
         static void Run(float seconds) { int n = Mathf.RoundToInt(seconds * 60f); for (int i = 0; i < n; i++) G.Update(1f / 60f); }
 
         /// <summary>A quick race on the tilt scheme (what a phone with a gyroscope gets), countdown skipped, straight start, no rivals in the way.</summary>
-        void StartTiltRace()
+        void StartTiltRace() { StartRace("tilt"); }
+
+        /// <summary>The same race on another touch scheme: "tilt" | "touch" (arrow buttons) | "slider" (forced like the -tilt / -touch / -slider options).</summary>
+        void StartRace(string scheme, Action<SaveSettings> settings = null)
         {
-            Save.Instance.Reset(); LaunchOptions.Current.tilt = true;        // what a phone with a gyroscope resolves to
+            Save.Instance.Reset(); if (settings != null) Save.Instance.SetSetting(settings); G.ApplySettings();
+            LaunchOptions.Current.tilt = scheme == "tilt"; LaunchOptions.Current.touch = scheme == "touch"; LaunchOptions.Current.slider = scheme == "slider";
             MenuSystem.Instance.meta.StartQuick("coconut_cove", 3, "normal");
             DebugHooks.SkipCountdown(); Run(0.1f);
             foreach (var r in G.race.racers) if (!r.isPlayer) { r.controller = null; r.autoCtl = false; r.scripted = (k, dt) => { k.control.Clear(); }; }
@@ -163,21 +167,116 @@ namespace DriftwoodGP.Tests
 
         /// <summary>Screen pixel (origin bottom-left, the way the Input System reports touches) at the centre of an on-screen button, worked out from its
         /// laid-out rectangle and the panel scale only - not through TouchControlsView's own conversion, which is what is under test.</summary>
-        static Vector2 ButtonScreenCentre(string key)
+        static Vector2 ButtonScreenCentre(string key) { return ElementScreenCentre("tbtn-" + key); }
+
+        static Vector2 ElementScreenCentre(string name)
         {
-            var el = G.ui.Q("tbtn-" + key); Assert.IsNotNull(el, "no touch button '" + key + "'");
-            var root = el.panel.visualTree; float sx = Screen.width / root.layout.width, sy = Screen.height / root.layout.height;
-            var c = el.worldBound.center; return new Vector2(c.x * sx, Screen.height - c.y * sy);
+            var el = G.ui.Q(name); Assert.IsNotNull(el, "no touch control '" + name + "'");
+            var c = el.worldBound.center; return new Vector2(c.x * PanelToScreen.x, Screen.height - c.y * PanelToScreen.y);
         }
 
+        /// <summary>Screen pixels per panel unit.</summary>
+        static Vector2 PanelToScreen { get { var root = G.ui.panel.visualTree; return new Vector2(Screen.width / root.layout.width, Screen.height / root.layout.height); } }
+
         /// <summary>Put finger 1 down at pos (or lift it when pos is null) and let two frames run.</summary>
-        static IEnumerator Finger(Vector2? pos)
+        static IEnumerator Finger(Vector2? pos) { return Finger(1, pos, pos.HasValue ? UnityEngine.InputSystem.TouchPhase.Began : UnityEngine.InputSystem.TouchPhase.Ended); }
+
+        static IEnumerator Finger(int id, Vector2? pos, UnityEngine.InputSystem.TouchPhase phase)
         {
-            InputSystem.QueueStateEvent(touchscreen, new UnityEngine.InputSystem.LowLevel.TouchState
-            {
-                touchId = 1, phase = pos.HasValue ? UnityEngine.InputSystem.TouchPhase.Began : UnityEngine.InputSystem.TouchPhase.Ended, position = pos ?? Vector2.zero,
-            });
+            InputSystem.QueueStateEvent(touchscreen, new UnityEngine.InputSystem.LowLevel.TouchState { touchId = id, phase = phase, position = pos ?? Vector2.zero });
             yield return Frames(2);
+        }
+
+        IEnumerator AddTouchscreen() { touchscreen = InputSystem.AddDevice<Touchscreen>(); touchscreen.MakeCurrent(); yield return Frames(3); }
+
+        [UnityTest]
+        public IEnumerator SteeringSliderFollowsTheFingerAndSpringsBack()
+        {
+            yield return Boot(); StartRace("slider", x => x.sliderCurve = ResponseCurve.PresetPoints("linear"));
+            yield return AddTouchscreen();
+            try
+            {
+                var k = G.race.player.kart; float travel = Save.Instance.settings.sliderTravel; const UnityEngine.InputSystem.TouchPhase Moved = UnityEngine.InputSystem.TouchPhase.Moved;
+                Assert.AreEqual(ControlScheme.Slider, G.input.scheme); Assert.IsTrue(G.touch.Visible);
+                Assert.AreEqual(DisplayStyle.Flex, G.ui.Q("slider-cluster").resolvedStyle.display, "the slider is shown"); Assert.AreEqual(DisplayStyle.None, G.ui.Q("tbtn-left").parent.resolvedStyle.display, "no arrow buttons");
+                Assert.AreEqual(2f * travel + 104f, G.ui.Q("tslider").layout.width, 2f, "the track is as long as the travel (layout snaps to device pixels)");
+                var c = ElementScreenCentre("tslider"); var ps = PanelToScreen;
+                yield return Finger(1, c, UnityEngine.InputSystem.TouchPhase.Began);
+                Assert.IsTrue(G.input.touch.sliderHeld, "a finger on the slider grabs it"); Assert.Less(Mathf.Abs(G.input.touch.sliderOffset), 2f); Assert.Less(Mathf.Abs(G.input.control.steer), 0.05f);
+                yield return Finger(1, c + new Vector2(travel * 0.5f * ps.x, 0f), Moved); yield return Frames(1);
+                Assert.AreEqual(travel * 0.5f, G.input.touch.sliderOffset, 2f); Assert.That(G.input.control.steer, Is.InRange(0.35f, 0.6f), "half way = about half lock (linear curve)");
+                yield return Finger(1, c + new Vector2(travel * 2f * ps.x, 40f * ps.y), Moved); yield return Frames(1);
+                Assert.AreEqual(travel, G.input.touch.sliderOffset, 0.5f, "clamped at the travel; the finger may wander up off the track"); Assert.Greater(G.input.control.steer, 0.99f);
+                Assert.AreEqual(travel, G.touch.KnobOffset, 0.5f, "the knob follows the finger");
+                float h0 = k.heading; Run(1f); Assert.Greater(k.heading - h0, 0.15f, "kart turned right");
+                // a second finger presses drift while the first keeps steering
+                yield return Finger(2, ButtonScreenCentre("drift"), UnityEngine.InputSystem.TouchPhase.Began);
+                Assert.IsTrue(G.input.touch.drift); Assert.IsTrue(G.input.touch.sliderHeld);
+                yield return Finger(2, null, UnityEngine.InputSystem.TouchPhase.Ended); Assert.IsFalse(G.input.touch.drift);
+                // left
+                yield return Finger(1, c - new Vector2(travel * ps.x, 0f), Moved); yield return Frames(1); Assert.Less(G.input.control.steer, -0.99f);
+                // lift: straight again, the knob springs back to the centre
+                yield return Finger(1, null, UnityEngine.InputSystem.TouchPhase.Ended); yield return Frames(1);
+                Assert.IsFalse(G.input.touch.sliderHeld); Assert.AreEqual(0f, G.input.control.steer, 0.01f);
+                float t = 0f; while (Mathf.Abs(G.touch.KnobOffset) > 0.5f && t < 2f) { t += Time.unscaledDeltaTime; yield return null; }
+                Assert.Less(Mathf.Abs(G.touch.KnobOffset), 0.5f, "knob back in the centre");
+                // a finger far from the slider does not grab it
+                yield return Finger(3, new Vector2(Screen.width * 0.5f, Screen.height * 0.5f), UnityEngine.InputSystem.TouchPhase.Began); Assert.IsFalse(G.input.touch.sliderHeld);
+                yield return Finger(3, null, UnityEngine.InputSystem.TouchPhase.Ended);
+                Assert.AreEqual(0, errors, string.Join(" | ", errorTexts));
+            }
+            finally { InputSystem.RemoveDevice(touchscreen); touchscreen = null; }
+        }
+
+        [UnityTest]
+        public IEnumerator SliderOnTheRightMirrorsTheButtonsToTheLeft()
+        {
+            yield return Boot(); StartRace("slider", x => x.sliderSide = "right");
+            yield return AddTouchscreen();
+            try
+            {
+                float W = G.ui.panel.visualTree.layout.width;
+                Func<string, float> cx = n => G.ui.Q(n).worldBound.center.x;
+                Assert.IsTrue(G.touch.Mirrored);
+                Assert.Greater(cx("tslider"), W * 0.6f, "slider on the right"); Assert.Greater(G.ui.Q("tslider").worldBound.xMax, W - 40f, "against the right edge");
+                foreach (var key in new[] { "drift", "brake", "item", "ability" }) Assert.Less(cx("tbtn-" + key), W * 0.4f, key + " moved to the left");
+                Assert.Less(cx("tbtn-drift"), cx("tbtn-brake"), "mirrored: drift is now the outermost button");
+                Assert.AreEqual(W * 0.5f + 112f + 35f, cx("tbtn-pause"), 2f, "pause stays put");
+                // fingers still find everything where it is drawn
+                var c = ElementScreenCentre("tslider"); float travel = Save.Instance.settings.sliderTravel;
+                yield return Finger(1, c, UnityEngine.InputSystem.TouchPhase.Began);
+                yield return Finger(1, c - new Vector2(travel * PanelToScreen.x, 0f), UnityEngine.InputSystem.TouchPhase.Moved); yield return Frames(1);
+                Assert.IsTrue(G.input.touch.sliderHeld); Assert.Less(G.input.control.steer, -0.99f, "left on the right-hand slider steers left");
+                yield return Finger(2, ButtonScreenCentre("drift"), UnityEngine.InputSystem.TouchPhase.Began);
+                Assert.IsTrue(G.input.touch.drift, "drift button pressed where it is drawn (left)"); Assert.IsTrue(G.input.touch.sliderHeld);
+                yield return Finger(2, null, UnityEngine.InputSystem.TouchPhase.Ended); yield return Finger(1, null, UnityEngine.InputSystem.TouchPhase.Ended);
+                // switching back to the left (pause menu setting) restores the normal layout live
+                Save.Instance.SetSetting(x => x.sliderSide = "left"); G.ApplySettings(); yield return Frames(2);
+                Assert.IsFalse(G.touch.Mirrored); Assert.Less(cx("tslider"), W * 0.4f); Assert.Greater(cx("tbtn-drift"), W * 0.6f);
+                Assert.AreEqual(0, errors, string.Join(" | ", errorTexts));
+            }
+            finally { InputSystem.RemoveDevice(touchscreen); touchscreen = null; }
+        }
+
+        [UnityTest]
+        public IEnumerator ArrowButtonsTapForASmallTurnAndHoldForFullLock()
+        {
+            yield return Boot(); StartRace("touch", x => x.buttonRamp = 1f);       // slow ramp: the real frames between the touch events add little
+            yield return AddTouchscreen();
+            try
+            {
+                Assert.AreEqual(ControlScheme.Touch, G.input.scheme); Assert.AreEqual(1f, G.input.buttons.rampTime);
+                Assert.AreEqual(DisplayStyle.Flex, G.ui.Q("tilt").resolvedStyle.display, "the steering indicator shows how far the arrows have turned");
+                yield return Finger(ButtonScreenCentre("right"));
+                Assert.IsTrue(G.input.touch.right); float v0 = G.input.buttons.value;
+                Run(0.1f); float tap = G.input.buttons.value;
+                Assert.AreEqual(v0 + 0.1f, tap, 0.02f, "0.1 s of a 1 s ramp"); Assert.Less(tap, 0.5f, "a short press is a partial turn");
+                Run(1f); Assert.AreEqual(1f, G.input.buttons.value, "held: full lock"); Assert.Greater(G.input.control.steer, 0.99f);
+                yield return Finger(null); Assert.IsFalse(G.input.touch.right);
+                Run(0.6f); Assert.AreEqual(0f, G.input.buttons.value, "released: back to straight"); Assert.AreEqual(0f, G.input.control.steer, 0.01f);
+                Assert.AreEqual(0, errors, string.Join(" | ", errorTexts));
+            }
+            finally { InputSystem.RemoveDevice(touchscreen); touchscreen = null; }
         }
 
         static string Pressed() { var t = G.input.touch; return (t.drift ? "drift " : "") + (t.item ? "item " : "") + (t.ability ? "ability " : "") + (t.brake ? "brake " : "") + (t.left ? "left " : "") + (t.right ? "right " : ""); }

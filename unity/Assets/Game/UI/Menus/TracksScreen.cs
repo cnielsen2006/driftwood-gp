@@ -23,6 +23,7 @@ namespace DriftwoodGP.Menus
                 var lk = MK.Col(0, Align.Center); lk.Inset(); lk.style.justifyContent = Justify.Center; lk.style.backgroundColor = new Color(MK.Ink.r, MK.Ink.g, MK.Ink.b, 0.62f);
                 lk.Add(Parts.Icon(state == "soon" ? Icons.Flag : Icons.Lock, 35f)); var t = MK.Title(state == "soon" ? "Coming soon" : "Locked", 16.8f, Color.white, 0f, 0.08f); lk.Add(t); thumb.Add(lk);
             }
+            if (info.custom) { var cc = MK.Chip("Custom", MK.Sun, 13.6f, true); cc.style.position = Position.Absolute; cc.style.top = 7f; cc.style.left = 7f; thumb.Add(cc); }      // Track Designer track
             card.Add(thumb);
             var meta = MK.Row(0, Align.Center, Justify.SpaceBetween); meta.style.flexWrap = Wrap.Wrap; meta.style.marginTop = 6.4f; meta.style.paddingLeft = 3f; meta.style.paddingRight = 3f;
             var nm = MK.Txt(info.name, 20f, MK.Ink, 0f, TextAnchor.MiddleLeft); nm.style.marginRight = 8f; meta.Add(nm); meta.Add(MK.Chip(pal.name, pal.accent, 13.6f)); card.Add(meta);
@@ -58,12 +59,13 @@ namespace DriftwoodGP.Menus
             SetSelected(card, false, sel, badge);
             card.viewDataKey = null;
             card.name = "track-" + info.id;
-            selToggles[card] = new SelHandle { sel = sel, badge = badge };
+            selToggles.Remove(card); selToggles.Add(card, new SelHandle { sel = sel, badge = badge });
             return card;
         }
 
         sealed class SelHandle { public Action<bool> sel; public VisualElement badge; }
-        static readonly Dictionary<VisualElement, SelHandle> selToggles = new Dictionary<VisualElement, SelHandle>();
+        // weak keys: a card (and with it its whole screen) is not kept alive after the screen is gone
+        static readonly System.Runtime.CompilerServices.ConditionalWeakTable<VisualElement, SelHandle> selToggles = new System.Runtime.CompilerServices.ConditionalWeakTable<VisualElement, SelHandle>();
         static void SetSelected(VisualElement card, bool on, Action<bool> sel, VisualElement badge)
         {
             sel(on); badge.style.display = on ? DisplayStyle.Flex : DisplayStyle.None;
@@ -97,6 +99,7 @@ namespace DriftwoodGP.Menus
                 var th = new TrackThumb(t.id); th.style.width = new StyleLength(new Length(100f, LengthUnit.Percent)); th.Aspect(16f / 9f, 0.27f * ctx.canvas.y); th.Border(2.4f, MK.Ink, 11.2f); info.Add(th);
                 var h2 = MK.Title(t.name, 30.4f, MK.Coral, 0.08f, 0f, TextAnchor.MiddleLeft); h2.style.marginTop = 8f; info.Add(h2);
                 var chip = MK.Chip(pal.name, pal.accent, 13.6f); chip.style.marginTop = 8f; info.Add(chip);
+                if (t.custom) { var cust = MK.Chip("Custom track", MK.Sun, 13.6f, true); cust.style.marginTop = 6f; info.Add(cust); }
                 var rows = MK.Col(0, Align.Stretch); rows.style.width = new StyleLength(new Length(100f, LengthUnit.Percent)); rows.style.marginTop = 8f;
                 Action<string, string, bool> add = (l, val, good) =>
                 {
@@ -108,7 +111,7 @@ namespace DriftwoodGP.Menus
                 if (tt) { bool gh = save.Ghost(t.id) != null; add("Ghost", gh ? "Saved" : "None yet", gh); }
                 info.Add(rows);
             };
-            Action markSelected = () => { foreach (var kv in cards) { bool on = kv.Key == draft.track; SetSelected(kv.Value, on, selToggles[kv.Value].sel, selToggles[kv.Value].badge); } };
+            Action markSelected = () => { foreach (var kv in cards) { bool on = kv.Key == draft.track; SelHandle h; if (selToggles.TryGetValue(kv.Value, out h)) SetSelected(kv.Value, on, h.sel, h.badge); } };
 
             foreach (var t in list)
             {

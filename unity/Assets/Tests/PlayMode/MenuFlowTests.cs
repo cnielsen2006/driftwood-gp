@@ -366,6 +366,26 @@ namespace DriftwoodGP.Tests
         }
 
         // ------------------------------------------------------------------ settings / layout
+        /// <summary>After the player's finish, Enter / Esc skip the wait for the rivals: the results come up at once, and the key does nothing else (no restart, no pause, no leaving).</summary>
+        [UnityTest]
+        public IEnumerator EnterOrEscAfterTheFinishSkipsStraightToTheResults([Values(Key.Enter, Key.Escape)] Key key)
+        {
+            yield return Boot();
+            Save.Instance.Reset();
+            if (kb == null || !kb.added) kb = InputSystem.AddDevice<Keyboard>();
+            M.StartQuick("coconut_cove", 1, "normal"); yield return Frames(3);
+            var race = G.race; DebugHooks.SkipCountdown(); DebugHooks.SetAutopilot(true); DebugHooks.Simulate(31f);      // a lap is ~38 s: the rivals are a few seconds from the line when the player is put over it
+            DebugHooks.PlacePlayer(race.track.length - 14f, 0f, 26f); DebugHooks.Simulate(2f); yield return Frames(2);
+            Assert.IsTrue(race.player.finished, "player over the line"); Assert.AreEqual(RacePhase.Finished, race.phase); Assert.IsNull(race.results, "rivals still racing"); Assert.IsFalse(G.hud.ResultsShowing);
+            yield return KeyTap(key); yield return Frames(3);
+            Assert.AreSame(race, G.race, "same race (not restarted, not left)"); Assert.AreEqual("race", G.screen); Assert.IsFalse(G.paused, "not paused");
+            Assert.IsNotNull(race.results, "results built"); Assert.IsTrue(G.hud.ResultsShowing, "results on screen"); Assert.AreEqual(8, race.results.entries.Count);
+            Assert.AreEqual(1, race.results.player.entry.position, "the player keeps the win");
+            int done = 0; foreach (var e in race.results.entries) if (e.finished) done++; Assert.Greater(done, 1, "rivals raced on to the line during the fast-forward");
+            G.EndRace("title"); yield return Frames(4);
+            AssertNoErrors();
+        }
+
         [UnityTest]
         public IEnumerator SettingsShowTheTiltControlsOnlyWhenTiltIsAvailable()
         {
@@ -375,10 +395,27 @@ namespace DriftwoodGP.Tests
             Assert.AreEqual(SettingsPanel.TiltShown(G), shown, "tilt controls follow sensor availability / the fake-tilt option");
             G.input.tilt.SetDebugRoll(10f); G.ShowScreen("settings", null, true); yield return Frames(8);
             Assert.IsNotNull(Sys.nav.ByKey("calibrate"), "fake tilt turns them on"); Assert.IsNotNull(Sys.nav.ByKey("scheme-tilt")); Assert.IsNotNull(Sys.nav.ByKey("tilt-sens")); Assert.IsNotNull(Sys.nav.ByKey("invert-on"));
-            Click("scheme-touch"); Assert.AreEqual("touch", Save.Instance.settings.controlScheme);
             Click("invert-on"); Assert.IsTrue(Save.Instance.settings.tiltInvert);
             float s0 = Save.Instance.settings.tiltSensitivity; Sys.nav.Focus(Sys.nav.ByKey("tilt-sens"), true); Sys.nav.Press("right"); Assert.Less(Save.Instance.settings.tiltSensitivity, s0, "right = more sensitive");
             Click("calibrate");
+            // tilt response curve: presets, and the editor itself is adjustable with the pad / keys
+            Assert.IsNotNull(Sys.nav.ByKey("curve-tilt"), "the tilt curve editor"); Assert.IsNotNull(Sys.nav.ByKey("tilt-curve-standard"));
+            Click("tilt-curve-progressive"); Assert.AreEqual("progressive", ResponseCurve.PresetOf(Save.Instance.settings.tiltCurve));
+            Assert.AreEqual("progressive", ResponseCurve.PresetOf(G.input.tilt.steering.settings.points), "applied to the live tilt steering");
+            Sys.nav.Focus(Sys.nav.ByKey("curve-tilt"), true); Sys.nav.Press("right"); yield return Frames(2);
+            Assert.AreEqual("custom", ResponseCurve.PresetOf(Save.Instance.settings.tiltCurve), "nudging a point makes the curve custom");
+            Assert.IsTrue(ResponseCurve.IsValid(Save.Instance.settings.tiltCurve));
+            // the other schemes show their own options instead
+            Click("scheme-touch"); yield return Frames(4); Assert.AreEqual("touch", Save.Instance.settings.controlScheme);
+            Assert.IsNull(Sys.nav.ByKey("calibrate"), "tilt options hidden for the arrow buttons"); Assert.IsNotNull(Sys.nav.ByKey("button-ramp"));
+            Sys.nav.Focus(Sys.nav.ByKey("button-ramp"), true); Sys.nav.Press("right"); Assert.AreEqual(0.35f, Save.Instance.settings.buttonRamp, 1e-4f, "hold for full turn +0.05 s");
+            Assert.AreEqual(0.35f, G.input.buttons.rampTime, 1e-4f, "applied to the input");
+            Click("scheme-slider"); yield return Frames(4); Assert.AreEqual("slider", Save.Instance.settings.controlScheme);
+            Assert.IsNull(Sys.nav.ByKey("button-ramp")); Assert.IsNotNull(Sys.nav.ByKey("slider-sens")); Assert.IsNotNull(Sys.nav.ByKey("curve-slider"));
+            Sys.nav.Focus(Sys.nav.ByKey("slider-sens"), true); Sys.nav.Press("right"); Assert.Less(Save.Instance.settings.sliderTravel, 70f, "right = more sensitive = shorter travel");
+            Assert.IsNotNull(Sys.nav.ByKey("slider-side-left")); Click("slider-side-right"); Assert.AreEqual("right", Save.Instance.settings.sliderSide);
+            Click("slider-curve-quick"); Assert.AreEqual("quick", ResponseCurve.PresetOf(Save.Instance.settings.sliderCurve)); Assert.AreEqual("quick", ResponseCurve.PresetOf(G.input.sliderCurve));
+            Click("scheme-gamepad"); yield return Frames(4); Assert.IsNull(Sys.nav.ByKey("slider-sens")); Assert.IsNull(Sys.nav.ByKey("curve-tilt"));
             G.input.tilt.ClearDebug();
             AssertNoErrors();
         }

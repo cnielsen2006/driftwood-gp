@@ -15,17 +15,19 @@ namespace DriftwoodGP.Menus
         static string TrophyName(string t) { return t == "gold" ? "Gold trophy" : t == "silver" ? "Silver trophy" : "Bronze trophy"; }
 
         // ------------------------------------------------------------------ cup select
+        static readonly int[] CupTints = { 0xfff0a6, 0xe8d9ff, 0xc9efff, 0xffd9c9, 0xd2f5c8, 0xffe0f0 };
         public static ScreenInst Cups(Game g, MenuArgs args, ScreenCtx ctx)
         {
             var meta = MenuSystem.Instance.meta; var save = Save.Instance; Action back = () => g.ShowScreen("mode");
-            const float F = 1.12f; var cards = new List<VisualElement>();
+            int cupCount = DriftwoodGP.Data.Cups.All.Length; const int PerRow = 3; bool twoRows = cupCount > PerRow;
+            float F = cupCount <= 2 ? 1.12f : twoRows ? 0.6f : 0.84f; var cards = new List<VisualElement>();      // three cups side by side: smaller cards; more than three: rows of three, smaller again
             int ci = 0;
             foreach (var cup in DriftwoodGP.Data.Cups.All)
             {
                 var cupL = cup; bool unlocked = save.CupUnlocked(cup.id); var avail = meta.CupTracks(cup.id); bool playable = unlocked && avail.Count > 0;
                 var reqCup = cup.unlock != null ? DriftwoodGP.Data.Cups.ById(cup.unlock.cup) : null;
-                var c = MK.Card("cup-" + cup.id, null, 16f * F, 14.4f * F, "cup-card", "none"); c.style.backgroundColor = playable ? (ci == 0 ? Hex.Srgb(0xfff0a6) : Hex.Srgb(0xe8d9ff)) : Hex.Srgb(0xd9d2bd);
-                c.style.overflow = Overflow.Hidden; c.Tilt(ci == 0 ? -0.9f : 0.9f); c.Popp();
+                var c = MK.Card("cup-" + cup.id, null, 16f * F, 14.4f * F, "cup-card", "none"); c.style.backgroundColor = playable ? Hex.Srgb(CupTints[ci % CupTints.Length]) : Hex.Srgb(0xd9d2bd);
+                c.style.overflow = Overflow.Hidden; c.Tilt(cupCount > 2 ? (ci % PerRow - 1) * 0.7f : ci == 0 ? -0.9f : 0.9f); c.Popp();
                 var head = MK.Row(0, Align.Center, Justify.SpaceBetween);
                 head.Add(MK.Title(cup.name, 33.6f * F, Color.white, 0.1f, 0.07f)); head.Add(MK.Chip((avail.Count > 0 ? avail.Count : cup.tracks.Length) + ((avail.Count > 0 ? avail.Count : cup.tracks.Length) == 1 ? " race" : " races"), MK.Sea, 13.6f * F)); c.Add(head);
                 var strip = MK.Row(0, Align.FlexStart); strip.style.marginTop = 12.8f * F;
@@ -61,8 +63,23 @@ namespace DriftwoodGP.Menus
                 cards.Add(c); ci++;
             }
             cards[0].Default();
-            var grid = MK.Row(0, Align.Center); grid.style.flexGrow = 1f; grid.style.minHeight = 0f; grid.style.paddingLeft = 10f; grid.style.paddingRight = 10f;
-            for (int i = 0; i < cards.Count; i++) { var c = cards[i]; c.style.flexGrow = 1f; c.style.flexBasis = 0f; c.style.minWidth = 0f; if (i > 0) c.style.marginLeft = 28.8f; grid.Add(c); }
+            VisualElement grid;
+            if (!twoRows)
+            {
+                grid = MK.Row(0, Align.Center); grid.style.flexGrow = 1f; grid.style.minHeight = 0f; grid.style.paddingLeft = 10f; grid.style.paddingRight = 10f;
+                for (int i = 0; i < cards.Count; i++) { var c = cards[i]; c.style.flexGrow = 1f; c.style.flexBasis = 0f; c.style.minWidth = 0f; if (i > 0) c.style.marginLeft = cards.Count > 2 ? 16f : 28.8f; grid.Add(c); }
+            }
+            else
+            {
+                // rows of three; every card has the width of a third of the row, a short last row is centred
+                grid = MK.Col(0, Align.Stretch); grid.style.flexGrow = 1f; grid.style.minHeight = 0f; grid.style.justifyContent = Justify.Center; grid.style.paddingLeft = 70f; grid.style.paddingRight = 70f;
+                VisualElement row = null;
+                for (int i = 0; i < cards.Count; i++)
+                {
+                    if (i % PerRow == 0) { row = MK.Row(0, Align.Center, Justify.Center); if (i > 0) row.style.marginTop = 14f; grid.Add(row); }
+                    var c = cards[i]; c.style.flexGrow = 0f; c.style.flexShrink = 0f; c.style.width = new StyleLength(new Length(31.6f, LengthUnit.Percent)); c.style.minWidth = 0f; if (i % PerRow > 0) c.style.marginLeft = new StyleLength(new Length(2.6f, LengthUnit.Percent)); row.Add(c);
+                }
+            }
             var el = MK.Div(); el.Add(Parts.Header(ctx, "Championship", back, Tiers.Name(save.Tier) + " level  •  Pick a cup")); el.Add(grid); el.Add(Parts.Hints(ctx, "move", "select", "back"));
             return new ScreenInst { el = el, onBack = back, backdrop = BackdropCfg.Plain };
         }

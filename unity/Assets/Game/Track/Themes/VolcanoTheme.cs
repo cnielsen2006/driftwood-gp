@@ -20,7 +20,9 @@ namespace DriftwoodGP
         static double Rnd(double v) { return Math.Floor(v + 0.5); }      // JS Math.round
         static Vector3[] JitterIco(int detail, float amp, int seed) { return Prim.Jitter(Prim.IcoRaw(1f, detail), amp, seed); }
         static Vector3 V(float x, float y, float z) { return new Vector3(x, y, z); }
-        static VolcanoDef Vol(TerrainEnv env) { return TrackExtra.Get<VolcanoDef>(env.def.extra, "volcano"); }
+        // a track file without terrain.volcano (custom tracks) must not crash the terrain: fall back to a generic mountain
+        static readonly VolcanoDef DefaultVol = new VolcanoDef { cx = 0f, cz = 0f, R = 300f, H = 100f, craterR = 30f, craterDepth = 18f };
+        static VolcanoDef Vol(TerrainEnv env) { return TrackExtra.Get<VolcanoDef>(env.def.extra, "volcano") ?? DefaultVol; }
 
         // ---------------------------------------------------------------- prop builders (web coordinates)
         static Mesher BuildBasalt()

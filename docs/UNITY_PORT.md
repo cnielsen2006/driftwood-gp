@@ -81,6 +81,8 @@ unity/Assets/
   comfortable pitch, including lying nearly flat.
 - Settings: control scheme (Tilt / Touch buttons / Gamepad auto-detect), tilt sensitivity, invert, calibrate. A small
   on-screen tilt indicator in the HUD. Menus always work by touch.
+  Later additions: a Slider scheme (drag a knob, steer proportional to its offset), tap / hold ramping on the arrow buttons,
+  and an editable response curve for tilt and the slider (`Core/SteerMath.cs`, `UI/Menus/CurveEditor.cs`, tests in `SteerTests`).
 - Android player settings: landscape only (both), IL2CPP + ARM64, minimum API suited to Unity 6, sustained 60 fps target
   (`Application.targetFrameRate = 60`), screen never sleeps during a race.
 - The tilt maths must be a pure function (gravity vector / attitude + orientation + calibration → steer) with EditMode
@@ -197,7 +199,7 @@ optional `IRaceEntityView` (meshes; particles are emitted from sim counters / st
 
 ## Menus / save / meta notes (as built, branch unity-menus)
 
-- **Save**: `Core/Save.cs` + `SaveModel.cs` + `MiniJson.cs`; same JSON schema as the web save (`driftwood-gp-save-v1.json` in persistentDataPath, plus the Unity-only settings `controlScheme`, `tiltSensitivity`, `tiltInvert`). Corrupt / newer-version files are copied to `.corrupt` and replaced by defaults; writes are atomic. `Save.UseFile(path)` / `Save.UseInMemory()` for tests.
+- **Save**: `Core/Save.cs` + `SaveModel.cs` + `MiniJson.cs`; same JSON schema as the web save (`driftwood-gp-save-v1.json` in persistentDataPath, plus the Unity-only settings `controlScheme`, `tiltSensitivity`, `tiltInvert`, `tiltCurve`, `buttonRamp`, `sliderTravel`, `sliderCurve`). Corrupt / newer-version files are copied to `.corrupt` and replaced by defaults; writes are atomic. `Save.UseFile(path)` / `Save.UseInMemory()` for tests.
 - **Menus**: `UI/Menus/*` (UI Toolkit built in C#, state styles in `Resources/DriftwoodMenus.uss`). Every screen is built on a logical canvas where 1em = 16 px (`ScaledLayer`), so it scales 800x450 -> 4K and to 20:9 phones and respects `Screen.safeArea`. Navigation: `MenuNav` (keyboard, gamepad, mouse hover, touch; Android back = Escape). The **font is the Baloo 2 panel theme** (`Assets/Settings/DriftwoodTheme.tss`, made by `FontSetup`); there is no per-screen font code.
 - **Flow**: `MenuSystem.Instance.meta` (= web `game.meta`): `StartQuick / StartTimeTrial / StartCup / StartNextCupRace / QuitCup`, `Meta.ResultsOf(results)`. Coins / records / trophies are credited from the `results` event, once per race (`-noCredit` disables).
 - **Time trial**: `Race/Ghost.cs` (recorder, codec = web sample layout in web coordinates), `Race/GhostPlayer.cs`, `UI/Menus/TimeTrialHud.cs`. The items agent only has to pass `mode = "timetrial"` (3-chili start).
@@ -279,7 +281,7 @@ rung of the Novice level (next section).
 `Core/Tiers.cs`. The level is `SaveSettings.tier` ("" until picked; `Save.Tier` gives the default `amateur` meanwhile, `Save.TierChosen` tells the menus to ask). It replaces
 the difficulty a player used to pick per cup / quick race.
 
-- **Ladders.** `Tiers.Stage(trackId)` is the track's place in the cup order (0 .. 1 over the six tracks). `Tiers.Tune(tier, stage)` blends two `AiTune`s with
+- **Ladders.** `Tiers.Stage(trackId)` is the track's place in the cup order (0 .. 1 over the six tracks of the first two cups; later cups - Riptide, Maelstrom, Starlight, Postcard - run at stage 1). `Tiers.Tune(tier, stage)` blends two `AiTune`s with
   `AiTune.Lerp`: novice `junior -> noviceTop`, amateur `easy -> normal`, pro `normal -> hard`. The item play of a level (aggression / awareness / aim, formerly a table in
   `ItemAI`) moved into `AiTune` so it blends too; the four plain levels keep their exact numbers and random sequences (the balance-parity tests against the web game still pass).
 - **Difficulty keys.** A race at a tier has `difficulty = "pro@0.60"` (`Tiers.Difficulty`). `Cfg.AI.Get` resolves such keys (cached) wherever it resolves `"easy"`, so `Race`,
@@ -292,6 +294,22 @@ the difficulty a player used to pick per cup / quick race.
 - **Menus.** `ChampionshipScreens.Tier` (screen `tier`, three cards; from the title's Play button while no level is chosen, and from the level button on the mode screen);
   `tier-*` pills on the quick-race screen and in Settings (not in the pause menu: a running race or cup keeps the level it started with). Cups go straight from the cup
   card to the racer select; the cup cards show one trophy per level.
+- **Riptide Cup (Unity only, no web counterpart).** `dune_dash` (beach), `firefly_hollow` (jungle), `moonlit_marina` (night): plain data files in `Game/Data/Tracks`
+  that reuse the existing themes (no bridges, gaps or caves); unlocked by a Tempest podium. They are in `QaTrackTests.AllTracks` (static checks + respawns) and the
+  PlayMode track list, but not in the web-parity balance tables.
+- **Maelstrom and Starlight Cups (Unity only).** `ember_gorge` (volcano), `frostbite_pass` (ice), `kraken_shoals` (reef), opened by a Riptide podium; `sunset_strand` (beach),
+  `temple_tangle` (jungle), `carnival_quay` (night), opened by a Maelstrom podium. Same rules as the Riptide tracks: data files only, in both track lists of the tests, not in
+  the web-parity tables. The cup screen lays more than three cups out in rows of three (`ChampionshipScreens.Cups`).
+- **Postcard Cup (Unity only).** Three tracks, each with its own new theme (`Track/Themes/`): `pocket_putt` (`minigolf`: a toy-scale mini golf course, the world is
+  built about 50x life size), `santa_brisa` (`seaside`: a Californian mission town and wharf), `redwood_run` (`redwood`: giant sequoia forest). Opened by a Starlight
+  podium. `Theme.music` names the race tune a theme borrows (these three have no tune of their own); thumbnails get their palette in `ThemePals`.
+- **Skipping the wait after the finish.** While the rivals are still racing (`RacePhase.Finished`, no results yet) Enter / Space / Esc / P, pad A / Start or the touch pause
+  button call `Race.SkipToResults()` from `Game.Update`: the rest of the race is stepped at once with sound effects muted, at most `postFinishTimeout` seconds of simulation,
+  so the results are the ones waiting would have given (`RaceTests.SkippingTheWaitAfterTheFinishGivesTheSameResultsAsWaiting`). The FINISH banner shows the hint.
+- **Visible item boxes.** `SaveSettings.itemBoxes` = `mystery` (default) | `visible` (Settings card "Item boxes", pills `itemboxes-*`; `-visibleItems` on the command line).
+  Read when a race starts -> `RaceOptions.visibleItems` -> `ItemSystem.visibleItems`: every `ItemBoxState.item` is rolled up front from its own rng stream (mean roulette
+  weight over all positions, all boxes of a row differ, a respawned box changes), a pickup gives that item at once without a roulette, and `ItemViews` draws a clear bubble
+  with the held-item model inside instead of the rainbow crate. Mystery mode is untouched (same rng sequences).
 - **Unlock everything.** `SaveSettings.unlockAll` (Settings card, pills `unlockall-on / -off`). `Save.OwnsKart / OwnsDriver / CupUnlocked` return true while it is on, so the garage,
   cup screens and track locks need no other change; the owned lists and unlocked cups stay as earned. `Save.SetUnlockAll(false)` puts back a selected kart / driver that was
   not really owned, and `SaveCodec.Sanitize` keeps such a selection on load while the option is on. Not in the pause menu, not part of the web save format.
