@@ -1,0 +1,237 @@
+{
+  "format": 1,
+  "id": "lighthouse_point",
+  "name": "Lighthouse Point",
+  "theme": "beach",
+  "laps": 3,
+  "shoulder": 5,
+  "notes": "Counter-clockwise headland lap: a long start straight east along the south shore with a jump, a sweeping left up the east side, a pier across the lighthouse bay along the north shore, then a left-right-left run down the west side back to the line.",
+  "path": {
+    "corners": [
+      {
+        "x": 210,
+        "z": 120,
+        "r": 45,
+        "y": 2,
+        "w": 16
+      },
+      {
+        "x": 250,
+        "z": -40,
+        "r": 40,
+        "y": 2.5,
+        "w": 16
+      },
+      {
+        "x": 160,
+        "z": -150,
+        "r": 42,
+        "y": 1.8,
+        "w": 15
+      },
+      {
+        "x": -30,
+        "z": -150,
+        "r": 35,
+        "y": 1.8,
+        "w": 15
+      },
+      {
+        "x": -60,
+        "z": -30,
+        "r": 30,
+        "y": 4,
+        "w": 15
+      },
+      {
+        "x": -190,
+        "z": -40,
+        "r": 40,
+        "y": 3,
+        "w": 16
+      },
+      {
+        "x": -220,
+        "z": 120,
+        "r": 45,
+        "y": 2,
+        "w": 17
+      }
+    ],
+    "bank": 0.16
+  },
+  "sections": [
+    {
+      "from": 538,
+      "to": 648,
+      "style": "pier",
+      "shoulder": 1.4,
+      "elevated": true
+    }
+  ],
+  "boostPads": [
+    {
+      "s": 78,
+      "lat": 0,
+      "len": 9,
+      "widthFrac": 0.38
+    },
+    {
+      "s": 252,
+      "lat": 0,
+      "len": 9,
+      "widthFrac": 0.38
+    },
+    {
+      "s": 395,
+      "lat": 0.25,
+      "len": 9,
+      "widthFrac": 0.32
+    },
+    {
+      "s": 575,
+      "lat": 0,
+      "len": 9,
+      "widthFrac": 0.38
+    },
+    {
+      "s": 1130,
+      "lat": 0,
+      "len": 9,
+      "widthFrac": 0.38
+    }
+  ],
+  "ramps": [
+    {
+      "s": 110,
+      "lat": 0,
+      "len": 10,
+      "widthFrac": 0.55,
+      "height": 2.1
+    }
+  ],
+  "coins": [
+    {
+      "s": 10,
+      "lat": -0.5,
+      "count": 6,
+      "spacing": 4.5,
+      "pattern": "line"
+    },
+    {
+      "s": 118,
+      "lat": 0,
+      "count": 7,
+      "spacing": 4.3,
+      "pattern": "arc",
+      "height": 2.8
+    },
+    {
+      "s": 265,
+      "lat": -0.5,
+      "count": 6,
+      "spacing": 4,
+      "pattern": "line"
+    },
+    {
+      "s": 348,
+      "lat": -0.55,
+      "count": 5,
+      "spacing": 4,
+      "pattern": "line"
+    },
+    {
+      "s": 555,
+      "lat": 0,
+      "count": 8,
+      "spacing": 4.5,
+      "pattern": "zigzag",
+      "amp": 0.4
+    },
+    {
+      "s": 780,
+      "lat": 0.55,
+      "count": 5,
+      "spacing": 4,
+      "pattern": "line"
+    },
+    {
+      "s": 895,
+      "lat": -0.55,
+      "count": 6,
+      "spacing": 4,
+      "pattern": "line"
+    },
+    {
+      "s": 1150,
+      "lat": 0.5,
+      "count": 6,
+      "spacing": 4.5,
+      "pattern": "line"
+    },
+    {
+      "s": 1215,
+      "lat": -0.5,
+      "count": 6,
+      "spacing": 4.5,
+      "pattern": "line"
+    }
+  ],
+  "itemBoxes": [
+    {
+      "s": 285,
+      "count": 4,
+      "spread": 0.7
+    },
+    {
+      "s": 605,
+      "count": 4,
+      "spread": 0.7
+    },
+    {
+      "s": 985,
+      "count": 4,
+      "spread": 0.7
+    },
+    {
+      "s": 1185,
+      "count": 4,
+      "spread": 0.7
+    }
+  ],
+  "terrain": {
+    "island": {
+      "n": 60,
+      "s": 70,
+      "e": 160,
+      "w": 200,
+      "radius": 90,
+      "wobble": 12
+    },
+    "bays": [
+      [
+        65,
+        -158,
+        52
+      ]
+    ]
+  },
+  "scenery": {
+    "density": 1,
+    "seed": 7,
+    "kinds": {
+      "palm": 1.4
+    },
+    "placements": [
+      {
+        "kind": "lighthouse",
+        "at": [
+          150,
+          -215
+        ],
+        "scale": 1.6,
+        "rot": 0
+      }
+    ]
+  }
+}

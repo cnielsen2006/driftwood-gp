@@ -110,6 +110,14 @@ and the designer builds it, checks it with the validator and a simulated AI race
 (the results screen and the pause menu bring you back to the designer, chat intact), **Save** adds it to Quick Race and Time Trial, **My tracks** opens or deletes saved tracks
 or starts from a built-in.
 
+| ![Chatting with the designer about Lighthouse Point](docs/screenshots/designer-chat.jpg) | ![Connect Claude panel, signed in with a Claude subscription](docs/screenshots/designer-connect.jpg) | ![Track Designer card on the mode screen](docs/screenshots/designer-mode.jpg) |
+|---|---|---|
+| ![Racing across the pier on Lighthouse Point](docs/screenshots/designer-race-pier.jpg) | ![Boosting towards the lighthouse on Lighthouse Point](docs/screenshots/designer-race-lighthouse.jpg) | ![Boost pad and jump on the start straight of Lighthouse Point](docs/screenshots/designer-race-start.jpg) |
+
+*Lighthouse Point (`Assets/Game/Designer/Resources/Tracks/lighthouse_point.json`) was made with the designer workflow and ships with the game as an example: a 1,268 m
+beach lap with a jump on the start straight, a pier across the lighthouse bay and a left-right-left run home. The chat on the first screenshot is the designer's built-in demo
+(`-script "screen:designerDemo"`), not a live session.*
+
 * **Two ways to connect** (the *Connect Claude* panel, and the **Connection** button above the chat to switch):
   * **Your Claude subscription (Windows).** The game runs the Claude Code app installed on the PC in headless mode (`claude -p`, `Assets/Game/Designer/ClaudeCode.cs`), so it uses
     Claude Code's own browser sign-in: no API key. Install Claude Code from claude.com/claude-code; the panel's **Sign in** button runs `claude auth login --claudeai` (the browser opens,

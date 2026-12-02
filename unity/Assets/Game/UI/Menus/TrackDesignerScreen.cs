@@ -28,20 +28,19 @@ namespace DriftwoodGP.Menus
 
         public static ScreenInst Build(Game g, MenuArgs args, ScreenCtx ctx) { return new View(g, ctx).Build(); }
 
-        /// <summary>Debug / screenshots: a fake key, a canned conversation and the bundled sample track as the draft (nothing is sent anywhere).</summary>
+        /// <summary>Debug / screenshots: a pretend signed-in Claude Code, a canned conversation and the bundled Lighthouse Point track as the draft (nothing is started or sent).</summary>
         public static void LoadDemo()
         {
-            Sandbox("designer-demo", false); DesignerKey.Set("sk-ant-demo-0000000000000000"); DesignerBackend.Set(DesignerBackend.Api);
+            Sandbox("designer-demo", true); DesignerBackend.Set(DesignerBackend.ClaudeCode);
             var s = new DesignerSession(); DesignerSession.Current = s;
-            var ta = Resources.Load<TextAsset>("Tracks/sample_loop"); var def = ta != null ? TrackJson.FromJson(ta.text, null) : null;
+            var ta = Resources.Load<TextAsset>("Tracks/lighthouse_point"); var def = ta != null ? TrackJson.FromJson(ta.text, null) : null;
             s.LoadCanned(def, new[]
             {
-                new ChatLine { role = "user", text = "A fast beach loop with one big jump" },
-                new ChatLine { role = "status", text = "Looking up a track..." },
+                new ChatLine { role = "user", text = "A beach lap round a lighthouse, with a pier across the bay and one big jump" },
                 new ChatLine { role = "status", text = "Checking the track..." },
-                new ChatLine { role = "status", text = "Track accepted: 1,050 m, AI lap 38 s." },
-                new ChatLine { role = "assistant", text = "Here is Sample Loop: a fast 1 km beach lap with a long back straight and one big ramp before the hairpin. Want it tighter or longer?" },
-                new ChatLine { role = "user", text = "Make the hairpin a bit wider and add more coins on the straight." },
+                new ChatLine { role = "status", text = "Track accepted: 1,268 m, AI lap 46 s." },
+                new ChatLine { role = "assistant", text = "Here is Lighthouse Point: a long start straight with a jump, a sweeping left up the east shore, a pier right under the lighthouse, then a left-right-left run home. Want a hairpin to make it harder?" },
+                new ChatLine { role = "user", text = "Love it! Make the jump bigger and add a second one on the pier." },
             });
         }
 

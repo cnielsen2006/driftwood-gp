@@ -12,3 +12,13 @@ mkdir -p $S/menus; $X -shots $S/menus -script "screen:title;wait:4;shot:title;sc
 Pick a lively frame per track. `magick montage $S/<track>/shot-*.png -tile 3x -geometry 520x+4+4 sheet.png` shows them side by side
 (ImageMagick 7). Then convert each pick, for example
 `magick $S/coconut_cove/shot-1.png -resize 1280x720 -quality 85 docs/screenshots/race-coconut-cove.jpg`.
+
+Track Designer shots (`designer-*.jpg`, used in the README's Track Designer section):
+
+```
+mkdir -p $S/designer-race $S/designer-menus
+$X -autostart -track lighthouse_point -autopilot -seconds 50 -shotCount 12 -shots $S/designer-race
+$X -shots $S/designer-menus -script "screen:mode;wait:3;shot:mode;screen:designerDemo;wait:3;shot:designer;screen:designerConnect;wait:3;shot:connect"
+```
+
+`designerDemo` and `designerConnect` use a canned chat and a pretend signed-in Claude Code: nothing is started or sent, and no real key or settings file is touched.
