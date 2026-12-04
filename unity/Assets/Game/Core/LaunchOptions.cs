@@ -1,6 +1,7 @@
 // Command-line options for the built player AND for editor play-mode runs (tools/unity.sh passes them through).
 //   -autostart                  jump straight into a race
 //   -track <id>                 coconut_cove (default)       -laps <n>      -seed <n>
+//   -trackFile <path.json>      load a Track Designer JSON file, register it for this session only (nothing is saved) and race on it (with -autostart): look at a track without bundling it
 //   -tier novice|amateur|pro    driver level of the -autostart race (its ladder rung for the track)    -difficulty junior|easy|normal|hard   a fixed level instead
 //   -autopilot                  the AI drives the player's kart
 //   -seconds <n>                RACE seconds (sim time) over which the screenshots are spread (default 20)
@@ -46,7 +47,7 @@ namespace DriftwoodGP
 
         public bool visibleItems, autostart, autopilot, quitAfter, skipCountdown, touch, slider, tilt, uncapped, hasSeed, hasPlace, hasCam, hasTiltRoll, hasClick, lineup, nohud, noCredit, mobileTier, classicGfx, autoQuality, noSplash, splash;
         public float lineupS = 40f;
-        public string track = "coconut_cove", difficulty = "normal", tier, shotsDir, screen, script;
+        public string track = "coconut_cove", difficulty = "normal", tier, shotsDir, screen, script, trackFile;
         public int laps, shotCount = 3, seed, lagMs; public float chunk = -1f; public float seconds = 20f, simulate, tiltRoll;
         public float[] place, cam, click, safeInsets, placeList, lineupFocus; public float[][] camList;
         public System.Collections.Generic.List<float[]> places, cams;
@@ -91,6 +92,7 @@ namespace DriftwoodGP
                     case "-lag": int.TryParse(arg(i), out o.lagMs); break;
                     case "-script": if (arg(i) != null) o.script = arg(i); break;
                     case "-track": if (arg(i) != null) o.track = arg(i); break;
+                    case "-trackFile": if (arg(i) != null) o.trackFile = arg(i); break;
                     case "-difficulty": if (arg(i) != null) o.difficulty = arg(i); break;
                     case "-tier": if (Tiers.IsTier(arg(i))) o.tier = arg(i); break;
                     case "-shots": if (arg(i) != null) o.shotsDir = arg(i); break;

@@ -38,7 +38,8 @@ adb install -r unity/Builds/Android/DriftwoodGP.apk          # USB debugging on;
 entries in Run and Debug (`.vscode/launch.json`). `tools/make_shortcut.ps1` puts a desktop shortcut to the Windows build on the desktop.
 
 Command-line options for the player and for editor runs (jump straight into a race, screenshots, scripted menu runs and more) are listed at the top of
-`unity/Assets/Game/Core/LaunchOptions.cs`. Examples: `-autostart -track glacier_bay -autopilot`, `-screen title`, `-classicGfx`.
+`unity/Assets/Game/Core/LaunchOptions.cs`. Examples: `-autostart -track glacier_bay -autopilot`, `-autostart -trackFile my_track.json` (a
+Track Designer JSON file, loaded for that run only), `-screen title`, `-classicGfx`.
 
 ## Controls
 
@@ -105,12 +106,12 @@ fewer particles, lighter water, and scenery culled in 128 m chunks and by fog di
 
 ## Track Designer
 
-The fourth card on the mode screen is a chat with an AI track designer. Describe a track ("a fast beach loop with one big jump", "make Coconut Cove longer and harder"),
+The **Track Designer** button on the title screen (under Garage and Settings) opens a chat with an AI track designer. Describe a track ("a fast beach loop with one big jump", "make Coconut Cove longer and harder"),
 and the designer builds it, checks it with the validator and a simulated AI race, and shows the result as a map on the right. **Test drive** saves it and races one lap on it
 (the results screen and the pause menu bring you back to the designer, chat intact), **Save** adds it to Quick Race and Time Trial, **My tracks** opens or deletes saved tracks
 or starts from a built-in.
 
-| ![Chatting with the designer about Lighthouse Point](docs/screenshots/designer-chat.jpg) | ![Connect Claude panel, signed in with a Claude subscription](docs/screenshots/designer-connect.jpg) | ![Track Designer card on the mode screen](docs/screenshots/designer-mode.jpg) |
+| ![Chatting with the designer about Lighthouse Point](docs/screenshots/designer-chat.jpg) | ![Connect Claude panel, signed in with a Claude subscription](docs/screenshots/designer-connect.jpg) | ![Track Designer button on the title screen](docs/screenshots/designer-mode.jpg) |
 |---|---|---|
 | ![Racing across the pier on Lighthouse Point](docs/screenshots/designer-race-pier.jpg) | ![Boosting towards the lighthouse on Lighthouse Point](docs/screenshots/designer-race-lighthouse.jpg) | ![Boost pad and jump on the start straight of Lighthouse Point](docs/screenshots/designer-race-start.jpg) |
 

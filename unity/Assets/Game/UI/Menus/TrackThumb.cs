@@ -2,6 +2,7 @@
 // Unavailable tracks (no data yet) get a friendly wobbly loop with a "?".
 //   var el = new TrackThumb(trackId);        // sized by the caller (aspect 16:10 is the design; other aspects crop like object-fit: cover)
 //   var el = new TrackThumb(def);            // any TrackDef, registered or not (the Track Designer's draft); el.SetDef(other) redraws it in place
+// A track with a `props` block gets a small mark per placed prop (footprint centre; computed once per def, so ordinary tracks pay nothing).
 using System;
 using System.Collections.Generic;
 using UnityEngine;
@@ -32,13 +33,14 @@ namespace DriftwoodGP.Menus
             { "minigolf", new ThemePal("Mini Golf", 0x6fc8f2, 0xd6f3ff, 0x3fae4a, 0x2f9440, 0x2c8a5a, 0xff4f6d, "sun") },
             { "seaside", new ThemePal("Seaside", 0x4fb4ee, 0xffe6c2, 0xf3e3c0, 0xe2c79a, 0x6f7480, 0xd9552b, "sun") },
             { "redwood", new ThemePal("Redwood", 0x8fbf9a, 0xe9f0c8, 0x4a3524, 0x3a2a1c, 0x7a6650, 0xff9f1c, "leaves") },
+            { "city", new ThemePal("City", 0x3f86d8, 0xdbe8f2, 0x8e8c86, 0x6e7076, 0x45474c, 0xf2c230, "sun") },
         };
         public static ThemePal Get(string id) { ThemePal p; return id != null && pals.TryGetValue(id, out p) ? p : pals["beach"]; }
     }
 
     public sealed class TrackThumb : VisualElement
     {
-        string trackId; ThemePal pal; Vector2[] pts; readonly bool known; bool gray;
+        string trackId; ThemePal pal; Vector2[] pts, marks; readonly bool known; bool gray;
         const float W = 320f, H = 200f;
 
         public TrackThumb(string trackId)
@@ -46,7 +48,7 @@ namespace DriftwoodGP.Menus
             this.trackId = trackId; pickingMode = PickingMode.Ignore; style.overflow = Overflow.Hidden;
             var info = TrackRegistry.Info(trackId); pal = ThemePals.Get(info != null ? info.theme : null);
             known = TrackRegistry.Has(trackId);
-            pts = Outline(known ? TrackRegistry.Get(trackId) : null, 160);
+            pts = Outline(known ? TrackRegistry.Get(trackId) : null, 160); marks = known ? PropMarks(TrackRegistry.Get(trackId)) : null;
             generateVisualContent += Draw;
             if (!known)
             {
@@ -62,7 +64,14 @@ namespace DriftwoodGP.Menus
 
         public void SetDef(TrackDef def)
         {
-            trackId = def != null && def.id != null ? def.id : "draft"; pal = ThemePals.Get(def != null ? def.theme : null); pts = Outline(def, 160); MarkDirtyRepaint();
+            trackId = def != null && def.id != null ? def.id : "draft"; pal = ThemePals.Get(def != null ? def.theme : null); pts = Outline(def, 160); marks = PropMarks(def); MarkDirtyRepaint();
+        }
+
+        /// <summary>Web (x, z) of every placed designer prop (null when the track has none).</summary>
+        static Vector2[] PropMarks(TrackDef def)
+        {
+            var P = TrackProps.Of(def); if (P == null || P.place.Count == 0) return null;
+            try { var l = new List<Vector2>(); foreach (var o in TrackProps.Instances(new Track(def), P, 150)) l.Add(new Vector2(-o.x, o.z)); return l.ToArray(); } catch (Exception) { return null; }
         }
 
         // ------------------------------------------------------------------ outline: three.js centripetal Catmull-Rom through the control points (x, z in web coordinates)
@@ -126,6 +135,7 @@ namespace DriftwoodGP.Menus
             Stroke(p, line, MK.Paper, 10f * k, Vector2.zero);
             Stroke(p, line, pal.road, 6.5f * k, Vector2.zero);
             Dashed(p, line, new Color(1, 1, 1, 0.55f), 1.6f * k, 5f * k, 6f * k);
+            if (marks != null) { p.fillColor = pal.accent; p.strokeColor = MK.Ink; p.lineWidth = 1.2f * k; foreach (var m in marks) { Circle(p, m.x * sc + cx, m.y * sc + cy, 2.4f); p.Fill(); p.Stroke(); } }
             // start / finish gate
             Vector2 s = line[0], t = line[Mathf.Min(2, line.Length - 1)]; float ang = Mathf.Atan2(t.y - s.y, t.x - s.x);
             Func<float, float, Vector2> G = (gx, gy) => s + new Vector2(Mathf.Cos(ang) * gx * k - Mathf.Sin(ang) * gy * k, Mathf.Sin(ang) * gx * k + Mathf.Cos(ang) * gy * k);

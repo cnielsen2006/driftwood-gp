@@ -91,7 +91,7 @@ namespace DriftwoodGP.Menus
             {
                 session = DesignerSession.Current; auth = new ClaudeCodeAuth();
                 InitBackend(); keyMode = !Ready;
-                Action back = () => g.ShowScreen("mode");
+                Action back = () => g.ShowScreen("title");
                 var el = MK.Div();
                 el.Add(Parts.Header(ctx, "Track Designer", back));
                 var body = MK.Row(0, Align.Stretch); body.style.flexGrow = 1f; body.style.minHeight = 0f; body.style.paddingTop = 14f; body.style.paddingBottom = 6f;

@@ -66,11 +66,19 @@ namespace DriftwoodGP
                 var rw = new Row { road = new Vector3[10] };
                 for (int k = 0; k < 10; k++) rw.road[k] = pt(fr, lats[k], 0f);
                 rw.shL = new[] { pt(fr, -c, 0f), pt(fr, -hw - KW, 0f) }; rw.shR = new[] { pt(fr, hw + KW, 0f), pt(fr, c, 0f) };
+                if (R.jersey)
+                {
+                    // Jersey barrier: foot, 55 degree slope, near-vertical upper face, top, sloped outer face (0.75 m at the base)
+                    rw.wl = new Vector3[JP.Length]; rw.wr = new Vector3[JP.Length];
+                    for (int k = 0; k < JP.Length; k++) { rw.wl[k] = pt(fr, -c - JP[k].x, JP[k].y * WALL_H); rw.wr[k] = pt(fr, c + JP[k].x, JP[k].y * WALL_H); }
+                    return rw;
+                }
                 rw.wl = new[] { pt(fr, -c, 0f), pt(fr, -c, WALL_H), pt(fr, -c - 0.45f, WALL_H), pt(fr, -c - 0.45f, 0f) };
                 rw.wr = new[] { pt(fr, c, 0f), pt(fr, c, WALL_H), pt(fr, c + 0.45f, WALL_H), pt(fr, c + 0.45f, 0f) };
                 return rw;
             };
             Row prev = rowOf(frames[0]); Row firstRow = prev;
+            var fencePrev = new Vector3[2][]; var fenceFirst = new Vector3[2][];
             for (int j = 0; j < M; j++)
             {
                 var fr = frames[j];
@@ -110,12 +118,25 @@ namespace DriftwoodGP
                     road.Quad(a.shL[0], a.shL[1], b.shL[0], b.shL[1], sc, up);
                     road.Quad(a.shR[0], a.shR[1], b.shR[0], b.shR[1], sc, up);
                 }
-                // walls (inner face, top, outer face)
-                int wc = ((j / 6) & 1) != 0 ? Rr.wall[0] : Rr.wall[1];
+                // walls (inner face, top, outer face); the segment colours repeat every wall.Length * 4.5 m (two colours alternate for most themes)
+                int wc = Rr.wall[(1 + j / 6) % Rr.wall.Length];
                 int wtop = Rr.wallTop ?? wc;
                 int wcol = sd != null ? sd.rail : wc;
                 float drop = sd != null ? sd.drop : 0f;                                   // fascia depth under the deck edge
                 Vector3 fakeNL = fr.r, fakeNR = -fr.r;
+                int lastW = a.wl.Length - 1;
+                if (R.jersey)
+                {
+                    // profile quads: JP[0..2] face the road, JP[3] is the top, JP[4] faces away
+                    for (int k = 0; k < lastW; k++)
+                    {
+                        int col = k == 3 ? (sd != null ? sd.railTop : wtop) : wcol; Vector3 nl = k < 3 ? fr.r : k == 3 ? up : fakeNR;
+                        walls.Quad(a.wl[k], a.wl[k + 1], b.wl[k], b.wl[k + 1], col, nl);
+                        walls.Quad(a.wr[k], a.wr[k + 1], b.wr[k], b.wr[k + 1], col, k == 3 ? up : -nl);
+                    }
+                }
+                else
+                {
                 // left wall: road is on its right side -> inner face normal = +r ; right wall inner normal = -r
                 walls.Quad(a.wl[0], a.wl[1], b.wl[0], b.wl[1], wcol, fr.r);
                 walls.Quad(a.wl[1], a.wl[2], b.wl[1], b.wl[2], sd != null ? sd.railTop : wtop, up);
@@ -123,13 +144,28 @@ namespace DriftwoodGP
                 walls.Quad(a.wr[0], a.wr[1], b.wr[0], b.wr[1], wcol, fakeNR);
                 walls.Quad(a.wr[1], a.wr[2], b.wr[1], b.wr[2], sd != null ? sd.railTop : wtop, up);
                 walls.Quad(a.wr[2], a.wr[3], b.wr[2], b.wr[3], wcol, fr.r);
+                }
                 if (drop > 0f)
                 {
-                    Vector3 dl0 = a.wl[3], dl1 = b.wl[3];
+                    Vector3 dl0 = a.wl[lastW], dl1 = b.wl[lastW];
                     walls.Quad(dl0, dl0 + Vector3.down * drop, dl1, dl1 + Vector3.down * drop, sd.fascia, fakeNR);
-                    Vector3 dr0 = a.wr[3], dr1 = b.wr[3];
+                    Vector3 dr0 = a.wr[lastW], dr1 = b.wr[lastW];
                     walls.Quad(dr0, dr0 + Vector3.down * drop, dr1, dr1 + Vector3.down * drop, sd.fascia, fr.r);
                 }
+                // catch fence: a post every R.fence.spacing metres on each wall top, cables strung post to post (none across gaps or where a style switches it off)
+                FenceDef fence = (sdAll != null && sdAll.noFence) || gapNow ? null : Rr.fence;
+                if (fence == null) { fencePrev[0] = fencePrev[1] = null; }
+                else if (j % Mathf.Max(1, Mathf.RoundToInt(fence.spacing / step)) == 0)
+                    for (int side = 0; side < 2; side++)
+                    {
+                        float sg = side == 0 ? -1f : 1f, lat = sg * (fr.corridor + (R.jersey ? 0.37f : 0.22f));
+                        var basePt = pt(fr, lat, WALL_H - 0.05f); var inward = -fr.r * sg;
+                        var post = FencePost(walls, fence, basePt, inward, WALL_H);
+                        if (fencePrev[side] != null) FenceCables(walls, fence, fencePrev[side], post, WALL_H);
+                        else if (j == 0) fenceFirst[side] = post;
+                        fencePrev[side] = post;
+                        if (j + Mathf.Max(1, Mathf.RoundToInt(fence.spacing / step)) >= M && fenceFirst[side] != null) FenceCables(walls, fence, post, fenceFirst[side], WALL_H);   // close the loop
+                    }
                 // embankment skirts outside the wall (skipped over water / cliffs)
                 if (sd == null)
                 {
@@ -137,7 +173,7 @@ namespace DriftwoodGP
                     for (int q = 0; q < 4; q++)
                     {
                         Row row = (q == 0 || q == 2) ? a : b; float sgn = q < 2 ? -1f : 1f;
-                        Vector3 inner = sgn < 0 ? row.wl[3] : row.wr[3];
+                        Vector3 inner = sgn < 0 ? row.wl[row.wl.Length - 1] : row.wr[row.wr.Length - 1];
                         var fr2 = row == a ? fr : frames[j + 1];
                         float ox = inner.x + fr2.r.x * sgn * 7f, oz = inner.z + fr2.r.z * sgn * 7f;
                         float H = groundH(ox, oz);
@@ -165,6 +201,32 @@ namespace DriftwoodGP
         }
 
         sealed class Row { public Vector3[] road, shL, shR, wl, wr; }
+
+        /// <summary>Jersey barrier profile: (metres beyond the corridor edge, fraction of the wall height). Faces: foot, slope, upper face (road side), top, outer face.</summary>
+        static readonly Vector2[] JP = { new Vector2(0f, 0f), new Vector2(0.03f, 0.07f), new Vector2(0.2f, 0.3f), new Vector2(0.27f, 1f), new Vector2(0.45f, 1f), new Vector2(0.75f, 0f) };
+
+        /// <summary>One fence post (a thin box up to fence.height - lean, then a canted arm over the road); returns the cable anchor points, bottom to top.</summary>
+        static Vector3[] FencePost(Mesher m, FenceDef f, Vector3 basePt, Vector3 inward, float wallH)
+        {
+            float topY = basePt.y - wallH + f.height; var knee = new Vector3(basePt.x, topY - f.lean, basePt.z); var tip = knee + inward * f.lean * 0.8f + Vector3.up * f.lean * 0.6f;
+            float yaw = Mathf.Atan2(inward.x, inward.z);
+            m.Box(0.09f, knee.y - basePt.y, 0.09f, f.post, new Xf { x = basePt.x, y = (basePt.y + knee.y) * 0.5f, z = basePt.z, ry = yaw });
+            m.Tube(knee, tip, 0.045f, 0.045f, 4, f.post);
+            var pts = new Vector3[f.cables + 1];
+            for (int k = 0; k < f.cables; k++) { float y = basePt.y + 0.35f + (knee.y - basePt.y - 0.45f) * k / Mathf.Max(1, f.cables - 1); pts[k] = new Vector3(basePt.x, y, basePt.z); }
+            pts[f.cables] = tip;
+            return pts;
+        }
+
+        /// <summary>Thin cables from post a to post b (two quads each so they show from both sides).</summary>
+        static void FenceCables(Mesher m, FenceDef f, Vector3[] a, Vector3[] b, float wallH)
+        {
+            for (int k = 0; k < a.Length && k < b.Length; k++)
+            {
+                Vector3 p = a[k], q = b[k], d = Vector3.up * 0.035f, n = Vector3.Cross(q - p, Vector3.up);
+                m.Quad(p - d, q - d, p + d, q + d, f.cable, n); m.Quad(p - d, q - d, p + d, q + d, f.cable, -n);
+            }
+        }
         struct SkirtPt { public Vector3 inner, outer; public bool valid; }
 
         /// <summary>Vertical broken-edge face of the road where a gap begins / ends. `n` = outward normal.</summary>

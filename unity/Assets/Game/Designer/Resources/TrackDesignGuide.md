@@ -23,7 +23,7 @@ Comments below are for you; leave them out of the file. The path is a real desig
   "format": 1,
   "id": "palm_loop",              // a-z, 0-9, _ ; 3-32 chars, starts with a letter; never a built-in id
   "name": "Palm Loop",            // at most 28 characters
-  "theme": "beach",               // beach jungle night volcano ice reef seaside redwood minigolf
+  "theme": "beach",               // beach jungle night volcano ice reef seaside redwood minigolf city
   "laps": 3, "shoulder": 5,
   "notes": "Clockwise coastal loop: long start straight, three sweepers, an S-bend, a tight right.",
   "path": {
@@ -53,16 +53,27 @@ Comments below are for you; leave them out of the file. The path is a real desig
     "density": 1, "seed": 11, "signs": true, "kinds": {"palm": 1.5},
     "placements": [ {"kind": "lighthouse", "at": [-231, -165], "scale": 1.6, "rot": 0}, {"kind": "hut", "s": 120, "lat": 8} ],
     "clearZones": [[0, 0, 20]]
+  },
+  "city": {                       // city theme only; every field optional
+    "setback": 3, "skyline": true,
+    "zones": [ {"from": 0, "to": 300, "kind": "downtown", "left": true, "right": true} ],
+    "crossStreets": [120, 260]
+  },
+  "props": {                      // any theme, optional: scenery you invent as data (section 6)
+    "defs": { "timingTower": { "parts": [
+      {"shape": "box", "size": [10, 6, 8], "at": [0, 0, 0], "color": "#f4f1e8", "windows": {"cols": 4, "rows": 2}},
+      {"shape": "sign", "size": [7, 1.6], "at": [0, 6.4, 4.05], "color": "#1f2430", "text": "TIMING", "ink": "#ffd24a"} ] } },
+    "place": [ {"def": "timingTower", "s": 60, "lat": 10} ]
   }
 }
 ```
 
-Geometry is either `path` (use it for new tracks) or raw `points` ([x, y, z, width, bankDeg], at least 6, a closed smooth spline); `path` wins when both exist. Include only the blocks you need (the volcano block only for the volcano theme). Give every corner explicit r, y and w.
+Geometry is either `path` (use it for new tracks) or raw `points` ([x, y, z, width, bankDeg], at least 6, a closed smooth spline); `path` wins when both exist. Include only the blocks you need (the volcano block only for the volcano theme, `props` only when the track should have scenery the theme lacks). Give every corner explicit r, y and w.
 
 | Field | Meaning (default) | Built-ins |
 |---|---|---|
 | laps | (3) | all 3 |
-| shoulder | drivable verge beyond the road edge (5) | 3 to 5 by theme; 1.2 to 1.8 on elevated decks; 3.5 on shallow water |
+| shoulder | drivable verge beyond the road edge (5; city 1) | 3 to 5 by theme; 1.2 to 1.8 on elevated decks; 3.5 on shallow water |
 | corner r / y / w | fillet radius (20; 0 = sharp, avoid) / road height (2) / width (16) | r 22 to 120; w 13 to 20, start straight 17 to 18; y see section 3 |
 | path.bank | peak bank = clamp(bank*1000/r, 0, 16) degrees into the corner; 0 (default) is flat | generated built-ins match 0.15 to 0.2 (5 to 6 degrees at r 30) |
 | path.startOffset | slides the start line along the start straight | 0 |
@@ -71,6 +82,8 @@ Geometry is either `path` (use it for new tracks) or raw `points` ([x, y, z, wid
 | ramp | len (9), widthFrac (0.5), height (1.4) | len 10, widthFrac 0.5 to 0.55, height 1.7 to 2.3 (the gap ramp: 13, 0.7, 3.4) |
 | coins | count (5), spacing (4), pattern line/zigzag/arc, amp (0.5), height (2.2) | count 4 to 10, spacing 3.5 to 5, arc height 2.2 to 3.4 |
 | item row | count (4), spread (0.7) | always 4 and 0.7 |
+| props | defs (name -> parts) and place (s + lat, at, or a row; `over` for an arch across the road); see section 6 | none (Track Designer format) |
+| city | setback (3): metres from the barrier to the building fronts, 2 to 12; zones: from, to (s), kind downtown/shops/rowhouses/warehouse/park/grandstand/open, left/right (true); crossStreets: s of closed side streets (omitted = automatic, [] = none); skyline (true) | none (Track Designer theme) |
 
 `widthFrac` is the feature's share of the road width, centred on `lat`. A zigzag swings amp half-widths either side of lat, so keep |lat| + amp below 1. `notes` is kept with the track: write the lap in words so later edits can start from it.
 
@@ -129,7 +142,7 @@ Place features by the `s` values in the report's corner and straight lists, neve
 
 ## 5. Themes
 
-Rules for all themes. A deck style carrying the road over water needs `elevated: true` (only beach `pier` is implicitly elevated); keep deck y at 1.5 to 3 above the water, and span from 10 to 20 m before the water's edge to 10 to 20 m past it, or the terrain is raised into a causeway. Unknown styles use the plain road. Scenery `kinds` multiply the density of a scatter rule (0 removes it); `placements` also accept the placement-only kinds. Corner signs appear on bends tighter than about 50 m unless `signs` is false. The island is the road's bounding box grown by n, s, e, w metres towards north, south, east, west (margins from the road, not distances from the origin); `radius` rounds its corners, `wobble` is coastline noise. Water is everything outside the island plus each circle in `bays` ([x, z, r]); volcano and redwood have none. `dunes` scales dunes in beach, reef and minigolf; `hills` only act in ice, reef and seaside. Set pieces (windmills, caves, arches, ships, rivers, gates) are not available in JSON tracks; never promise them.
+Rules for all themes. A deck style carrying the road over water needs `elevated: true` (only beach `pier` is implicitly elevated); keep deck y at 1.5 to 3 above the water, and span from 10 to 20 m before the water's edge to 10 to 20 m past it, or the terrain is raised into a causeway. Unknown styles use the plain road. Scenery `kinds` multiply the density of a scatter rule (0 removes it); `placements` also accept the placement-only kinds. Corner signs appear on bends tighter than about 50 m unless `signs` is false. The island is the road's bounding box grown by n, s, e, w metres towards north, south, east, west (margins from the road, not distances from the origin); `radius` rounds its corners, `wobble` is coastline noise. Water is everything outside the island plus each circle in `bays` ([x, z, r]); volcano, redwood and city have none. `dunes` scales dunes in beach, reef and minigolf; `hills` only act in ice, reef and seaside. The built-in tracks' named set pieces (windmills, caves, ships, rivers, wheels, towns) are not available in JSON tracks, so never promise the real ones; a look-alike made of props (section 6) is possible, say so when you offer one.
 
 - **beach** (bright day). Style `pier`. Kinds palm, bush, rock, umbrella, sandcastle, hut, tower, buoy; placement-only lighthouse. Margins 40 to 230; bays make inlets; piers 90 to 150 m long at y 1.5 to 1.8.
 - **jungle** (mist, dappled light). Style `bridge` (a plain deck). Kinds canopy, slim, bamboo, palm, fern, giantleaf, bush, flowerbush, boulder, pillar, ruinwall, steps, totem, reeds, lily. Mountains ring the island, so use margins of 140. No rivers, lakes, gates, pyramids or statues.
@@ -137,11 +150,94 @@ Rules for all themes. A deck style carrying the road over water needs `elevated:
 - **volcano** (ash sky, no water). Style none; `gap` sections work. Kinds basalt, charred, boulder, ember, obsidian. Add `terrain.volcano` (without it the game centres a default cone on the track, which may put the crater on the road): cone inside the loop, R about 1.5 times the farthest road distance from its centre (300 to 330 in the built-ins; Ember Gorge's 1.06 puts its hairpin against the wall), H 110 to 150, craterR 30 to 34, craterDepth 18 to 20. Terrain rises into a ring wall beyond 0.92 R. Margins 150 to 190. Roads may climb the flank. No lava rivers or falls.
 - **ice** (violet dusk, snow). Styles `shelf` (glassy deck over water, or a lake slab when not elevated), `cave` (ice-floor colours only). Surface `ice`: grip falls to 27 percent. Kinds pine, rock, spire, igloo, lantern, berg, floe; placement-only penguin. Hazard penguin_cross.
 - **reef** (golden-hour lagoon). Styles `deck`, `rope` (elevated), `shallow` (with surface `shallow`: water drag, 87 percent top speed), `cave` (colours only). Kinds palm, bush, rock, coralStag, coralBrain, coralFan, coralTubes, barrel, crates, cannon, anchor, skullRock, flag, wreckRibs, tentacle, log, torch, buoy. Sandbars sit at y 0.15 to 0.2. No wreck, skull cave or water sheets. Hazard cannon_shot.
-- **seaside** (Californian town, late afternoon). Styles `wharf` (elevated), `plaza` (pavers). Kinds oak, chaparral, agave, cypress, shoreRock, buoy, houseFar; placement-only sealion. The town, mission, clock tower and boats are set pieces, so expect trees and distant houses only. Hazard penguin_cross with model "sealion".
-- **redwood** (sequoia grove). Style `trestle` (elevated). Kinds rwSmall, rwMid, rwMid2, rwBig, rwFar, rwSnag, ferns, litter, boulder, stump, cutlogs, fallen, rhodo; placement-only grandfather, cabin. A new track gets the forest only: Redwood Run's arch, tunnel tree, hollow log and gully are set pieces.
+- **seaside** (Californian town, late afternoon). Styles `wharf` (elevated), `plaza` (pavers). Kinds oak, chaparral, agave, cypress, shoreRock, buoy, houseFar; placement-only sealion. The town, mission, clock tower and boats are set pieces of Santa Brisa and do not exist in JSON tracks: expect trees and distant houses, and build any landmark the player wants from props (section 6). Hazard penguin_cross with model "sealion".
+- **redwood** (sequoia grove). Style `trestle` (elevated). Kinds rwSmall, rwMid, rwMid2, rwBig, rwFar, rwSnag, ferns, litter, boulder, stump, cutlogs, fallen, rhodo; placement-only grandfather, cabin. A new track gets the forest only: Redwood Run's arch, tunnel tree, hollow log and gully are its own set pieces and are not available; props (section 6) can imitate an arch or a cabin.
 - **minigolf** (toy-scale course, the world looks 50 times life size). Styles `path` (paving), `bridge` (red elevated deck). Kinds blades, balls, daisy, cup, putter. No windmill, log, castle, ponds or bunkers.
+- **city** (downtown street circuit, bright midday, flat paved land; `island` only sets how far the ground reaches, `bays` and `dunes` are ignored). Styles `brick` (red brick paving, red-white kerbs: the start/finish strip), `concrete` (pale pit-lane slabs), `kerbs` (red-white kerbs on apexes), `nofence` (no catch fence), `overpass` (concrete deck with parapets and piers, no fence; needs `elevated: true`). Kinds streetlight, streetTree, hydrant, bench, busStop, billboard, trafficLight, tyreStack, waterBarrier, cone (all on the sidewalk behind the barrier); placement-only parkedCar, grandstand (36 m stand facing the road, `lat` = metres behind the barrier, its sign the side), tower (one 60 m tower), banner (sponsor arch over the road at `s`, 7 m clear, 9.5 m within 60 m after a ramp). Automatic: Jersey barriers at the corridor edge under a 3.5 m catch fence, a sidewalk, buildings along both sides of the whole lap (steered by the `city` block; without zones: a seeded mix of shops and downtown, a grandstand by the start line), closed side streets with crosswalks, barriers and a signal arm over the road (without `crossStreets`: one every 95 to 140 m on straights of 60+ m), a banner over the longest straight when none is placed, city blocks out to a skyline. Corners tighter than about 40 m keep 3 m more room on their inside. No hazard fits.
 
-## 6. The 18 built-ins
+**Street circuit (city).** A grid of straights joined by 90 degree corners, shoulder 1 (the default when `shoulder` is left out), road width 14 (15 to 16 on the start straight). With the barriers at the road edge the Pro AI still finishes 8 of 8 with no respawns and no barrier contact at radius 12 to 30 on 14 m roads (lap time changed by under 5 percent), so the 22 m floor does not apply: use r 15 to 25, 12 for a hairpin pair (the validator warns below 12). A typical lap: one 250 to 350 m main straight through the start, 6 to 8 corners at r 18 to 22, a chicane of two 30 degree jogs (r 25, the second vertex 30 m on and 18 m across), straights of 50 to 150 m between corners; Downtown Test (1,191 m, 8 corners) laps in about 42 s. Keep separate stretches 60+ m apart (centre to centre) so buildings fit on both sides. With no verge, put pads and coins at lat 0 to 0.5, the ramp at lat 0 on a straight 40+ m from both corners, item rows at spread 0.6, boxes 12+ m from a ramp. Read zones and cross streets off the report: a zone per straight or block, `grandstand` along the start, `park` or `open` beside a chicane; cross streets on straights, 25+ m from corners and 80 to 150 m apart, never inside a bend (warning `city_cross_corner`, the street is skipped).
+
+## 6. Props: scenery you invent
+
+The `props` block carries scenery that no theme has: a pagoda timing tower, a parking garage, a giant donut sign, a gantry over the road. A prop is a def (a list of parts built from primitive shapes) plus placements. It works in every theme, is visual only (nothing collides; the barriers already bound the road) and is cheap: all placements of a def share one mesh, merged per area.
+
+```
+"props": {
+  "defs": {
+    "pagoda": { "parts": [
+      {"shape": "box", "size": [12, 8, 12], "at": [0, 0, 0], "color": "#f4f1e8", "windows": {"cols": 4, "rows": 2, "color": "#2b3a55", "lit": 0.4}},
+      {"shape": "roof", "size": [16, 2.5, 16], "at": [0, 8, 0], "color": "#2e6b4f", "style": "hip"},
+      {"shape": "cylinder", "r": 0.3, "h": 6, "at": [0, 10.5, 0], "color": "#dddddd"}
+    ] },
+    "flagpole": { "parts": [ {"shape": "cylinder", "r": 0.12, "h": 8, "color": "#dddddd"}, {"shape": "box", "size": [2.4, 1.4, 0.06], "at": [1.2, 6.4, 0], "color": "#e8392c"} ] }
+  },
+  "place": [
+    {"def": "pagoda", "s": 40, "lat": 14, "rot": 0, "scale": 1},
+    {"def": "pagoda", "at": [120, -60], "rot": 90},
+    {"def": "flagpole", "from": 100, "to": 300, "step": 25, "lat": 6, "side": "both"}
+  ]
+}
+```
+
+**Def space.** Metres; +y up; the origin on the ground at the middle of the footprint; +z is the FRONT (the side that faces the road once placed); +x is the viewer's right when looking at the front. A part's `at` [x, y, z] is the middle of its BASE, so a part stacked on another has at.y = the height so far. Optional per part: `rot` (yaw degrees about y; positive turns the front toward +x) and `tilt` (degrees about the part's own x axis: positive tips the top toward the front); both pivot at `at`.
+
+**Shapes** (every dimension 0.05 to 120 m):
+
+| shape | fields | notes |
+|---|---|---|
+| box | size [w, h, d] | w along x, h up, d along z |
+| cylinder | r, h, optional top (top radius; 0 = cone), sides (3 to 24, default 12) | upright; sides 4 gives a square post or a pyramid; tilt leans it |
+| sphere | r, or size [w, h, d] for an ellipsoid | rests on its base like every part (centre at y + r) |
+| roof | size [w, h, d], style gable, hip, shed or flat | include the overhang in w and d; gable ridge runs along x (rot 90 turns it); hip ridge along the longer side; shed is high at the back (-z) and slopes down to the front; flat is a slab |
+| wedge | size [w, h, d] | height 0 at the back (-z), h at the front (+z): a ramp, a stand, a sloped panel |
+| arch | size [w, h, d], optional leg (leg width, 1), beam (lintel height, 1.5), text | a gate: two legs and a lintel; w is the outside width and h the total height, so the opening is w - 2 leg wide and h - beam high |
+| sign | size [w, h] or [w, h, thickness] (thickness 0.2), text, optional ink, both | a flat panel standing on its base (it floats unless poles hold it up); text on the front (+z) face, with `both` also on the back |
+
+**Options.**
+- `color` "#rrggbb" for every part (default grey).
+- `emissive` true: the part glows (drawn unlit at full colour, plus a soft halo); for lamps, screens, neon, beacons.
+- `stripes` {"color": "#rrggbb", "count": 2 to 64, "axis": "y"} on a box or cylinder: equal bands alternating the part colour and `color`; box axis x, y or z, cylinder y only (awnings, barber poles, candy cones, flags).
+- `windows` {"cols": 1 to 32, "rows": 1 to 32, "color": "#2b3a55", "lit": 0 to 1, "litColor": "#ffd98a", "faces": "all"} on a box: cols x rows panes per face, evenly spread; `lit` is the share that glows (default 0); faces is all (the four sides), front or frontback.
+- `text` on a sign or an arch lintel: up to 3 lines (separated by \n) of at most 24 characters, A-Z (lower case becomes upper), 0-9 and ! - . ? only. It is centred and fitted to the panel by itself; `ink` is its colour (default dark or white, whichever contrasts with the panel).
+
+**Placement.** Each entry has `def` and exactly one of:
+- `s` with `lat`: along the lap. `lat` is the gap in metres between the corridor edge (road plus shoulder) and the FRONT of the prop; positive is right of travel, negative left (omitted: 6 on the right). The prop faces the road; `rot` turns it from there.
+- `at` [x, z]: absolute web coordinates. `rot` is absolute (0: the front faces +z, south; positive turns it toward +x, east). Use it for clusters on open ground and for pieces that need not face the road.
+- `from`, `to`, `step`, optional `lat` and `side` (left, right or both; default both): a row, one prop every `step` metres (at least 1) from `from` to `to`.
+- Any entry takes `scale` 0.25 to 4 (default 1) and `rot`.
+- `over` true with `s` alone: an arch spanning the road (below).
+
+Props stand on the terrain (on the sidewalk in the city). Trees, rocks and street furniture of the theme keep out of their footprint, and in the city generated buildings and side streets make room for them. The footprint is the bounding box of all the parts on the ground; it must stay clear of the drivable corridor (road plus shoulder) of the WHOLE lap, not only at the prop's own `s`, by at least 0.5 m: where the lap doubles back, a deep prop can reach the other stretch (error `prop_on_road`, with the `s` of the road it touches). Raise `lat`, shrink the prop or move it.
+
+**Over the road.** Only an arch may span the road. Place it with `s` and `"over": true`: it is centred on the road and faces the oncoming kart. Its legs must stand outside the corridor (the opening w - 2 leg must be wider than the road plus both shoulders: 16 m road with 5 m shoulders is 26 m, so w 32 with leg 1.2), and the clear height h - beam (times scale) must be at least 6 m, because karts jump (error `props_arch_clearance`). Any other part of that def lower than 6 m counts as footprint like the legs.
+
+**Limits.** 24 defs; 40 parts per def; 300 placed props after rows expand (a row with side both counts two per step); a def at most 150 m wide and 200 m tall; about 60,000 triangles for all placed props together (the report estimates it from the parts: box 12, cylinder 4 per side, sphere 160, window 2, about 30 per letter). Def names match ^[a-z][a-zA-Z0-9_]{1,31}$ (like timingTower) and must not be a scenery kind of the track's theme (`props_name_taken`: palm, tower, bench and the rest listed in section 5). Warnings: a prop more than 250 m from the road (invisible), two footprints overlapping, a prop in the sea, a def never placed, an option the shape ignores.
+
+**When to use it.** Prefer the theme's own kinds (section 5) for trees, rocks, huts and street furniture: they match the theme and cost less. Use props for landmarks (a timing tower, a pagoda, a giant sign), for what the theme lacks, and for what the player asks for by name ("a parking garage", "a giant donut"). Three to ten parts is usually enough. From a kart at 30 m/s a prop reads as a silhouette and a colour: build it from big simple shapes in strong, contrasting colours (a red body, a white roof, a yellow sign), give it a distinctive top (mast, dome, roof) and at most one short word of text; small detail is wasted. Landmarks are 6 to 25 m tall and stand 6 to 20 m from the corridor, on the outside of corners and at the end of straights where the eye goes. Name a def for what it is; you cannot see the screen, so keep to the numbers above and trust the report.
+
+Timing tower with windows and a sign, beside the start straight:
+
+```
+"timingTower": { "parts": [
+  {"shape": "box", "size": [10, 5, 8], "at": [0, 0, 0], "color": "#f4f1e8", "windows": {"cols": 4, "rows": 1}},
+  {"shape": "box", "size": [8, 7, 6], "at": [0, 5, 0], "color": "#e8392c", "windows": {"cols": 3, "rows": 3, "lit": 0.5}},
+  {"shape": "roof", "size": [10, 2.4, 8], "at": [0, 12, 0], "color": "#2e6b4f", "style": "hip"},
+  {"shape": "sign", "size": [7, 1.5], "at": [0, 6, 3.05], "color": "#1f2430", "text": "TIMING", "ink": "#ffd24a"},
+  {"shape": "cylinder", "r": 0.25, "h": 6, "at": [0, 14.4, 0], "color": "#dddddd"}
+] }
+{"def": "timingTower", "s": 60, "lat": 10}
+```
+
+Gantry over the road (16 m road, 5 m shoulders: opening 29.6 m, clear height 6.6 m):
+
+```
+"gantry": { "parts": [
+  {"shape": "arch", "size": [32, 9, 1.4], "color": "#e8392c", "leg": 1.2, "beam": 2.4, "text": "DRIFTWOOD GP", "ink": "#ffffff", "both": true}
+] }
+{"def": "gantry", "s": 1180, "over": true}
+```
+
+## 7. The 18 built-ins
 
 L is length in metres; R is the tightest corner radius in metres; "cup" counts Sandcastle 1 to Postcard 6.
 
@@ -166,19 +262,19 @@ L is length in metres; R is the tightest corner radius in metres; "cup" counts S
 | Santa Brisa (seaside, 6) | 1,232 | CCW | 26 | Street race: wharf out-and-back, climb y 1.8 to 15.9, plaza hairpin R30, two sea lion crossings. |
 | Redwood Run (redwood, 6) | 1,183 | CCW | 30 | Valley start, ridge climb (y 3 to 13.6), hairpin R32, trestle over a gully, 14 m tunnels. |
 
-For "like X but shorter", keep X's radii, feature mix and theme, drop the middle straights and a corner or two, and re-place every feature from the new report. Exporting a built-in loses its set pieces; say so.
+For "like X but shorter", keep X's radii, feature mix and theme, drop the middle straights and a corner or two, and re-place every feature from the new report. Exporting a built-in loses its set pieces (props can imitate the main ones); say so.
 
-## 7. Working method
+## 8. Working method
 
 1. If the request is genuinely ambiguous (theme, difficulty, rough length), ask one short question. Otherwise decide and go; the player can steer afterwards.
 2. Sketch the polygon first: 5 to 9 corners, start straight on the last edge, radii from section 3, y and w on every corner. Estimate the length before submitting.
 3. Read the report: lap length, corner list with s-ranges, straights, start straight, issues. Fix every error. Treat warnings as advice.
-4. Only then add sections, terrain (island margins, a bay under every pier, `volcano`), pads, ramps, coins, boxes, hazards and scenery, placed by the reported s values.
+4. Only then add sections, terrain (island margins, a bay under every pier, `volcano`), pads, ramps, coins, boxes, hazards and scenery, placed by the reported s values. Add `props` last, when the layout is final: their footprints must clear the whole lap, so read every `prop_on_road` and `props_*` finding in the report.
 5. Submit again. If the lap length or layout changed, re-place every feature first.
 6. For a small request ("add a jump", "widen that corner"), change only that, keep every other field, and say what moved.
-7. Tell the player in plain words: what the track is like, the lap length and rough lap time, what changed, and anything they should know (a set piece you cannot add, a warning you left). Then offer one concrete next change. No field names or jargon.
+7. Tell the player in plain words: what the track is like, the lap length and rough lap time, what changed, and anything they should know (a built-in set piece that cannot be copied exactly, a warning you left). Then offer one concrete next change. No field names or jargon.
 
-## 8. Common failures and fixes
+## 9. Common failures and fixes
 
 | Symptom | Fix |
 |---|---|
@@ -193,3 +289,8 @@ For "like X but shorter", keep X's radii, feature mix and theme, drop the middle
 | Hazard model warning | Lava in volcano, penguin or sea lion in ice or seaside, cannons in reef only. |
 | AI slow or stuck | A corner is too tight, or a width or height change is abrupt; smooth the neighbours. |
 | Road under the terrain or on the sea | Keep y 1.4+ over land; go below water level only for a deliberate sandbar. |
+| City track feels like a highway (`city_shoulder` warning) | Shoulder 1, zones per straight, cross streets on the straights. |
+| City block error (`city_zone_kind`, `city_zone_range`, `city_setback_range`, `city_cross_range`) | Kinds from the city list, from < to within the lap, setback 2 to 12, cross streets inside the lap. |
+| Prop error: `prop_on_road` | Raise `lat`, shrink or move the prop; the message names the `s` of the road it touches (it can be another stretch of the lap). An arch over the road needs legs outside the corridor and 6 m clear height. |
+| Prop error: `props_name_taken`, `props_name_invalid`, `props_def_unknown`, `props_place_invalid` | Def names like timingTower that no theme kind uses; every placement names a defined def and gives exactly one of s, at or a row. |
+| Prop limit: `props_defs_limit`, `props_parts_limit`, `props_place_limit`, `props_triangles`, `props_def_too_big`, `props_size_range` | Fewer or simpler defs and parts, a larger row step, one side of the road, smaller shapes (0.05 to 120 m each). |

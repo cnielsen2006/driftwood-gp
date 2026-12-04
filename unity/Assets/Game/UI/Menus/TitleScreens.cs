@@ -59,6 +59,7 @@ namespace DriftwoodGP.Menus
             var garage = MK.Btn("Garage", MK.Sea, 24.8f, () => g.ShowScreen("garage"), "garage", Parts.Icon(Icons.Garage, 24.8f)); garage.Popp(); garage.style.width = 160f; garage.style.flexShrink = 0f; garage.style.paddingLeft = 8f; garage.style.paddingRight = 8f; garage.style.marginRight = 12.8f;
             var settings = MK.Btn("Settings", MK.Leaf, 24.8f, () => g.ShowScreen("settings", new MenuArgs { from = "title" }), "settings", Parts.Icon(Icons.Gear, 24.8f)); settings.Popp(); settings.style.width = 160f; settings.style.flexShrink = 0f; settings.style.paddingLeft = 8f; settings.style.paddingRight = 8f;
             row.Add(garage); row.Add(settings); btns.Add(row);
+            var designer = MK.Btn("Track Designer", Hex.Srgb(0x8e6bd8), 24.8f, () => g.ShowScreen("designer"), "designer", Parts.Icon(Icons.Wrench, 24.8f)); designer.Popp(); designer.style.marginTop = 12.8f; designer.style.paddingLeft = 8f; designer.style.paddingRight = 8f; btns.Add(designer);
             Action askQuit = () => MenuSystem.Confirm("Quit game?", "Leave Driftwood GP and close the window?", ok => { if (ok) Game.QuitApplication(); }, "Quit", "Stay", true);
             if (!Application.isMobilePlatform)       // phones leave through the OS; desktop gets a Quit button and Esc / B ask the same question
             {
@@ -103,10 +104,8 @@ namespace DriftwoodGP.Menus
             var cup = mk("cup", Hex.Srgb(0xffe1db), Icons.Trophy("gold"), "Championship", "Race a full cup against seven rivals and fight for the trophy.", trophies.ToString(), " / " + maxTrophies + " trophies", () => { meta.draft.mode = "cup"; g.ShowScreen("cups"); }, -1.2f);
             var quick = mk("quick", Hex.Srgb(0xd9f4fb), Icons.Flag, "Quick Race", "Pick any unlocked track, set the laps, and go.", null, "Any track • 1–5 laps", () => { meta.draft.mode = "quick"; g.ShowScreen("tracks", new MenuArgs { mode = "quick" }); }, 0.8f);
             var tt = mk("tt", Hex.Srgb(0xfff0a6), Icons.Stopwatch, "Time Trial", "Solo against the clock with three chilis. Beat your own ghost.", records.ToString(), " records set", () => { meta.draft.mode = "tt"; g.ShowScreen("tracks", new MenuArgs { mode = "tt" }); }, -0.6f);
-            int mine = Designer.CustomTracks.UserIds.Count;
-            var designer = mk("designer", Hex.Srgb(0xe9dcff), Icons.Wrench, "Track Designer", "Chat with an AI designer to build a track of your own, then race it.", mine.ToString(), mine == 1 ? " track of yours" : " tracks of yours", () => g.ShowScreen("designer"), 1.0f);
             cup.Default();
-            cards.Add(cup); cards.Add(quick); cards.Add(tt); cards.Add(designer);
+            cards.Add(cup); cards.Add(quick); cards.Add(tt);
             var grid = MK.Row(0, Align.Center); grid.style.flexGrow = 1f; grid.style.minHeight = 0f; grid.style.paddingLeft = 8f; grid.style.paddingRight = 8f;
             for (int i = 0; i < cards.Count; i++) { var c = cards[i]; c.style.flexGrow = 1f; c.style.flexBasis = 0f; c.style.minWidth = 0f; if (i > 0) c.style.marginLeft = 17.6f; grid.Add(c); }
             Action back = () => g.ShowScreen("title");

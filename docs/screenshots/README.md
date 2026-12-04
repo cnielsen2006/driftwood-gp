@@ -18,7 +18,7 @@ Track Designer shots (`designer-*.jpg`, used in the README's Track Designer sect
 ```
 mkdir -p $S/designer-race $S/designer-menus
 $X -autostart -track lighthouse_point -autopilot -seconds 50 -shotCount 12 -shots $S/designer-race
-$X -shots $S/designer-menus -script "screen:mode;wait:3;shot:mode;screen:designerDemo;wait:3;shot:designer;screen:designerConnect;wait:3;shot:connect"
+$X -shots $S/designer-menus -script "screen:title;wait:3;shot:mode;screen:designerDemo;wait:3;shot:designer;screen:designerConnect;wait:3;shot:connect"
 ```
 
 `designerDemo` and `designerConnect` use a canned chat and a pretend signed-in Claude Code: nothing is started or sent, and no real key or settings file is touched.

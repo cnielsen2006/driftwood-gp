@@ -126,14 +126,17 @@ namespace DriftwoodGP.Tests
 
         // ------------------------------------------------------------------ the mode screen
         [UnityTest]
-        public IEnumerator ModeScreenShowsFourCardsThatFit()
+        public IEnumerator ModeScreenShowsThreeCardsThatFitAndTheTitleHasTheDesignerButton()
         {
             yield return Boot();
             G.ShowScreen("mode", null, true); yield return Frames(30);
-            var cards = G.ui.Query<VisualElement>(className: "mode-card").ToList(); Assert.AreEqual(4, cards.Count, "Championship, Quick Race, Time Trial, Track Designer");
-            foreach (var k in new[] { "cup", "quick", "tt", "designer" }) Assert.IsNotNull(Sys.nav.ByKey(k), "card " + k);
+            var cards = G.ui.Query<VisualElement>(className: "mode-card").ToList(); Assert.AreEqual(3, cards.Count, "Championship, Quick Race, Time Trial");
+            foreach (var k in new[] { "cup", "quick", "tt" }) Assert.IsNotNull(Sys.nav.ByKey(k), "card " + k);
+            Assert.IsNull(Sys.nav.ByKey("designer"), "the Track Designer lives on the title screen, not the mode screen");
             var panel = G.ui.worldBound;
             foreach (var c in cards) { var r = c.worldBound; Assert.GreaterOrEqual(r.xMin, panel.xMin - 1f, "card inside the screen (left)"); Assert.LessOrEqual(r.xMax, panel.xMax + 1f, "card inside the screen (right)"); Assert.Greater(r.width, 150f); }
+            G.ShowScreen("title", null, true); yield return Frames(30);
+            Assert.IsNotNull(Sys.nav.ByKey("designer"), "Track Designer button on the title screen");
             Click("designer"); yield return WaitScreen("designer");
             AssertNoErrors();
         }
@@ -250,7 +253,7 @@ namespace DriftwoodGP.Tests
             yield return KeyTap(Key.Escape);
             Assert.AreEqual("designer", G.screen, "the first Escape only leaves the field"); Assert.IsFalse(Sys.nav.TextEditing);
             // ... and then navigation works again: the next Escape goes back
-            yield return KeyTap(Key.Escape); yield return WaitScreen("mode");
+            yield return KeyTap(Key.Escape); yield return WaitScreen("title");
             AssertNoErrors();
         }
 

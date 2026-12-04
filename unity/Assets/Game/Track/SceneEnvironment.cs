@@ -7,6 +7,8 @@
 //
 // Props: the web game draws each prop kind as one InstancedMesh; here all instances of a kind are merged into ONE static mesh (instance
 // transform and colour tint baked into the vertices), one draw call per kind (+1 for glow). Scenery set pieces: theme.decorate().
+// Designer props (the JSON `props` block, TrackProps / PropGeo) join the same batching under the kinds "prop:<def>" (one built mesh per def shared by all its instances); their
+// footprints also keep the theme's scatter rules (palms, rocks, street furniture) from standing inside them, and emissive parts get a halo sprite.
 using System;
 using System.Collections.Generic;
 using UnityEngine;
@@ -165,6 +167,7 @@ namespace DriftwoodGP
             var group = new GameObject("props");
             var sc = track.def.scenery; float density = sc.density * propDensity; float L = track.length;
             var lists = new Dictionary<string, List<Inst>>(); var order = new List<string>();
+            var propInsts = TrackProps.Instances(track, TrackProps.Of(track.def), PropsDef.MaxInstances); var propCircles = new List<Vector3>(); foreach (var pi in propInsts) foreach (var b in pi.pieces) propCircles.Add(new Vector3(b.c.x, b.c.y, b.Radius));
             Action<string, Inst> push = (kind, o) => { List<Inst> a; if (!lists.TryGetValue(kind, out a)) { lists[kind] = a = new List<Inst>(); order.Add(kind); } a.Add(o); };
             foreach (var rule in theme.props)
             {
@@ -189,6 +192,7 @@ namespace DriftwoodGP
                     if (field.NearestClearance(x, z) < rule.clear) continue;
                     bool blocked = false;
                     foreach (var cz in sc.clearZones) { float cx = -cz.x; if ((x - cx) * (x - cx) + (z - cz.z) * (z - cz.z) < (cz.r + rule.clear) * (cz.r + rule.clear)) { blocked = true; break; } }
+                    if (!blocked) foreach (var pc in propCircles) if ((x - pc.x) * (x - pc.x) + (z - pc.y) * (z - pc.y) < (pc.z + rule.clear) * (pc.z + rule.clear)) { blocked = true; break; }
                     if (blocked) continue;
                     long key = (long)Math.Floor(x / gap) * 100003L + (long)Math.Floor(z / gap);
                     if (hash.Contains(key)) continue;
@@ -222,12 +226,25 @@ namespace DriftwoodGP
                 float x, z;
                 if (pl.hasAt) { x = -pl.atX; z = pl.atZ; }
                 else { var fr = track.FrameAt(pl.s); float lat = (pl.lat >= 0f ? 1f : -1f) * (fr.corridor + Mathf.Abs(pl.lat)); x = fr.pos.x + fr.r.x * lat; z = fr.pos.z + fr.r.z * lat; }
-                push(pl.kind, new Inst { x = x, y = field.Height(x, z) - 0.1f, z = z, rot = Coord.Angle(pl.rot), scale = pl.scale, tilt = 0f, seed = 0.5f });
+                push(pl.kind, new Inst { x = x, y = theme.placeY != null ? theme.placeY(track, field, x, z) : field.Height(x, z) - 0.1f, z = z, rot = Coord.Angle(pl.rot), scale = pl.scale, tilt = 0f, seed = 0.5f });
             }
+
+            // designer props: one built mesh per def (shared by all instances), the instances join the same per-cell batching below
+            var builtProps = new Dictionary<string, BuiltProp>();
+            foreach (var pi in propInsts)
+            {
+                string key = "prop:" + pi.def.name; BuiltProp bp;
+                if (!builtProps.TryGetValue(key, out bp)) { try { bp = PropGeo.Build(pi.def); } catch (Exception) { bp = null; } builtProps[key] = bp; }
+                if (bp == null) continue;
+                push(key, new Inst { x = pi.x, y = TrackProps.GroundY(track, field, theme, pi), z = pi.z, rot = pi.yaw, scale = pi.scale, tilt = 0f, seed = 0.5f });
+            }
+            var halos = new List<GlowPt>();
 
             foreach (var kind in order)
             {
-                var list = lists[kind]; var spec = theme.builders[kind];
+                var list = lists[kind]; BuiltProp bp = null; PropBuilder spec;
+                if (builtProps.TryGetValue(kind, out bp)) { var b0 = bp; spec = new PropBuilder { make = () => b0.lit, glow = b0.glow.Triangles > 0 ? (Func<Mesher>)(() => b0.glow) : null }; }
+                else spec = theme.builders[kind];
                 var src = spec.make();
                 Mesher glowSrc = spec.glow != null ? spec.glow() : null;
                 // merged per grid cell (MeshChunker): the camera culls whole cells instead of drawing every palm of the track every frame
@@ -241,6 +258,7 @@ namespace DriftwoodGP
                     long key = cellSize > 0f ? (long)MeshChunker.CellOf(o.x, cellSize) * 100003L + MeshChunker.CellOf(o.z, cellSize) : 0L;
                     Mesher m1; if (!cells.TryGetValue(key, out m1)) { cells[key] = m1 = new Mesher(); cellOrder.Add(key); if (glowSrc != null) glowCells[key] = new Mesher(); }
                     m1.AppendTransformed(src, M, tint);
+                    if (bp != null && halos.Count < 400) foreach (var h in bp.halos) halos.Add(new GlowPt(M.MultiplyPoint3x4(h.pos), h.color, h.size * o.scale));
                     if (glowSrc != null) glowCells[key].AppendTransformed(glowSrc, M, tint);
                 }
                 Material mat = spec.unlit ? DWMaterials.Unlit(null, true, spec.doubleSided, 0f, 0f, "unlitprop" + (spec.doubleSided ? "D" : "")) : DWMaterials.Lit(spec.doubleSided, Gfx.Enhanced);     // (web props do not receive shadows; the enhanced look grounds them)
@@ -257,6 +275,11 @@ namespace DriftwoodGP
                     }
                     ci++;
                 }
+            }
+            if (halos.Count > 0)
+            {
+                float lum = Hex.Linear(theme.sky.horizon).grayscale;
+                Glow.Points(halos, new GlowOptions { twinkle = 0f, fogNear = 90f, fogFar = 420f, bias = Mathf.Lerp(0.06f, 0.3f, Mathf.Clamp01(lum * 3f)) }, group.transform, "propHalos");
             }
             return group;
         }

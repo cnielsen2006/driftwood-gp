@@ -11,6 +11,10 @@
 //               item_rows_few item_rows_close coin_outside_road coin_gap_high coin_wrong_level coin_in_hazard respawn_bad gap_no_ramp gap_runup
 //               feature_in_corner feature_overlap feature_off_road few_pads few_coins section_range
 //   theme     : style_unknown surface_unknown hazard_unknown hazard_theme scenery_kind_unknown placement_kind_unknown terrain_island road_on_water
+//   city      : city_theme city_setback_range city_zone_kind city_zone_range city_cross_range city_cross_corner (warning) city_shoulder (warning)
+//   props     : props_defs_limit props_parts_limit props_place_limit props_triangles props_name_invalid props_name_taken props_empty_def props_shape_unknown props_style_unknown props_part_invalid
+//               props_color_invalid props_size_range props_def_too_big props_def_unknown props_place_invalid props_scale_range props_over_invalid props_arch_clearance prop_on_road
+//               props_option_ignored (warning) props_text_char (warning) props_unused_def (warning) prop_far (warning) prop_overlap (warning) prop_in_water (warning)
 //   simulation: ai_dnf ai_respawns ai_slow ai_timeout
 //   loading   : json_too_large json_malformed json_type json_limits json_unknown_key missing_field format_version path_invalid path_radius_clamped (see TrackJson)
 using System;
@@ -82,7 +86,8 @@ namespace DriftwoodGP.Designer
                 foreach (var i in issues) if (i.severity == "error") sb.Append("  ERROR [").Append(i.code).Append("] ").Append(i.s >= 0f ? "s=" + N(i.s) + " " : "").Append(i.message).Append('\n');
                 foreach (var i in issues) if (i.severity != "error") sb.Append("  warning [").Append(i.code).Append("] ").Append(i.s >= 0f ? "s=" + N(i.s) + " " : "").Append(i.message).Append('\n');
             }
-            if (simulated) sb.Append("AI check (Pro level, 8 karts): ").Append(aiFinished).Append("/8 finished, ").Append(aiRespawns).Append(" respawns, lap time about ").Append(N(aiLapSeconds, 1)).Append(" s\n");
+            if (simulated) sb.Append("AI check (Pro level, 8 karts): ").Append(aiFinished).Append("/8 finished, ").Append(aiRespawns).Append(" respawns, lap time about ").Append(N(aiLapSeconds, 1)).Append(" s")
+                .Append(stats.ContainsKey("aiWallContactPct") ? ", touching a barrier " + N(stats["aiWallContactPct"], 1) + " % of the time (" + N(stats["aiWallHitsPerLap"], 1) + " hard hits per kart and lap)" : "").Append('\n');
             else if (ok) sb.Append("AI check: not run\n");
             return sb.ToString();
         }
@@ -182,7 +187,7 @@ namespace DriftwoodGP.Designer
                 if (t != null)
                 {
                     Geometry(t, def, rep, acc); SelfProximity(t, def, rep, acc); Start(t, rep, acc);
-                    Features(t, def, rep, acc); ThemeChecks(t, def, rep, acc); TerrainChecks(t, def, rep, acc);
+                    Features(t, def, rep, acc); ThemeChecks(t, def, rep, acc); CityChecks(t, def, rep, acc); PropChecks(t, def, rep, acc); TerrainChecks(t, def, rep, acc);
                     if (simulate && acc.rep.ErrorCount == 0) Simulate(t, rep, acc);
                 }
             }
@@ -206,7 +211,7 @@ namespace DriftwoodGP.Designer
         {
             if (!IdOk(d.id)) a.Error("id_invalid", "id \"" + d.id + "\" is not valid: use 3-32 characters, lowercase letters, digits and _, starting with a letter (like palm_loop)");
             if (string.IsNullOrWhiteSpace(d.name) || d.name.Length > TrackRules.MaxNameLength) a.Error("name_invalid", "name must be 1-" + TrackRules.MaxNameLength + " characters");
-            if (!Themes.Has(d.theme)) a.Error("theme_unknown", "theme \"" + d.theme + "\" does not exist; use beach, jungle, night, volcano, ice, reef, seaside, redwood or minigolf");
+            if (!Themes.Has(d.theme)) a.Error("theme_unknown", "theme \"" + d.theme + "\" does not exist; use beach, jungle, night, volcano, ice, reef, seaside, redwood, minigolf or city");
             if (d.laps < TrackRules.MinLaps || d.laps > TrackRules.MaxLaps) a.Error("laps_range", "laps must be " + TrackRules.MinLaps + "-" + TrackRules.MaxLaps + " (got " + d.laps + ")");
             if (!Fin(d.shoulder) || d.shoulder < 0f || d.shoulder > TrackRules.MaxShoulder) a.Error("shoulder_range", "shoulder must be 0-" + TrackRules.MaxShoulder + " m (got " + d.shoulder + ")");
             var p = d.points;
@@ -541,9 +546,210 @@ namespace DriftwoodGP.Designer
             if (isl.n < 0f || isl.s < 0f || isl.e < 0f || isl.w < 0f || isl.radius < 0f || isl.n > 1500f || isl.s > 1500f || isl.e > 1500f || isl.w > 1500f) a.Warn("terrain_island", "terrain.island margins should be 0-1500 m");
         }
 
+        /// <summary>The `city` block (CityDef) and the street-circuit shoulder. A cross street inside a tight bend is only skipped by the theme, hence a warning.</summary>
+        static void CityChecks(Track t, TrackDef d, TrackReport rep, Acc a)
+        {
+            var cd = TrackExtra.Get<CityDef>(d.extra, "city"); float L = t.length;
+            if (d.theme == "city" && d.shoulder > 2.5f) a.Warn("city_shoulder", "shoulder " + Fm(d.shoulder, 1) + " m puts the barriers " + Fm(d.shoulder, 1) + " m beyond the road edge; a street circuit has them at the edge: use shoulder 1 (0.9-1.5)");
+            if (cd == null) return;
+            if (d.theme != "city") { a.Warn("city_theme", "the city block only acts in the city theme (ignored on " + d.theme + ")"); return; }
+            if (!Fin(cd.setback) || cd.setback < CityDef.MinSetback || cd.setback > CityDef.MaxSetback) a.Error("city_setback_range", "city.setback " + Fm(cd.setback, 1) + " m is out of range; use " + N0(CityDef.MinSetback) + "-" + N0(CityDef.MaxSetback) + " m (metres from the barrier to the building fronts)");
+            for (int i = 0; i < cd.zones.Count; i++)
+            {
+                var z = cd.zones[i];
+                if (z.kind == null || Array.IndexOf(CityDef.Kinds, z.kind) < 0) a.Error("city_zone_kind", "city.zones[" + i + "] kind \"" + z.kind + "\" is unknown; use " + string.Join(", ", CityDef.Kinds));
+                if (!Fin(z.from) || !Fin(z.to) || !(z.from < z.to) || z.from < 0f || z.to > L + 1f) a.Error("city_zone_range", "city.zones[" + i + "] (" + N0(z.from) + "-" + N0(z.to) + ") must have from < to and lie within 0-" + N0(L) + " (the lap length)", z.from >= 0f && z.from < L ? z.from : -1f);
+            }
+            if (cd.crossStreets != null)
+                foreach (float s in cd.crossStreets)
+                {
+                    if (!Fin(s) || s < 0f || s >= L) { a.Error("city_cross_range", "city.crossStreets value " + N0(s) + " is outside the lap (0 to " + N0(L) + " m)"); continue; }
+                    float k = CityTheme.CurvMax(t, s, 12f);
+                    if (k > 1f / 60f) a.Warn("city_cross_corner", "the cross street at s=" + N0(s) + " lies in a bend (radius " + N0(1f / k) + " m) and is skipped; put cross streets on straights (radius 60+ m within 12 m of s)", s);
+                }
+        }
+
+        // ------------------------------------------------------------------ data-defined props (the `props` block)
+        static bool NameOk(string n)
+        {
+            if (n == null || n.Length < 2 || n.Length > 32 || n[0] < 'a' || n[0] > 'z') return false;
+            foreach (char c in n) if (!((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '_')) return false;
+            return true;
+        }
+        static bool ColorOk(string c) { int h; return PropGeo.ParseHex(c, out h); }
+        static string Dim(float v) { return v.ToString("0.##", CultureInfo.InvariantCulture); }
+
+        static void PropChecks(Track t, TrackDef d, TrackReport rep, Acc a)
+        {
+            var P = TrackProps.Of(d); if (P == null) return;
+            var theme = Themes.Has(d.theme) ? Themes.Get(d.theme) : null; float L = t.length;
+            var kinds = new HashSet<string>(); if (theme != null) { foreach (var k in theme.builders.Keys) kinds.Add(k); foreach (var r in theme.props) kinds.Add(r.kind); }
+            if (P.defs.Count > PropsDef.MaxDefs) a.Error("props_defs_limit", "props.defs has " + P.defs.Count + " defs; the limit is " + PropsDef.MaxDefs + ". Merge similar props or drop the least important ones");
+            var good = new HashSet<string>(); var tris = new Dictionary<string, int>(); var names = new List<string>();
+            foreach (var pd in P.defs)
+            {
+                string pre = "props.defs." + pd.name; bool ok = true; names.Add(pd.name);
+                if (!NameOk(pd.name)) { a.Error("props_name_invalid", pre + ": the def name must match ^[a-z][a-zA-Z0-9_]{1,31}$ (lowercase first letter, then letters, digits or _; 2-32 characters; like timingTower)"); ok = false; }
+                else if (kinds.Contains(pd.name)) { a.Error("props_name_taken", pre + ": \"" + pd.name + "\" is already a scenery kind of the " + d.theme + " theme; pick another name (for example " + pd.name + "2) or use the theme's own kind in scenery.placements"); ok = false; }
+                if (pd.parts.Count == 0) { a.Error("props_empty_def", pre + ": the def has no parts; give it 1-" + PropsDef.MaxParts + " parts"); ok = false; }
+                if (pd.parts.Count > PropsDef.MaxParts) { a.Error("props_parts_limit", pre + ": " + pd.parts.Count + " parts; the limit is " + PropsDef.MaxParts + ". Merge parts (one wide box instead of a row of boxes) or split the def in two"); ok = false; }
+                for (int i = 0; i < pd.parts.Count && i < PropsDef.MaxParts + 1; i++) if (!PropPartChecks(pd.parts[i], pre + ".parts[" + i + "]", a)) ok = false;
+                Vector3 lo, hi;
+                if (ok && PropGeo.DefBounds(pd, out lo, out hi))
+                {
+                    float w = hi.x - lo.x, dp = hi.z - lo.z, h = hi.y - lo.y;
+                    if (w > PropsDef.MaxWidth || dp > PropsDef.MaxWidth || h > PropsDef.MaxHeight) { a.Error("props_def_too_big", pre + ": the def measures " + Dim(w) + " x " + Dim(h) + " x " + Dim(dp) + " m (width x height x depth); the limit is " + Dim(PropsDef.MaxWidth) + " m wide and " + Dim(PropsDef.MaxHeight) + " m tall. Scale it down or move parts closer together"); ok = false; }
+                }
+                if (ok) { good.Add(pd.name); tris[pd.name] = PropGeo.Tris(pd); }
+            }
+            // placements
+            long instances = 0, triangles = 0; var used = new HashSet<string>(); var valid = new List<int>();
+            for (int i = 0; i < P.place.Count; i++)
+            {
+                var pl = P.place[i]; string pre = "props.place[" + i + "]"; bool ok = true;
+                var def = P.Def(pl.def);
+                if (def == null) { a.Error("props_def_unknown", pre + ": def \"" + pl.def + "\" is not defined in props.defs; defined: " + (names.Count == 0 ? "none" : string.Join(", ", names.ToArray()))); continue; }
+                used.Add(pl.def);
+                int modes = (pl.hasS ? 1 : 0) + (pl.hasAt ? 1 : 0) + (pl.hasRow ? 1 : 0);
+                if (modes != 1) { a.Error("props_place_invalid", pre + ": give exactly one of s (with lat), at [x, z], or a row (from, to, step); this one has " + modes); ok = false; }
+                if (!Fin(pl.scale) || pl.scale < PropsDef.MinScale || pl.scale > PropsDef.MaxScale) { a.Error("props_scale_range", pre + ": scale " + Dim(pl.scale) + " is out of range; use " + Dim(PropsDef.MinScale) + "-" + Dim(PropsDef.MaxScale)); ok = false; }
+                if (!Fin(pl.rot) || (pl.lat.HasValue && !Fin(pl.lat.Value))) { a.Error("props_place_invalid", pre + ": rot / lat must be finite numbers"); ok = false; }
+                long n = 1;
+                if (pl.hasS) { if (!Fin(pl.s)) ok = false; else CheckS(a, pre, pl.s, pl.s, L); }
+                if (pl.hasAt && (!Fin(pl.atX) || !Fin(pl.atZ) || Mathf.Abs(pl.atX) > TrackJson.MaxCoord || Mathf.Abs(pl.atZ) > TrackJson.MaxCoord)) { a.Error("props_place_invalid", pre + ": at must be finite and within +-" + TrackJson.MaxCoord); ok = false; }
+                if (pl.hasRow)
+                {
+                    if (pl.side != "left" && pl.side != "right" && pl.side != "both") { a.Error("props_place_invalid", pre + ": side \"" + pl.side + "\" is unknown; use left, right or both"); ok = false; }
+                    if (!Fin(pl.from) || !Fin(pl.to) || !Fin(pl.step) || pl.step < 1f || pl.to < pl.from) { a.Error("props_place_invalid", pre + ": a row needs from <= to and step >= 1 m (got " + Dim(pl.from) + " to " + Dim(pl.to) + " every " + Dim(pl.step) + ")"); ok = false; }
+                    else { CheckS(a, pre + " row", pl.from, pl.to, L); n = (long)TrackProps.RowCount(pl) * TrackProps.RowSides(pl); }
+                }
+                if (pl.over)
+                {
+                    PropPart arch = null; foreach (var pt in def.parts) if (pt.shape == "arch") { arch = pt; break; }
+                    if (!pl.hasS) { a.Error("props_over_invalid", pre + ": over needs a single placement by s (not at, not a row)"); ok = false; }
+                    else if (arch == null) { a.Error("props_over_invalid", pre + ": only an arch may span the road; def \"" + pl.def + "\" has no arch part. Use an arch (a gate: two legs and a lintel) or drop over"); ok = false; }
+                    else
+                    {
+                        float w, h, dd; float leg, beam; bool any = false; float clear = 1e9f;
+                        foreach (var pt in def.parts) if (pt.shape == "arch" && PropGeo.Extents(pt, out w, out h, out dd)) { PropGeo.ArchDims(pt, w, h, out leg, out beam); clear = Mathf.Min(clear, (pt.at[1] + h - beam) * pl.scale); any = true; }
+                        if (any && clear < PropsDef.OverClear) { a.Error("props_arch_clearance", pre + ": the arch's clear height over the road is " + Dim(clear) + " m; karts jump, so it must be at least " + Dim(PropsDef.OverClear) + " m (raise the arch's h, shrink its beam, or raise scale)"); ok = false; }
+                    }
+                }
+                instances += n; int tr; if (tris.TryGetValue(pl.def, out tr)) triangles += (long)tr * n;
+                if (ok && good.Contains(pl.def)) valid.Add(i);
+            }
+            foreach (var n2 in good) if (!used.Contains(n2)) a.Warn("props_unused_def", "props.defs." + n2 + ": the def is never placed (add it to props.place or delete it)");
+            if (instances > PropsDef.MaxInstances) a.Error("props_place_limit", "props.place expands to " + instances + " placed props (rows count one per step and side); the limit is " + PropsDef.MaxInstances + ". Use a larger step, one side, or a shorter row");
+            if (triangles > PropsDef.MaxTriangles) a.Error("props_triangles", "the props add up to about " + triangles + " triangles (estimated from their parts: box 12, cylinder 4 per side, sphere 160, window 2, text 30 per letter); the limit is " + PropsDef.MaxTriangles + ". Use fewer parts, fewer windows or fewer placements");
+            rep.stats["propInstances"] = instances; rep.stats["propTriangles"] = triangles;
+            if (instances > PropsDef.MaxInstances || valid.Count == 0) return;
+
+            // footprints against the whole lap
+            var sub = new PropsDef(); sub.defs = P.defs; foreach (int i in valid) sub.place.Add(P.place[i]);
+            var inst = TrackProps.Instances(t, sub, PropsDef.MaxInstances + 1);
+            TerrainField field = null; if (theme != null && theme.water != null) { try { field = TerrainField.Create(t, theme); } catch (Exception) { field = null; } }
+            for (int k = 0; k < inst.Count; k++)
+            {
+                var o = inst[k]; int pi = P.place.IndexOf(o.place); string what = "props.place[" + pi + "] (def " + o.def.name + (float.IsNaN(o.s) ? "" : ", s=" + N0(o.s)) + ")";
+                foreach (var b in o.pieces)
+                {
+                    float atS; float c = TrackProps.Clearance(t, b, out atS);
+                    if (c < PropsDef.RoadMargin)
+                    {
+                        a.Error("prop_on_road", what + " stands on the drivable road: its footprint is " + (c < 0f ? "inside the corridor by " + Dim(-c) : "only " + Dim(c) + " from the corridor edge") + " m near s=" + N0(atS) + " (the road plus its shoulder; any part of the lap counts, not only the placement's own s). Move it outward: raise lat" + (o.over ? ", or widen the arch so its legs stand outside the corridor" : " or shrink the prop") + " (keep at least " + Dim(PropsDef.RoadMargin) + " m clear)", atS);
+                        break;
+                    }
+                }
+                if (TrackProps.RoadDistance(t, o.x, o.z) > PropsDef.FarDistance) a.Warn("prop_far", what + " is more than " + N0(PropsDef.FarDistance) + " m from the road, so it is invisible from the track; move it closer or delete it", float.IsNaN(o.s) ? -1f : o.s);
+                if (field != null && field.Sdf(o.x, o.z) < 0f) a.Warn("prop_in_water", what + " stands in the sea (this theme has water there); move it onto land", float.IsNaN(o.s) ? -1f : o.s);
+            }
+            for (int i = 0; i < inst.Count; i++)
+                for (int j = i + 1; j < inst.Count; j++)
+                {
+                    bool hit = false; foreach (var b1 in inst[i].pieces) { foreach (var b2 in inst[j].pieces) if (b1.Overlaps(b2, 0f)) { hit = true; break; } if (hit) break; }
+                    if (hit) a.Warn("prop_overlap", "props.place[" + P.place.IndexOf(inst[i].place) + "] (def " + inst[i].def.name + ") and props.place[" + P.place.IndexOf(inst[j].place) + "] (def " + inst[j].def.name + ") overlap on the ground; move one or use a larger step", float.IsNaN(inst[i].s) ? -1f : inst[i].s);
+                }
+        }
+
+        /// <summary>One part: shape, numbers, colours and options. False when the part cannot be built (errors were added).</summary>
+        static bool PropPartChecks(PropPart p, string pre, Acc a)
+        {
+            bool ok = true; string shape = p.shape;
+            if (Array.IndexOf(PropPart.Shapes, shape) < 0) { a.Error("props_shape_unknown", pre + ": shape \"" + shape + "\" is unknown; use " + string.Join(", ", PropPart.Shapes)); return false; }
+            Action<string, float, float> dim = (what, v, min) =>
+            {
+                if (!Fin(v) || v < min || v > PropsDef.MaxDim) { a.Error("props_size_range", pre + ": " + what + " " + Dim(v) + " is out of range; every part dimension must be " + Dim(min) + "-" + Dim(PropsDef.MaxDim) + " m"); ok = false; }
+            };
+            switch (shape)
+            {
+                case "cylinder":
+                    if (!p.r.HasValue || !p.h.HasValue) { a.Error("props_part_invalid", pre + ": a cylinder needs r (radius) and h (height); optional top (top radius, 0 = cone) and sides"); return false; }
+                    dim("diameter 2r", 2f * p.r.Value, PropsDef.MinDim); dim("h", p.h.Value, PropsDef.MinDim);
+                    if (p.top.HasValue && (!Fin(p.top.Value) || p.top.Value < 0f || p.top.Value * 2f > PropsDef.MaxDim)) { a.Error("props_size_range", pre + ": top (the top radius) must be 0-" + Dim(PropsDef.MaxDim / 2f) + " m"); ok = false; }
+                    if (p.sides != 0 && (p.sides < 3 || p.sides > 24)) { a.Error("props_part_invalid", pre + ": sides must be 3-24 (or left out for 12)"); ok = false; }
+                    break;
+                case "sphere":
+                    if (p.r.HasValue) dim("diameter 2r", 2f * p.r.Value, PropsDef.MinDim);
+                    else if (p.size != null && p.size.Length == 3) for (int i = 0; i < 3; i++) dim("size[" + i + "]", p.size[i], PropsDef.MinDim);
+                    else { a.Error("props_part_invalid", pre + ": a sphere needs r (radius), or size [w, h, d] for an ellipsoid"); return false; }
+                    break;
+                case "sign":
+                    if (p.size == null || p.size.Length < 2) { a.Error("props_part_invalid", pre + ": a sign needs size [w, h] (optionally [w, h, thickness])"); return false; }
+                    for (int i = 0; i < p.size.Length; i++) dim("size[" + i + "]", p.size[i], PropsDef.MinDim);
+                    break;
+                default:
+                    if (p.size == null || p.size.Length != 3) { a.Error("props_part_invalid", pre + ": a " + shape + " needs size [w, h, d] (x, y, z extents in metres)"); return false; }
+                    for (int i = 0; i < 3; i++) dim("size[" + i + "]", p.size[i], PropsDef.MinDim);
+                    break;
+            }
+            if (p.at == null || p.at.Length != 3 || !Fin(p.at[0]) || !Fin(p.at[1]) || !Fin(p.at[2]) || Mathf.Abs(p.at[0]) > 1000f || Mathf.Abs(p.at[1]) > 1000f || Mathf.Abs(p.at[2]) > 1000f) { a.Error("props_size_range", pre + ": at must be [x, y, z] within +-1000 m"); ok = false; }
+            if (!Fin(p.rot) || !Fin(p.tilt)) { a.Error("props_part_invalid", pre + ": rot / tilt must be finite numbers (degrees)"); ok = false; }
+            if (!ColorOk(p.color)) { a.Error("props_color_invalid", pre + ": color \"" + p.color + "\" is not a colour; write it as #rrggbb (like #f4f1e8)"); ok = false; }
+            if (shape == "roof" && Array.IndexOf(PropPart.RoofStyles, p.style) < 0) { a.Error("props_style_unknown", pre + ": roof style \"" + p.style + "\" is unknown; use " + string.Join(", ", PropPart.RoofStyles)); ok = false; }
+            if (shape != "roof" && p.style != null) a.Warn("props_option_ignored", pre + ": style only applies to a roof (ignored on a " + shape + ")");
+            if (p.windows != null)
+            {
+                var w = p.windows;
+                if (shape != "box") a.Warn("props_option_ignored", pre + ": windows only apply to a box (ignored on a " + shape + ")");
+                if (w.cols < 1 || w.rows < 1 || w.cols > 32 || w.rows > 32) { a.Error("props_part_invalid", pre + ".windows: cols and rows must be 1-32"); ok = false; }
+                if (!ColorOk(w.color) || !ColorOk(w.litColor)) { a.Error("props_color_invalid", pre + ".windows: color / litColor must be #rrggbb"); ok = false; }
+                if (!Fin(w.lit) || w.lit < 0f || w.lit > 1f) { a.Error("props_part_invalid", pre + ".windows: lit must be 0-1 (the share of windows that glow)"); ok = false; }
+                if (w.faces != "all" && w.faces != "front" && w.faces != "frontback") { a.Error("props_part_invalid", pre + ".windows: faces must be all, front or frontback"); ok = false; }
+            }
+            if (p.stripes != null)
+            {
+                var st = p.stripes;
+                if (shape != "box" && shape != "cylinder") a.Warn("props_option_ignored", pre + ": stripes only apply to a box or cylinder (ignored on a " + shape + ")");
+                if (!ColorOk(st.color)) { a.Error("props_color_invalid", pre + ".stripes: color must be #rrggbb"); ok = false; }
+                if (st.count < 2 || st.count > 64) { a.Error("props_part_invalid", pre + ".stripes: count must be 2-64"); ok = false; }
+                if (st.axis != "x" && st.axis != "y" && st.axis != "z") { a.Error("props_part_invalid", pre + ".stripes: axis must be x, y or z"); ok = false; }
+                else if (shape == "cylinder" && st.axis != "y") a.Warn("props_option_ignored", pre + ".stripes: a cylinder only stripes along y (axis ignored)");
+            }
+            if (p.ink != null && !ColorOk(p.ink)) { a.Error("props_color_invalid", pre + ": ink \"" + p.ink + "\" is not a colour; write it as #rrggbb"); ok = false; }
+            if (p.text != null)
+            {
+                if (shape != "sign" && shape != "arch") a.Warn("props_option_ignored", pre + ": text only applies to a sign or an arch (ignored on a " + shape + ")");
+                else
+                {
+                    var lines = p.text.Split('\n');
+                    if (lines.Length > PropGeo.MaxTextLines) { a.Error("props_part_invalid", pre + ": text has " + lines.Length + " lines; the limit is " + PropGeo.MaxTextLines); ok = false; }
+                    foreach (var ln in lines) if (ln.Length > PropGeo.MaxTextLen) { a.Error("props_part_invalid", pre + ": a text line has " + ln.Length + " characters; the limit is " + PropGeo.MaxTextLen); ok = false; break; }
+                    foreach (char c in p.text) if (c != '\n' && c != ' ' && !((c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c == '!' || c == '-' || c == '.' || c == '?')) { a.Warn("props_text_char", pre + ": text character '" + c + "' has no glyph in the pixel font (it stays blank); use A-Z, 0-9, ! - . ?"); break; }
+                }
+            }
+            else if (p.both || p.ink != null) a.Warn("props_option_ignored", pre + ": ink / both need a text");
+            if (shape == "arch" && p.size != null && p.size.Length == 3)
+            {
+                float leg, beam; PropGeo.ArchDims(p, p.size[0], p.size[1], out leg, out beam);
+                if ((p.leg.HasValue && (p.leg.Value * 2.2f > p.size[0] || p.leg.Value < 0.05f)) || (p.beam.HasValue && (p.beam.Value >= p.size[1] || p.beam.Value < 0.05f))) { a.Error("props_part_invalid", pre + ": an arch needs leg < w / 2 and beam < h (leg " + Dim(leg) + ", beam " + Dim(beam) + " would result)"); ok = false; }
+            }
+            else if (shape != "arch" && (p.leg.HasValue || p.beam.HasValue)) a.Warn("props_option_ignored", pre + ": leg / beam only apply to an arch");
+            return ok;
+        }
+
         static void TerrainChecks(Track t, TrackDef d, TrackReport rep, Acc a)
         {
-            if (!Themes.Has(d.theme)) return;
+            if (!Themes.Has(d.theme) || Themes.Get(d.theme).water == null) return;          // no sea in this theme: the road cannot be on water
             int wet = 0, first = -1; float minSd = 1e9f;
             try
             {
@@ -563,7 +769,7 @@ namespace DriftwoodGP.Designer
         // ------------------------------------------------------------------ simulation: 8 AI karts at the Pro level, fixed seed, no items
         static void Simulate(Track t, TrackReport rep, Acc a)
         {
-            var factory = Race.ItemSystemFactory; Race race = null; int respawns = 0;
+            var factory = Race.ItemSystemFactory; Race race = null; int respawns = 0, wallHits = 0, wallN = 0, wallOn = 0;
             try
             {
                 Race.ItemSystemFactory = null;
@@ -575,12 +781,13 @@ namespace DriftwoodGP.Designer
             try
             {
                 race.cameraTarget = null;       // silent
-                foreach (var k in race.karts) k.events.On("respawn", e => { respawns++; });
+                foreach (var k in race.karts) { k.events.On("respawn", e => { respawns++; }); k.events.On("wall", e => { wallHits++; }); }
                 race.cdRemaining = 0.001f;
                 float cap = 60f + TrackRules.SimLaps * t.length / 12f, tm = 0f; var sw = System.Diagnostics.Stopwatch.StartNew(); bool timeout = false;
                 while (tm < cap)
                 {
-                    race.Simulate(1f); tm += 1f; bool all = true; foreach (var r in race.racers) if (!r.finished) { all = false; break; }
+                    for (int q = 0; q < 4; q++) { race.Simulate(0.25f); foreach (var k in race.karts) if (!k.finished) { wallN++; if (k.wallTime > 0f) wallOn++; } }       // (same fixed steps as one Simulate(1))
+                    tm += 1f; bool all = true; foreach (var r in race.racers) if (!r.finished) { all = false; break; }
                     if (all) break;
                     if (sw.Elapsed.TotalSeconds > TrackRules.SimWallSeconds) { timeout = true; break; }
                 }
@@ -591,6 +798,8 @@ namespace DriftwoodGP.Designer
                     else if (stuck == null) { stuck = r.name + " was at s=" + N0(r.s) + " on lap " + r.lap; worstS = r.s; }
                 }
                 rep.simulated = true; rep.aiFinished = fin; rep.aiRespawns = respawns; rep.aiLapSeconds = nl > 0 ? sum / nl : 0f; rep.stats["simSeconds"] = tm;
+                rep.stats["aiWallHitsPerLap"] = wallHits / (float)(race.racers.Count * TrackRules.SimLaps);       // barrier contacts harder than 2.5 m/s, per kart and lap
+                rep.stats["aiWallContactPct"] = wallN > 0 ? 100f * wallOn / wallN : 0f;                         // share of racing time a kart touches a barrier (sampled every 0.25 s)
                 if (timeout) a.Warn("ai_timeout", "the AI simulation was stopped after " + TrackRules.SimWallSeconds + " s of real time");
                 if (fin < race.racers.Count) a.Error("ai_dnf", (race.racers.Count - fin) + " of " + race.racers.Count + " AI karts did not finish " + TrackRules.SimLaps + " laps in " + N0(tm) + " s (" + stuck + "); the track probably has a wall-like corner, an impossible jump or a dead end for the AI - widen/soften the corner near s=" + N0(worstS), worstS);
                 if (respawns > TrackRules.AiRespawnLimit) a.Error("ai_respawns", "the AI karts fell off / respawned " + respawns + " times in " + TrackRules.SimLaps + " laps (limit " + TrackRules.AiRespawnLimit + "); check gaps, ramps, narrow or banked corners and sections with water");

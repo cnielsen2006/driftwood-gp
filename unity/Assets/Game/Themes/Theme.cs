@@ -17,7 +17,9 @@
 //   sky     { top, mid, horizon, bottom, sunDir{x,y,z}, sunColor, sunSize, clouds{count,minY,maxY,color,shade} | null }
 //   fog     { color, near, far }
 //   light   { sunColor, sunIntensity, hemiSky, hemiGround, hemiIntensity, shadowExtent }
-//   road    { asphalt[2], line, center, kerb[2], wall[2], wallTop?, wallHeight, shoulder[2], skirt, rampA, rampB, rampSide, styles{ name: RoadStyle } }
+//   road    { asphalt[2], line, center, kerb[2], wall[2+], wallTop?, wallHeight, jersey?, fence?, shoulder[2], skirt, rampA, rampB, rampSide, styles{ name: RoadStyle } }
+//             wall: colours of the 4.5 m wall segments in turn (two for most themes); jersey = sloped concrete-barrier profile; fence = catch fence on top of
+//             the walls (FenceDef, null = none, the default); RoadStyle.noFence switches it off for a range
 //             RoadStyle with deck = true: planks + rails + piles (pier / bridge / shelf); deck = false: palette override of the road for that range
 //   terrain { cell, pad, gapDepth, height(x,z,env), color(x,h,z,env) -> linear Color, post?(x,z,h,env,i,d) }
 //             env = TerrainEnv { track, Noise, Fbm, Sdf (land > 0), duneScale, level, grid, rng }
@@ -25,6 +27,7 @@
 //   props   [PropRule { kind, per100, off[2] metres beyond the corridor edge, sides?, minH, maxH, minSd, maxSd, scale[2], tilt, gap, clear, faceTrack, sink, fixedY, bias }]
 //   builders { kind: PropBuilder { make() -> Mesher (Web mode), glow?(), doubleSided, cast, unlit } }
 //   decorate (optional) (DecorateContext) for anything bespoke; add EnvUpdater delegates to ctx.updaters (called every frame)
+//   placeY   (optional) (track, field, x, z) -> the height explicit scenery placements stand on (null = terrain - 0.1)
 using System;
 using System.Collections.Generic;
 using UnityEngine;
@@ -49,12 +52,21 @@ namespace DriftwoodGP
         public int deckA, deckB, edge, rail, railTop, fascia; public bool piles = true; public float drop = 0.6f; public int[] glowEdge;
         // palette overrides
         public int[] asphalt, kerb, wall, shoulder, glowKerb; public int? line, center, wallTop, skirt, gapEdge;
+        /// <summary>No catch fence on this range (when the road has one).</summary>
+        public bool noFence;
     }
+
+    /// <summary>Catch fence on top of the walls: posts every `spacing` m up to `height` above the road (the top `lean` m canted over the road), `cables` horizontal cables.</summary>
+    public sealed class FenceDef { public float height = 3.5f, spacing = 4.5f, lean = 0.45f; public int cables = 4, post = 0x5c6168, cable = 0x30343a; }
 
     public sealed class RoadDef
     {
         public int[] asphalt, kerb, wall, shoulder; public int line, center; public int? wallTop; public float wallHeight = 1f; public int skirt = -1;
         public int rampA = 0xffc233, rampB = 0xf08a1c, rampSide = 0x8a4b1f; public int[] glowKerb; public int? gapEdge;
+        /// <summary>Jersey barrier profile (sloped foot, 0.75 m wide at the base) instead of the plain 0.45 m wall.</summary>
+        public bool jersey;
+        /// <summary>Catch fence on the walls (null = none).</summary>
+        public FenceDef fence;
         public Dictionary<string, RoadStyle> styles = new Dictionary<string, RoadStyle>();
 
         /// <summary>This road palette with a style's overrides applied (for palette-override styles).</summary>
@@ -65,6 +77,7 @@ namespace DriftwoodGP
             if (s.glowKerb != null) r.glowKerb = s.glowKerb;
             if (s.line.HasValue) r.line = s.line.Value; if (s.center.HasValue) r.center = s.center.Value; if (s.wallTop.HasValue) r.wallTop = s.wallTop;
             if (s.skirt.HasValue) r.skirt = s.skirt.Value; if (s.gapEdge.HasValue) r.gapEdge = s.gapEdge;
+            if (s.noFence) r.fence = null;
             return r;
         }
     }
@@ -111,6 +124,8 @@ namespace DriftwoodGP
         public SkyDef sky; public FogDef fog; public LightDef light; public RoadDef road; public TerrainTheme terrain; public WaterDef water;
         public List<PropRule> props = new List<PropRule>(); public Dictionary<string, PropBuilder> builders = new Dictionary<string, PropBuilder>();
         public Action<DecorateContext> decorate;
+        /// <summary>Optional: the height a JSON placement (scenery.placements) stands on at Unity (x, z), e.g. a raised sidewalk; null = terrain height - 0.1 (every theme but city).</summary>
+        public Func<Track, TerrainField, float, float, float> placeY;
     }
 
     public static class Themes
@@ -121,6 +136,7 @@ namespace DriftwoodGP
             Register(SeasideTheme.Create());
             Register(RedwoodTheme.Create());
             Register(MiniGolfTheme.Create());
+            Register(CityTheme.Create());          // Track Designer theme (JSON tracks only)
         }
         public static Theme Register(Theme t) { map[t.id] = t; return t; }
         public static Theme Get(string id) { Theme t; if (id != null && map.TryGetValue(id, out t)) return t; return map["beach"]; }

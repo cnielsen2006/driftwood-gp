@@ -55,6 +55,8 @@ namespace DriftwoodGP
         {
             Instance = this; this.camera = camera; ui = uiRoot;
             Designer.CustomTracks.LoadAll();      // bundled + player-made Track Designer tracks, registered before any menu lists tracks
+            var lo = LaunchOptions.Current;
+            if (lo.trackFile != null) { string id = Designer.CustomTracks.LoadSession(lo.trackFile); if (id != null) lo.track = id; }      // -trackFile: race on a JSON file without saving it
             auq = new AutoQuality(onDrop: AutoDrop);
             auq.enabled = false;
             RegisterScreens();

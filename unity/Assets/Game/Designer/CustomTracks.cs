@@ -10,6 +10,7 @@
 //   CustomTracks.Delete(id)                          user tracks only; a bundled track with the same id comes back
 //   CustomTracks.IsCustom(id) / IsUser(id) / UserIds / UserDir
 //   CustomTracks.DirOverride = tempDir;  Reload();   tests: never touch the real persistent path
+//   CustomTracks.LoadSession(path)                   the -trackFile launch option: one JSON file registered for this run only (never written); ClearSession() forgets it
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -27,6 +28,7 @@ namespace DriftwoodGP.Designer
 
         static readonly Dictionary<string, TrackDef> bundled = new Dictionary<string, TrackDef>(), user = new Dictionary<string, TrackDef>();
         static readonly Dictionary<string, string> userPaths = new Dictionary<string, string>();
+        static readonly Dictionary<string, TrackDef> session = new Dictionary<string, TrackDef>();      // -trackFile tracks: registered for this run, never written anywhere
         static bool loaded;
 
         public static IReadOnlyList<string> UserIds { get { var l = new List<string>(user.Keys); l.Sort(StringComparer.Ordinal); return l; } }
@@ -44,6 +46,7 @@ namespace DriftwoodGP.Designer
         {
             Clear();
             LoadBundled(); LoadUser();
+            foreach (var d in session.Values) TrackRegistry.RegisterCustom(d);
             loaded = true;
         }
 
@@ -112,6 +115,26 @@ namespace DriftwoodGP.Designer
                 user[def.id] = def; userPaths[def.id] = f; TrackRegistry.RegisterCustom(def);
             }
         }
+
+        /// <summary>Load a track JSON file for this session only (the -trackFile launch option): parse, validate (no simulation), register. Returns its id, or null (logged) when unusable.</summary>
+        public static string LoadSession(string path)
+        {
+            string text;
+            try
+            {
+                if (!File.Exists(path)) { Debug.LogWarning("[CustomTracks] -trackFile: no such file " + path); return null; }
+                if (new FileInfo(path).Length > TrackJson.MaxBytes) { Debug.LogWarning("[CustomTracks] -trackFile: " + path + " is larger than " + (TrackJson.MaxBytes / 1024) + " KB"); return null; }
+                text = File.ReadAllText(path, Encoding.UTF8);
+            }
+            catch (Exception e) { Debug.LogWarning("[CustomTracks] -trackFile: could not read " + path + ": " + e.Message); return null; }
+            var def = TryLoad(text, "-trackFile " + Path.GetFileName(path)); if (def == null) return null;
+            session[def.id] = def; TrackRegistry.RegisterCustom(def);
+            Debug.Log("[CustomTracks] -trackFile: racing on \"" + def.id + "\" from " + path);
+            return def.id;
+        }
+
+        /// <summary>Forget the -trackFile tracks (tests).</summary>
+        public static void ClearSession() { foreach (var id in new List<string>(session.Keys)) TrackRegistry.Unregister(id); session.Clear(); }
 
         // ------------------------------------------------------------------ saving / deleting
         /// <summary>Validate (without the AI simulation), write the track as &lt;id&gt;.json and register it, replacing any older track with the same id. Never throws.</summary>

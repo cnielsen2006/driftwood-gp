@@ -7,7 +7,9 @@
 // never throws. Read() returns the same findings as TrackIssue records (stable `code`s) for the validator:
 //   json_too_large  json_malformed  json_type  json_limits  json_unknown_key (warning)  missing_field  format_version  path_invalid  path_radius_clamped (warning)
 // Limits: file <= 256 KB, <= 400 control points, lists <= 200 entries, |coordinate| <= 2000, no NaN / Infinity.
-// Theme extras other than volcano + hills are not part of format 1: ToJson lists them under "dropped" and a re-import falls back to the theme defaults.
+// Theme extras other than volcano + hills + the `city` block are not part of format 1: ToJson lists them under "dropped" and a re-import falls back to the theme defaults.
+// City tracks: the optional root `city` block (CityDef: setback, zones, crossStreets, skyline) round-trips; a city track without `shoulder` gets CityDef.DefaultShoulder (1 m).
+// The optional root `props` block (PropsDef: data-defined scenery, `defs` of primitive parts + `place` list) round-trips; checks live in TrackValidator.PropChecks.
 // A volcano track without terrain.volcano gets a default VolcanoDef synthesised from the track bounds (so it can never crash the theme).
 using System;
 using System.Collections.Generic;
@@ -107,14 +109,15 @@ namespace DriftwoodGP.Designer
             var rd = new Rd(issues);
             var root = tree as Dictionary<string, object>;
             if (root == null) { rd.Err("json_malformed", "(file)", "the top-level value must be an object { ... }"); return null; }
-            rd.Keys(root, "", "format", "id", "name", "theme", "laps", "shoulder", "notes", "points", "path", "sections", "boostPads", "ramps", "coins", "itemBoxes", "hazards", "terrain", "scenery", "dropped");
+            rd.Keys(root, "", "format", "id", "name", "theme", "laps", "shoulder", "notes", "points", "path", "sections", "boostPads", "ramps", "coins", "itemBoxes", "hazards", "terrain", "scenery", "city", "props", "dropped");
             var def = new TrackDef();
             int fmt = rd.I(root, "format", "", FormatVersion);
             if (fmt != FormatVersion) rd.Err("format_version", "format", "this game reads track format " + FormatVersion + ", the file says " + fmt);
             def.id = rd.S(root, "id", "", null); def.name = rd.S(root, "name", "", null); string theme = rd.S(root, "theme", "", null); if (theme != null) def.theme = theme;
             if (def.id == null) rd.Err("missing_field", "id", "required (lowercase letters, digits and _, 3-32 characters, starting with a letter)");
             if (def.name == null) rd.Err("missing_field", "name", "required (the track's display name, at most 28 characters)");
-            if (theme == null) rd.Err("missing_field", "theme", "required (beach, jungle, night, volcano, ice, reef, seaside, redwood or minigolf)");
+            if (theme == null) rd.Err("missing_field", "theme", "required (beach, jungle, night, volcano, ice, reef, seaside, redwood, minigolf or city)");
+            if (theme == "city") def.shoulder = CityDef.DefaultShoulder;      // a street circuit has its barriers at the road edge
             def.laps = rd.I(root, "laps", "", def.laps, 100f); def.shoulder = rd.F(root, "shoulder", "", def.shoulder, 100f);
             string notes = rd.S(root, "notes", "", null); if (!string.IsNullOrEmpty(notes)) def.extra["notes"] = notes;
 
@@ -125,7 +128,7 @@ namespace DriftwoodGP.Designer
             else def.points = ReadPoints(rd, po);
             if (def.points == null || def.points.Length < 3) { if (def.points != null) rd.Err("points_count", "points", "needs at least 6 control points"); return null; }
 
-            ReadSections(rd, def, root); ReadFeatures(rd, def, root); ReadTerrain(rd, def, root); ReadScenery(rd, def, root);
+            ReadSections(rd, def, root); ReadFeatures(rd, def, root); ReadTerrain(rd, def, root); ReadScenery(rd, def, root); ReadCity(rd, def, root); ReadProps(rd, def, root);
             EnsureThemeExtras(def);
             return def;
         }
@@ -315,6 +318,125 @@ namespace DriftwoodGP.Designer
             }
         }
 
+        // ------------------------------------------------------------------ the `props` block
+        static float[] Vec(Rd rd, Dictionary<string, object> d, string key, string path, int min, int max, string what)
+        {
+            object o; if (!d.TryGetValue(key, out o) || o == null) return null;
+            string p = Rd.P(path, key); var a = o as List<object>;
+            if (a == null || a.Count < min || a.Count > max) { rd.Err("json_type", p, "expected " + what); return null; }
+            var v = new float[a.Count]; for (int i = 0; i < a.Count; i++) if (!rd.Num(a[i], p + "[" + i + "]", out v[i], 100000f)) return null;
+            return v;
+        }
+
+        /// <summary>The optional `props` block: `defs` (name -> { parts: [...] }) and `place` ([...]). Limits, shapes and colours are checked by the validator.</summary>
+        static void ReadProps(Rd rd, TrackDef def, Dictionary<string, object> root)
+        {
+            object o; if (!root.TryGetValue("props", out o) || o == null) return;
+            var d = rd.Obj(o, "props"); if (d == null) return;
+            rd.Keys(d, "props", "defs", "place");
+            var P = new PropsDef(); object dobj, pobj;
+            if (d.TryGetValue("defs", out dobj) && dobj != null)
+            {
+                var dd = rd.Obj(dobj, "props.defs");
+                if (dd != null)
+                {
+                    if (dd.Count > MaxList) rd.Err("json_limits", "props.defs", dd.Count + " entries; the limit is " + MaxList);
+                    else foreach (var kv in dd)
+                    {
+                        string p = Rd.P("props.defs", kv.Key); var one = rd.Obj(kv.Value, p); if (one == null) continue;
+                        rd.Keys(one, p, "parts"); var pd = new PropDef { name = kv.Key }; object po;
+                        if (one.TryGetValue("parts", out po) && po != null)
+                        {
+                            var l = rd.Arr(po, p + ".parts");
+                            if (l != null) for (int i = 0; i < l.Count; i++) { var part = ReadPart(rd, l[i], Rd.P(p + ".parts", i)); if (part != null) pd.parts.Add(part); }
+                        }
+                        else rd.Err("missing_field", p, "a def needs a parts list");
+                        P.defs.Add(pd);
+                    }
+                }
+            }
+            if (d.TryGetValue("place", out pobj) && pobj != null)
+            {
+                var l = rd.Arr(pobj, "props.place");
+                if (l != null) for (int i = 0; i < l.Count; i++) { var pl = ReadPlace(rd, l[i], Rd.P("props.place", i)); if (pl != null) P.place.Add(pl); }
+            }
+            def.extra["props"] = P;
+        }
+
+        static PropPart ReadPart(Rd rd, object o, string p)
+        {
+            var d = rd.Obj(o, p); if (d == null) return null;
+            rd.Keys(d, p, "shape", "size", "at", "rot", "tilt", "color", "r", "h", "top", "sides", "style", "windows", "emissive", "stripes", "text", "ink", "both", "leg", "beam");
+            var pt = new PropPart { shape = rd.S(d, "shape", p, null) };
+            if (pt.shape == null) { rd.Err("missing_field", p, "a part needs a shape (" + string.Join(", ", PropPart.Shapes) + ")"); return null; }
+            pt.size = Vec(rd, d, "size", p, 2, 3, "[w, h, d] (a sign: [w, h] or [w, h, thickness])");
+            var at = Vec(rd, d, "at", p, 3, 3, "[x, y, z]"); if (at != null) pt.at = at;
+            pt.rot = rd.F(d, "rot", p, 0f, 100000f); pt.tilt = rd.F(d, "tilt", p, 0f, 100000f); pt.color = rd.S(d, "color", p, pt.color);
+            pt.r = rd.FN(d, "r", p, 100000f); pt.h = rd.FN(d, "h", p, 100000f); pt.top = rd.FN(d, "top", p, 100000f); pt.sides = rd.I(d, "sides", p, 0, 1000f);
+            pt.style = rd.S(d, "style", p, pt.shape == "roof" ? "gable" : null); pt.emissive = rd.B(d, "emissive", p, false);
+            pt.text = rd.S(d, "text", p, null); pt.ink = rd.S(d, "ink", p, null); pt.both = rd.B(d, "both", p, false); pt.leg = rd.FN(d, "leg", p, 100000f); pt.beam = rd.FN(d, "beam", p, 100000f);
+            object wo, so;
+            if (d.TryGetValue("windows", out wo) && wo != null)
+            {
+                string wp = Rd.P(p, "windows"); var w = rd.Obj(wo, wp);
+                if (w != null)
+                {
+                    rd.Keys(w, wp, "cols", "rows", "color", "litColor", "lit", "faces"); var pw = new PropWindows();
+                    pw.cols = rd.I(w, "cols", wp, pw.cols, 1000f); pw.rows = rd.I(w, "rows", wp, pw.rows, 1000f); pw.color = rd.S(w, "color", wp, pw.color); pw.litColor = rd.S(w, "litColor", wp, pw.litColor); pw.faces = rd.S(w, "faces", wp, pw.faces);
+                    object lo; if (w.TryGetValue("lit", out lo) && lo != null) { if (lo is bool) pw.lit = (bool)lo ? 1f : 0f; else { float v; if (rd.Num(lo, Rd.P(wp, "lit"), out v, 1000f)) pw.lit = v; } }
+                    pt.windows = pw;
+                }
+            }
+            if (d.TryGetValue("stripes", out so) && so != null)
+            {
+                string sp = Rd.P(p, "stripes"); var s = rd.Obj(so, sp);
+                if (s != null) { rd.Keys(s, sp, "color", "count", "axis"); var ps = new PropStripes(); ps.color = rd.S(s, "color", sp, ps.color); ps.count = rd.I(s, "count", sp, ps.count, 1000f); ps.axis = rd.S(s, "axis", sp, ps.axis); pt.stripes = ps; }
+            }
+            return pt;
+        }
+
+        static PropPlace ReadPlace(Rd rd, object o, string p)
+        {
+            var d = rd.Obj(o, p); if (d == null) return null;
+            rd.Keys(d, p, "def", "s", "lat", "at", "from", "to", "step", "side", "rot", "scale", "over");
+            var pl = new PropPlace { def = rd.S(d, "def", p, null) };
+            if (pl.def == null) { rd.Err("missing_field", p, "a placement needs a def (the name of one of props.defs)"); return null; }
+            pl.hasS = d.ContainsKey("s") && d["s"] != null; if (pl.hasS) pl.s = rd.F(d, "s", p, 0f);
+            pl.lat = rd.FN(d, "lat", p, 100000f); pl.rot = rd.F(d, "rot", p, 0f, 100000f); pl.scale = rd.F(d, "scale", p, 1f, 100000f); pl.over = rd.B(d, "over", p, false);
+            var at = Vec(rd, d, "at", p, 2, 2, "[x, z]"); if (at != null) { pl.hasAt = true; pl.atX = at[0]; pl.atZ = at[1]; }
+            bool hf = d.ContainsKey("from") && d["from"] != null, ht = d.ContainsKey("to") && d["to"] != null;
+            if (hf || ht)
+            {
+                pl.hasRow = true; pl.from = rd.F(d, "from", p, 0f); pl.to = rd.F(d, "to", p, 0f); pl.step = rd.F(d, "step", p, pl.step); pl.side = rd.S(d, "side", p, pl.side);
+                if (!hf || !ht) rd.Err("missing_field", p, "a row needs from, to (metres along the lap) and step");
+            }
+            return pl;
+        }
+
+        /// <summary>The optional `city` block (any theme may carry it; only the city theme uses it, the validator warns otherwise). Kinds and ranges are checked by the validator.</summary>
+        static void ReadCity(Rd rd, TrackDef def, Dictionary<string, object> root)
+        {
+            object o; if (!root.TryGetValue("city", out o) || o == null) return;
+            var d = rd.Obj(o, "city"); if (d == null) return;
+            rd.Keys(d, "city", "setback", "zones", "crossStreets", "skyline");
+            var cd = new CityDef { setback = rd.F(d, "setback", "city", 3f, 1000f), skyline = rd.B(d, "skyline", "city", true) };
+            object zo; if (d.TryGetValue("zones", out zo) && zo != null)
+            {
+                var l = rd.Arr(zo, "city.zones"); if (l != null) for (int i = 0; i < l.Count; i++)
+                {
+                    string p = Rd.P("city.zones", i); var z = rd.Obj(l[i], p); if (z == null) continue;
+                    rd.Keys(z, p, "from", "to", "kind", "left", "right");
+                    if (!z.ContainsKey("from") || !z.ContainsKey("to") || !z.ContainsKey("kind")) { rd.Err("missing_field", p, "a zone needs from, to (metres along the lap) and kind (" + string.Join(", ", CityDef.Kinds) + ")"); continue; }
+                    cd.zones.Add(new CityZone { from = rd.F(z, "from", p, 0f), to = rd.F(z, "to", p, 0f), kind = rd.S(z, "kind", p, "shops"), left = rd.B(z, "left", p, true), right = rd.B(z, "right", p, true) });
+                }
+            }
+            object co; if (d.TryGetValue("crossStreets", out co) && co != null)
+            {
+                var l = rd.Arr(co, "city.crossStreets"); if (l != null) { cd.crossStreets = new List<float>(); for (int i = 0; i < l.Count; i++) { float v; if (rd.Num(l[i], Rd.P("city.crossStreets", i), out v)) cd.crossStreets.Add(v); } }
+            }
+            def.extra["city"] = cd;
+        }
+
         /// <summary>Volcano tracks without terrain.volcano get a default one (centred on the track bounds) so the volcano theme can never dereference null data.</summary>
         public static void EnsureThemeExtras(TrackDef def)
         {
@@ -337,7 +459,7 @@ namespace DriftwoodGP.Designer
             var l = new List<string>();
             foreach (var kv in def.extra)
             {
-                if (kv.Key == "notes" || kv.Key == "path") continue;
+                if (kv.Key == "notes" || kv.Key == "path" || kv.Value is CityDef || kv.Value is PropsDef) continue;
                 if ((kv.Value is RedwoodDef && ((RedwoodDef)kv.Value).none) || (kv.Value is SeasideDef && ((SeasideDef)kv.Value).none)) continue;      // the loader's "no landmarks" stubs
                 l.Add(kv.Key);
             }
@@ -409,8 +531,72 @@ namespace DriftwoodGP.Designer
             sd["placements"] = pls;
             var cz = new List<object>(); foreach (var c in S.clearZones) cz.Add(new[] { c.x, c.z, c.r }); sd["clearZones"] = cz;
             o["scenery"] = sd;
+            object cyo; var city = def.extra.TryGetValue("city", out cyo) ? cyo as CityDef : null;
+            if (city != null)
+            {
+                var cd = new Dictionary<string, object> { { "setback", city.setback } };
+                var zs = new List<object>(); foreach (var z in city.zones) zs.Add(new Dictionary<string, object> { { "from", z.from }, { "to", z.to }, { "kind", z.kind }, { "left", z.left }, { "right", z.right } }); cd["zones"] = zs;
+                if (city.crossStreets != null) { var cs = new List<object>(); foreach (var v in city.crossStreets) cs.Add(v); cd["crossStreets"] = cs; }
+                cd["skyline"] = city.skyline; o["city"] = cd;
+            }
+            object pro; var props = def.extra.TryGetValue("props", out pro) ? pro as PropsDef : null;
+            if (props != null) o["props"] = PropsToObject(props);
             var dropped = Dropped(def); if (dropped.Count > 0) o["dropped"] = dropped;
             return o;
+        }
+
+        /// <summary>The `props` block as a JSON tree (only non-default fields are written, so a re-read gives the same block).</summary>
+        public static Dictionary<string, object> PropsToObject(PropsDef P)
+        {
+            var defs = new Dictionary<string, object>();
+            foreach (var pd in P.defs)
+            {
+                var parts = new List<object>();
+                foreach (var pt in pd.parts)
+                {
+                    var d = new Dictionary<string, object> { { "shape", pt.shape } };
+                    if (pt.size != null) d["size"] = pt.size;
+                    if (pt.at != null && (pt.at[0] != 0f || pt.at[1] != 0f || pt.at[2] != 0f)) d["at"] = pt.at;
+                    if (pt.rot != 0f) d["rot"] = pt.rot; if (pt.tilt != 0f) d["tilt"] = pt.tilt;
+                    d["color"] = pt.color;
+                    if (pt.r.HasValue) d["r"] = pt.r.Value; if (pt.h.HasValue) d["h"] = pt.h.Value; if (pt.top.HasValue) d["top"] = pt.top.Value; if (pt.sides != 0) d["sides"] = pt.sides;
+                    if (pt.style != null) d["style"] = pt.style;
+                    if (pt.windows != null)
+                    {
+                        var w = new Dictionary<string, object> { { "cols", pt.windows.cols }, { "rows", pt.windows.rows }, { "color", pt.windows.color } };
+                        if (pt.windows.lit != 0f) { w["lit"] = pt.windows.lit; w["litColor"] = pt.windows.litColor; }
+                        if (pt.windows.faces != "all") w["faces"] = pt.windows.faces;
+                        d["windows"] = w;
+                    }
+                    if (pt.emissive) d["emissive"] = true;
+                    if (pt.stripes != null) d["stripes"] = new Dictionary<string, object> { { "color", pt.stripes.color }, { "count", pt.stripes.count }, { "axis", pt.stripes.axis } };
+                    if (pt.text != null) d["text"] = pt.text; if (pt.ink != null) d["ink"] = pt.ink; if (pt.both) d["both"] = true;
+                    if (pt.leg.HasValue) d["leg"] = pt.leg.Value; if (pt.beam.HasValue) d["beam"] = pt.beam.Value;
+                    parts.Add(d);
+                }
+                defs[pd.name] = new Dictionary<string, object> { { "parts", parts } };
+            }
+            var place = new List<object>();
+            foreach (var pl in P.place)
+            {
+                var d = new Dictionary<string, object> { { "def", pl.def } };
+                if (pl.hasS) d["s"] = pl.s; if (pl.hasAt) d["at"] = new[] { pl.atX, pl.atZ };
+                if (pl.hasRow) { d["from"] = pl.from; d["to"] = pl.to; d["step"] = pl.step; d["side"] = pl.side; }
+                if (pl.lat.HasValue) d["lat"] = pl.lat.Value; if (pl.rot != 0f) d["rot"] = pl.rot; if (pl.scale != 1f) d["scale"] = pl.scale; if (pl.over) d["over"] = true;
+                place.Add(d);
+            }
+            return new Dictionary<string, object> { { "defs", defs }, { "place", place } };
+        }
+
+        /// <summary>`props` pretty-printed: one line per def and per placement.</summary>
+        static string PrettyProps(Dictionary<string, object> props)
+        {
+            var sb = new StringBuilder("{"); var defs = (Dictionary<string, object>)props["defs"]; var place = (List<object>)props["place"];
+            sb.Append("\n    \"defs\": {"); bool first = true;
+            foreach (var kv in defs) { sb.Append(first ? "\n      " : ",\n      "); first = false; sb.Append(MiniJson.Serialize(kv.Key)).Append(": ").Append(MiniJson.Serialize(kv.Value)); }
+            sb.Append(defs.Count > 0 ? "\n    }" : "}").Append(",\n    \"place\": [");
+            for (int i = 0; i < place.Count; i++) sb.Append(i == 0 ? "\n      " : ",\n      ").Append(MiniJson.Serialize(place[i]));
+            return sb.Append(place.Count > 0 ? "\n    ]\n  }" : "]\n  }").ToString();
         }
 
         /// <summary>The track as JSON text. pretty: one entry per line (one control point per line), easy to read and to diff.</summary>
@@ -430,6 +616,7 @@ namespace DriftwoodGP.Designer
                     for (int i = 0; i < list.Count; i++) sb.Append(i == 0 ? "\n    " : ",\n    ").Append(MiniJson.Serialize(list[i]));
                     sb.Append("\n  ]");
                 }
+                else if (kv.Key == "props" && dict != null) sb.Append(PrettyProps(dict));
                 else if (dict != null && dict.Count > 0)
                 {
                     sb.Append("{"); bool f2 = true;
